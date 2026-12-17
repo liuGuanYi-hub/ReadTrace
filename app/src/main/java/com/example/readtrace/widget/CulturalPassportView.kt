@@ -67,8 +67,21 @@ class CulturalPassportView @JvmOverloads constructor(
     }
 
     private var items: List<Book> = emptyList()
-    private var currentTab: MediaType = MediaType.ANIME // 🌸 番剧 或 🎮 游戏
-    private val coverBitmaps = mutableMapOf<String, Bitmap>()
+    private var currentTab: MediaType = MediaType.ANIME // 番剧 或 游戏
+    private val coverBitmaps = object : android.util.LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 4).toInt().coerceIn(8 * 1024 * 1024, 48 * 1024 * 1024),
+    ) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
+
+    private var cachedBgW = -1f
+    private var cachedBgH = -1f
+    private var cachedBgShader: LinearGradient? = null
+    private var cachedHeaderLeft = -1f
+    private var cachedHeaderTop = -1f
+    private var cachedHeaderRight = -1f
+    private var cachedHeaderBottom = -1f
+    private var cachedHeaderShader: LinearGradient? = null
 
     private val touchTargets = mutableListOf<StampTouchTarget>()
     var onStampClickListener: ((item: Book, screenX: Float, screenY: Float) -> Unit)? = null
@@ -104,28 +117,44 @@ class CulturalPassportView @JvmOverloads constructor(
     fun setData(items: List<Book>, tab: MediaType = MediaType.ANIME) {
         this.items = items
         this.currentTab = tab
-
-        // 预加载所有封面图片
-        items.forEach { book ->
-            val url = book.coverUrl.orEmpty().trim()
-            if (url.isNotBlank() && !coverBitmaps.containsKey(url)) {
-                CoverImageHelper.loadCoverBitmap(context, url, 260, 390) { bmp ->
-                    if (bmp != null) {
-                        coverBitmaps[url] = bmp
-                        postInvalidate()
-                    }
-                }
-            }
-        }
-
+        preloadCoversForCurrentTab()
         requestLayout()
         invalidate()
     }
 
     fun setTab(tab: MediaType) {
         this.currentTab = tab
+        preloadCoversForCurrentTab()
         requestLayout()
         invalidate()
+    }
+
+    private fun preloadCoversForCurrentTab() {
+        // 仅加载当前选中媒介标签的封面，并按缩略印章尺寸等比压缩后再缓存，
+        // 避免高分辨率原图塞满 LruCache 后把前排可见印章逐出缓存。
+        items.asSequence()
+            .filter { it.mediaType == currentTab }
+            .forEach { book ->
+                val url = book.coverUrl.orEmpty().trim()
+                if (url.isNotBlank() && coverBitmaps.get(url) == null) {
+                    CoverImageHelper.loadCoverBitmap(context, url, 260, 390) { bmp ->
+                        if (bmp != null && !bmp.isRecycled) {
+                            coverBitmaps.put(url, downscaleForStamp(bmp))
+                            postInvalidate()
+                        }
+                    }
+                }
+            }
+    }
+
+    private fun downscaleForStamp(src: Bitmap): Bitmap {
+        val maxW = 240
+        val maxH = 340
+        if (src.width <= maxW && src.height <= maxH) return src
+        val ratio = minOf(maxW.toFloat() / src.width, maxH.toFloat() / src.height)
+        val dstW = (src.width * ratio).toInt().coerceAtLeast(1)
+        val dstH = (src.height * ratio).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(src, dstW, dstH, true)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -204,13 +233,23 @@ class CulturalPassportView @JvmOverloads constructor(
     fun drawPassport(canvas: Canvas, w: Float, h: Float, isExport: Boolean = false) {
         touchTargets.clear()
 
-        // 1. 绘制复古护照羊皮纸纹理底色
-        val bgShader = LinearGradient(
-            0f, 0f, w, h,
-            intArrayOf(Color.parseColor("#FAF6F0"), Color.parseColor("#F4EDE2"), Color.parseColor("#EDE4D5")),
-            null,
-            Shader.TileMode.CLAMP,
-        )
+        // 1. 绘制复古护照羊皮纸纹理底色（先重置 color/alpha，避免上一帧的半透明色污染 Shader）
+        val bgShader = if (cachedBgShader != null && cachedBgW == w && cachedBgH == h) {
+            cachedBgShader!!
+        } else {
+            LinearGradient(
+                0f, 0f, w, h,
+                intArrayOf(Color.parseColor("#FAF6F0"), Color.parseColor("#F4EDE2"), Color.parseColor("#EDE4D5")),
+                null,
+                Shader.TileMode.CLAMP,
+            ).also {
+                cachedBgW = w
+                cachedBgH = h
+                cachedBgShader = it
+            }
+        }
+        paint.color = Color.WHITE
+        paint.alpha = 255
         paint.shader = bgShader
         paint.style = Paint.Style.FILL
         canvas.drawRect(0f, 0f, w, h, paint)
@@ -229,13 +268,31 @@ class CulturalPassportView @JvmOverloads constructor(
         val headerH = w * 0.40f
         val headerRect = RectF(pad + w * 0.02f, headerTop, w - pad - w * 0.02f, headerTop + headerH)
 
-        // 护照抬头背板 (深蓝烫金风)
-        val headerBgShader = LinearGradient(
-            headerRect.left, headerRect.top, headerRect.right, headerRect.bottom,
-            intArrayOf(Color.parseColor("#1B263B"), Color.parseColor("#0D1B2A")),
-            null,
-            Shader.TileMode.CLAMP,
-        )
+        // 护照抬头背板 (深蓝烫金风)：必须将 color/alpha 重置为不透明白，否则会继承外金边的 0x33 透明度导致背板发灰
+        val headerBgShader = if (
+            cachedHeaderShader != null &&
+            cachedHeaderLeft == headerRect.left &&
+            cachedHeaderTop == headerRect.top &&
+            cachedHeaderRight == headerRect.right &&
+            cachedHeaderBottom == headerRect.bottom
+        ) {
+            cachedHeaderShader!!
+        } else {
+            LinearGradient(
+                headerRect.left, headerRect.top, headerRect.right, headerRect.bottom,
+                intArrayOf(Color.parseColor("#1B263B"), Color.parseColor("#0D1B2A")),
+                null,
+                Shader.TileMode.CLAMP,
+            ).also {
+                cachedHeaderLeft = headerRect.left
+                cachedHeaderTop = headerRect.top
+                cachedHeaderRight = headerRect.right
+                cachedHeaderBottom = headerRect.bottom
+                cachedHeaderShader = it
+            }
+        }
+        paint.color = Color.WHITE
+        paint.alpha = 255
         paint.shader = headerBgShader
         paint.style = Paint.Style.FILL
         canvas.drawRoundRect(headerRect, 14f, 14f, paint)
@@ -249,9 +306,9 @@ class CulturalPassportView @JvmOverloads constructor(
         canvas.drawCircle(headerRect.left + w * 0.13f, headerRect.centerY(), w * 0.070f, paint)
 
         textPaint.color = Color.parseColor("#E0A96D")
-        textPaint.textSize = w * 0.052f
+        textPaint.textSize = w * 0.048f
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("🌌", headerRect.left + w * 0.13f, headerRect.centerY() + w * 0.018f, textPaint)
+        canvas.drawText("✦", headerRect.left + w * 0.13f, headerRect.centerY() + w * 0.017f, textPaint)
 
         // 护照标题
         val textLeft = headerRect.left + w * 0.26f
@@ -265,8 +322,8 @@ class CulturalPassportView @JvmOverloads constructor(
         textPaint.textSize = w * 0.032f
         canvas.drawText("阅痕 · 精神宇宙巡礼护照", textLeft, headerRect.top + headerH * 0.48f, textPaint)
 
-        // 持照人信息
-        textPaint.color = Color.parseColor("#A89F91")
+        // 持照人信息（提高对比度以适配深蓝背板）
+        textPaint.color = Color.parseColor("#D2CBC0")
         textPaint.textSize = w * 0.023f
         textPaint.isFakeBoldText = false
         val holderInfo = "持照人: 精神旅行家 · 签发地: ReadTrace Universe"
@@ -274,7 +331,7 @@ class CulturalPassportView @JvmOverloads constructor(
 
         val animeCount = items.count { it.mediaType == MediaType.ANIME }
         val gameCount = items.count { it.mediaType == MediaType.GAME }
-        val visaStats = "已获签证: 🌸 $animeCount 部番剧入境 · 🎮 $gameCount 款游戏通关"
+        val visaStats = "已获签证: $animeCount 部番剧入境 · $gameCount 款游戏通关"
         canvas.drawText(visaStats, textLeft, headerRect.top + headerH * 0.88f, textPaint)
 
         // 3. 签证页印章网格 (Visa Stamp Grid)
@@ -392,7 +449,7 @@ class CulturalPassportView @JvmOverloads constructor(
         val coverTop = cardRect.top + cellW * 0.20f
         val coverRect = RectF(coverLeft, coverTop, coverLeft + coverW, coverTop + coverH)
 
-        val bmp = coverBitmaps[item.coverUrl.orEmpty().trim()]
+        val bmp = coverBitmaps.get(item.coverUrl.orEmpty().trim())
         if (bmp != null && !bmp.isRecycled) {
             canvas.save()
             val coverClip = Path().apply {
@@ -496,5 +553,6 @@ class CulturalPassportView @JvmOverloads constructor(
         super.onDetachedFromWindow()
         impactAnimator?.cancel()
         sparks.clear()
+        coverBitmaps.evictAll()
     }
 }

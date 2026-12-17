@@ -35,6 +35,7 @@ class ConstellationFragment : Fragment() {
     private lateinit var filterAnime: TextView
     private lateinit var filterMovie: TextView
     private lateinit var filterGame: TextView
+    private lateinit var filterMusic: TextView
     private lateinit var filterResonance: TextView
 
     private lateinit var constellationNodeCard: View
@@ -77,6 +78,7 @@ class ConstellationFragment : Fragment() {
         filterAnime = view.findViewById(R.id.filterAnime)
         filterMovie = view.findViewById(R.id.filterMovie)
         filterGame = view.findViewById(R.id.filterGame)
+        filterMusic = view.findViewById(R.id.filterMusic)
         filterResonance = view.findViewById(R.id.filterResonance)
 
         constellationNodeCard = view.findViewById(R.id.constellationNodeCard)
@@ -100,6 +102,7 @@ class ConstellationFragment : Fragment() {
         filterAnime.setOnClickListener { selectFilter(ConstellationFilter.ByMedia(MediaType.ANIME)) }
         filterMovie.setOnClickListener { selectFilter(ConstellationFilter.ByMedia(MediaType.MOVIE)) }
         filterGame.setOnClickListener { selectFilter(ConstellationFilter.ByMedia(MediaType.GAME)) }
+        filterMusic.setOnClickListener { selectFilter(ConstellationFilter.ByMedia(MediaType.MUSIC)) }
         filterResonance.setOnClickListener { selectFilter(ConstellationFilter.CrossMediaResonance) }
 
         btnNodeDetail.setOnClickListener {
@@ -110,7 +113,7 @@ class ConstellationFragment : Fragment() {
 
         listOfNotNull<View>(
             btnConstellationFullscreen, btnNodeDetail,
-            filterAll, filterBook, filterAnime, filterMovie, filterGame, filterResonance,
+            filterAll, filterBook, filterAnime, filterMovie, filterGame, filterMusic, filterResonance,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
     }
 
@@ -128,6 +131,7 @@ class ConstellationFragment : Fragment() {
             filterAnime to (currentFilter is ConstellationFilter.ByMedia && (currentFilter as ConstellationFilter.ByMedia).mediaType == MediaType.ANIME),
             filterMovie to (currentFilter is ConstellationFilter.ByMedia && (currentFilter as ConstellationFilter.ByMedia).mediaType == MediaType.MOVIE),
             filterGame to (currentFilter is ConstellationFilter.ByMedia && (currentFilter as ConstellationFilter.ByMedia).mediaType == MediaType.GAME),
+            filterMusic to (currentFilter is ConstellationFilter.ByMedia && (currentFilter as ConstellationFilter.ByMedia).mediaType == MediaType.MUSIC),
             filterResonance to (currentFilter == ConstellationFilter.CrossMediaResonance),
         )
         chips.forEach { (chip, isSelected) ->
@@ -142,14 +146,14 @@ class ConstellationFragment : Fragment() {
     private fun loadConstellationData() {
         val books = databaseHelper.getCachedBooks()
         val mindprints = databaseHelper.getAllMindprints()
-        constellationSubtitle.text = "共聚联 ${books.size} 颗精神星辰 · 极光脉冲交织"
+        constellationSubtitle.text = "共聚联 ${books.size} 颗藏品星辰 · 双指缩放，轻触查看共鸣"
         constellationCanvas.setBooksData(books, mindprints)
     }
 
     private fun showNodeCard(book: Book, mindprint: BookMindprint) {
         selectedBook = book
-        nodeTitle.text = "${book.mediaType.emoji} 《${book.title}》"
-        nodeMeta.text = "${book.author ?: "未知作者"} · 思想 ${mindprint.depthScore} · 情感 ${mindprint.emotionScore}"
+        nodeTitle.text = "《${book.title}》"
+        nodeMeta.text = "${book.mediaType.displayName} · ${book.author ?: "未知作者"} · 思想 ${mindprint.depthScore} · 情感 ${mindprint.emotionScore}"
         CoverImageHelper.loadCover(nodeCoverImage, book.coverUrl)
 
         constellationNodeCard.visibility = View.VISIBLE

@@ -108,6 +108,18 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
         /** StaticLayout 行间距附加值（标题/meta/短评） */
         private const val TITLE_LINE_SPACING = 3f
         private const val BODY_LINE_SPACING = 2f
+
+        /** 编年长卷已完成作品徽章文案：统一十分制直显 */
+        internal fun formatTimelineFinishedBadge(book: Book): String =
+            book.rating?.takeIf { it > 0.0 }?.let {
+                "★ ${com.example.readtrace.util.DimensionalScoringEngine.formatScore(it)}"
+            } ?: when (book.mediaType) {
+                MediaType.BOOK -> "已读"
+                MediaType.MOVIE -> "已看"
+                MediaType.GAME -> "白金"
+                MediaType.ANIME -> "补完"
+                MediaType.MUSIC -> "听完"
+            }
     }
 
     private val yearRegex = Regex("""\b(19\d{2}|20\d{2}|21\d{2})\b""")
@@ -626,16 +638,7 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
 
                 // 状态标签或评分小徽章（位于标题行右侧顶端）
                 val (badgeText, badgeColor) = when (book.status) {
-                    BookStatus.FINISHED -> {
-                        val ratingStr = book.rating?.let { "★ ${it / 2.0}" } ?: when (book.mediaType) {
-                            MediaType.BOOK -> "已读"
-                            MediaType.MOVIE -> "已看"
-                            MediaType.GAME -> "白金"
-                            MediaType.ANIME -> "补完"
-                            MediaType.MUSIC -> "听完"
-                        }
-                        ratingStr to highlightColor
-                    }
+                    BookStatus.FINISHED -> formatTimelineFinishedBadge(book) to highlightColor
                     BookStatus.READING -> {
                         val ongoingText = when (book.mediaType) {
                             MediaType.BOOK -> "在读"

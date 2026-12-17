@@ -878,11 +878,12 @@ class LibraryFragment : Fragment() {
         }
 
         card.findViewById<TextView>(R.id.bookCardTags).apply {
-            if (book.tags.isEmpty()) {
+            val displayTags = deduplicatedDisplayTags(book.category, book.tags)
+            if (displayTags.isEmpty()) {
                 visibility = View.GONE
             } else {
                 visibility = View.VISIBLE
-                text = book.tags.joinToString(" · ")
+                text = displayTags.joinToString(" · ")
             }
         }
         card.findViewById<TextView>(R.id.bookCardComment).apply {
@@ -1331,5 +1332,16 @@ class LibraryFragment : Fragment() {
 
         // P40-P3：心智对比上限。雷达叠合在语义上只能比较两部作品，故硬约束为 2
         private const val COMPARE_LIMIT = 2
+
+        /** 过滤与主分类同名以及空白/重复的标签，避免卡片同一行相邻重复展示 */
+        internal fun deduplicatedDisplayTags(category: String?, tags: List<String>): List<String> {
+            val normalizedCategory = category?.trim()?.takeIf { it.isNotEmpty() }
+            return tags.asSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .filter { tag -> normalizedCategory == null || !tag.equals(normalizedCategory, ignoreCase = true) }
+                .distinct()
+                .toList()
+        }
     }
 }

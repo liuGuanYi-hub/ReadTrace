@@ -685,7 +685,7 @@ class HubFragment : Fragment() {
 
         val authorStr = memoryBook.author?.takeIf { it.isNotBlank() } ?: "经典创作者"
         val ratingVal = memoryBook.rating
-        val ratingStr = if (ratingVal != null && ratingVal > 0) " · ★ ${RATING_FORMAT.format(ratingVal / 2.0)}" else ""
+        val ratingStr = if (ratingVal != null && ratingVal > 0) " · ★ ${RATING_FORMAT.format(ratingVal)}" else ""
         val categoryStr = memoryBook.category?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
         memoryBookMeta.text = "$authorStr$categoryStr$ratingStr"
 

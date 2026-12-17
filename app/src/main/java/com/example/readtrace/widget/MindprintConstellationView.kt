@@ -52,7 +52,16 @@ class MindprintConstellationView @JvmOverloads constructor(
         var baseRadius: Float,
         val colorHex: Int,
         val isMajorStar: Boolean = false,
+        val isAnchorStar: Boolean = false,
         var hasCrossMediaEdge: Boolean = false,
+        var screenX: Float = 0f,
+        var screenY: Float = 0f,
+        var screenRadius: Float = 0f,
+        var visibleInFrame: Boolean = false,
+        var selectedInFrame: Boolean = false,
+        var neighborInFrame: Boolean = false,
+        var dimmedInFrame: Boolean = false,
+        var matchedInFrame: Boolean = false,
     ) {
         fun matches(filter: ConstellationFilter): Boolean {
             return when (filter) {
@@ -127,6 +136,11 @@ class MindprintConstellationView @JvmOverloads constructor(
     private val auroraGradientCache = HashMap<ConstellationEdge, LinearGradient>()
     private val auroraShaderMatrix = Matrix()
     private val glowShaderMatrix = Matrix()
+
+    // 标签防重叠碰撞检测复用缓冲（零分配渲染）
+    private val placedLabelRects = Array(MAX_VISIBLE_LABELS) { RectF() }
+    private var placedLabelCount = 0
+    private val candidateLabelRect = RectF()
 
     /** 四大星区星云中心（世界坐标）与基色，lazy 常量化 */
     private val nebulaCentersInternal by lazy {
@@ -361,6 +375,8 @@ class MindprintConstellationView @JvmOverloads constructor(
         mediaGroups.forEach { (mediaType, list) ->
             val center = clusterCenters[mediaType] ?: Pair(0f, 0f)
             val baseColor = mediaPalette[mediaType] ?: Color.parseColor("#E07A5F")
+            val sortedForAnchors = list.sortedByDescending { it.rating ?: 0.0 }
+            val anchorBookIds = sortedForAnchors.take(ANCHOR_STARS_PER_CLUSTER).map { it.id }.toHashSet()
 
             list.forEachIndexed { index, book ->
                 val mp = mindprintMap[book.id] ?: BookMindprint(bookId = book.id)
@@ -377,14 +393,8 @@ class MindprintConstellationView @JvmOverloads constructor(
                 val wx = center.first + cos(theta) * dist + logicOffset
                 val wy = center.second + sin(theta) * dist + depthOffset
 
-                // 核心知名作品标记为主要星辰 (Major Star)。
-                //
-                // 2026-09-14 定标：原为「各星区前 3 部 或 六维均分 ≥ 9.1」，实测 218 部
-                // 真实归档下全场仅 21 部主星（book 只有 3 部），跨媒介候选对在阈值 86 下
-                // 只剩 9 对，跨媒介共鸣弦几乎绝迹——这正是「双生共鸣消失」的核心原因之一。
-                // 现放宽为「前 6 部 或 六维均分 ≥ 8.8」：主星 48 部、候选 110 对，
-                // 配额 36 有充分择优余量，且 O(n²) 仅 1128 次比对，绘制无压力。
                 val isMajor = index < MAJOR_STAR_TOP_N || mp.averageScore() >= MAJOR_STAR_MIN_AVG
+                val isAnchor = book.id in anchorBookIds
 
                 val node = StarNode(
                     book = book,
@@ -394,6 +404,7 @@ class MindprintConstellationView @JvmOverloads constructor(
                     baseRadius = if (isMajor) dpToPx(6.0f) else dpToPx(3.8f),
                     colorHex = baseColor,
                     isMajorStar = isMajor,
+                    isAnchorStar = isAnchor,
                 )
                 stars.add(node)
             }
@@ -694,8 +705,8 @@ class MindprintConstellationView @JvmOverloads constructor(
                 }
                 shader.setLocalMatrix(auroraShaderMatrix)
                 auroraLinePaint.shader = shader
-                auroraLinePaint.strokeWidth = dpToPx(if (isEdgeConnectedToSelected) 1.8f else 0.9f) * scaleFactor.coerceIn(0.5f, 1.8f)
-                auroraLinePaint.alpha = if (isEdgeConnectedToSelected) (if (isNight) 220 else 180) else (if (isDimmed) 18 else (if (isNight) 110 else 75))
+                auroraLinePaint.strokeWidth = dpToPx(if (isEdgeConnectedToSelected) 2.0f else 0.8f) * scaleFactor.coerceIn(0.5f, 1.8f)
+                auroraLinePaint.alpha = if (isEdgeConnectedToSelected) (if (isNight) 230 else 195) else (if (isDimmed) 14 else (if (isNight) 68 else 42))
                 canvas.drawLine(ax, ay, bx, by, auroraLinePaint)
 
                 // 极光脉冲能量光斑 (沿连线流动)
@@ -704,19 +715,19 @@ class MindprintConstellationView @JvmOverloads constructor(
                     val px = ax + (bx - ax) * pulseRatio
                     val py = ay + (by - ay) * pulseRatio
                     pulseParticlePaint.color = Color.WHITE
-                    pulseParticlePaint.alpha = if (isEdgeConnectedToSelected) 255 else (if (isNight) 160 else 110)
+                    pulseParticlePaint.alpha = if (isEdgeConnectedToSelected) 255 else (if (isNight) 140 else 95)
                     canvas.drawCircle(px, py, dpToPx(if (isEdgeConnectedToSelected) 2.8f else 1.8f) * scaleFactor.coerceIn(0.6f, 1.5f), pulseParticlePaint)
                 }
             } else {
                 // 星座骨架常态连线 (极其克制细腻的淡光)
                 linePaint.color = if (isNight) SKELETON_LINE_NIGHT else SKELETON_LINE_DAY
-                linePaint.strokeWidth = dpToPx(if (isEdgeConnectedToSelected) 1.2f else 0.6f) * scaleFactor.coerceIn(0.5f, 1.5f)
-                linePaint.alpha = if (isEdgeConnectedToSelected) (if (isNight) 180 else 130) else (if (isDimmed) 10 else (if (isNight) 50 else 35))
+                linePaint.strokeWidth = dpToPx(if (isEdgeConnectedToSelected) 1.2f else 0.55f) * scaleFactor.coerceIn(0.5f, 1.5f)
+                linePaint.alpha = if (isEdgeConnectedToSelected) (if (isNight) 185 else 135) else (if (isDimmed) 8 else (if (isNight) 36 else 22))
                 canvas.drawLine(ax, ay, bx, by, linePaint)
             }
         }
 
-        // 5. 绘制星辰节点 (Star Nodes) - 纯净星空美学，绝不堆叠杂乱文字！
+        // 5. Pass 1：绘制所有星辰节点（并缓存本帧可见与选中状态供标签层防重叠绘制）
         stars.forEach { star ->
             val isMatch = star.matches(activeFilter)
             val isSel = star == selectedStar
@@ -728,12 +739,25 @@ class MindprintConstellationView @JvmOverloads constructor(
             val sx = cx + star.worldX * scaleFactor
             val sy = cy + star.worldY * scaleFactor
 
+            star.matchedInFrame = isMatch
+            star.selectedInFrame = isSel
+            star.neighborInFrame = isNeighbor
+            star.dimmedInFrame = isDimmed
+
             // 视界严格裁剪 (不在屏幕范围的节点不绘制)
-            if (sx < -60f || sx > width + 60f || sy < -60f || sy > height + 60f) return@forEach
+            if (sx < -60f || sx > width + 60f || sy < -60f || sy > height + 60f) {
+                star.visibleInFrame = false
+                return@forEach
+            }
 
             val breathe = if (isMatch) (1f + 0.08f * sin(animPhase * 6.283f * 2f + star.worldX * 0.02f)) else 1.0f
             val baseR = if (isSel) dpToPx(9.0f) else if (isNeighbor) dpToPx(6.2f) else star.baseRadius
             val curRadius = baseR * scaleFactor.coerceIn(0.5f, 1.8f) * breathe
+
+            star.visibleInFrame = true
+            star.screenX = sx
+            star.screenY = sy
+            star.screenRadius = curRadius
 
             // 发光光晕 (Radial Glow)：单位渐变 + Matrix 复用 + MODULATE 染色滤镜缓存，零每帧分配
             if (isMatch && (!isDimmed || isSel)) {
@@ -767,13 +791,46 @@ class MindprintConstellationView @JvmOverloads constructor(
                 val orbitRadius = curRadius + dpToPx(5.5f) * scaleFactor.coerceIn(0.6f, 1.5f)
                 canvas.drawCircle(sx, sy, orbitRadius, ringPaint)
             }
+        }
 
-            // 6. 动态 LOD 智能标签渲染：
-            // 全景常态下绝不铺满文字！
-            // 只有当：① 被选中(isSel) ② 1度关联星辰(isNeighbor) ③ 关键主要主星且放大至0.9x以上 ④ 深度放大至1.4x以上 时才绘制精巧微标
-            val shouldShowLabel = isMatch && (isSel || isNeighbor || (star.isMajorStar && scaleFactor >= 0.9f) || scaleFactor >= 1.4f)
-            if (shouldShowLabel && !isDimmed) {
-                drawStarLabel(canvas, star, sx, sy, curRadius, isSel, isNeighbor, isNight)
+        // 6. Pass 2：按优先级 + 矩形防重叠碰撞检测绘制星标
+        //    常态全览（scale < 1.25f）只展示每星区前 2 颗锚点星，避免 48 个截断标签同时糊满屏幕；
+        //    放大后逐步展开主星与普通星，并严格避让已放置标签。
+        placedLabelCount = 0
+        val labelMarginPx = dpToPx(5f)
+
+        // 优先绘制选中星与其 1 度关联共鸣星
+        stars.forEach { star ->
+            if (star.visibleInFrame && star.matchedInFrame && star.selectedInFrame) {
+                tryDrawStarLabel(canvas, star, isNight, labelMarginPx, forceDraw = true)
+            }
+        }
+        stars.forEach { star ->
+            if (star.visibleInFrame && star.matchedInFrame && !star.selectedInFrame && star.neighborInFrame) {
+                tryDrawStarLabel(canvas, star, isNight, labelMarginPx, forceDraw = false)
+            }
+        }
+
+        // 若未选中单星，按锚点星 -> 主星 -> 普通星层级逐级补充标签
+        if (selectedStar == null) {
+            stars.forEach { star ->
+                if (star.visibleInFrame && star.matchedInFrame && star.isAnchorStar) {
+                    tryDrawStarLabel(canvas, star, isNight, labelMarginPx, forceDraw = false)
+                }
+            }
+            if (scaleFactor >= 1.25f || activeFilter != ConstellationFilter.ALL) {
+                stars.forEach { star ->
+                    if (star.visibleInFrame && star.matchedInFrame && !star.isAnchorStar && star.isMajorStar) {
+                        tryDrawStarLabel(canvas, star, isNight, labelMarginPx, forceDraw = false)
+                    }
+                }
+            }
+            if (scaleFactor >= 1.65f) {
+                stars.forEach { star ->
+                    if (star.visibleInFrame && star.matchedInFrame && !star.isMajorStar) {
+                        tryDrawStarLabel(canvas, star, isNight, labelMarginPx, forceDraw = false)
+                    }
+                }
             }
         }
     }
@@ -797,58 +854,88 @@ class MindprintConstellationView @JvmOverloads constructor(
         particlePaint.colorFilter = null
     }
 
-    /**
-     * 极简高质感微标绘制 (带有圆润阴影胶囊与清爽文本)
-     */
-    private fun drawStarLabel(
+    private fun tryDrawStarLabel(
         canvas: Canvas,
         star: StarNode,
-        sx: Float,
-        sy: Float,
-        radius: Float,
-        isSelected: Boolean,
-        isNeighbor: Boolean,
         isNight: Boolean,
+        marginPx: Float,
+        forceDraw: Boolean,
     ) {
-        val maxLen = if (isSelected) 14 else 7
-        val rawTitle = star.book.title
-        val title = if (rawTitle.length > maxLen) rawTitle.take(maxLen - 1) + "…" else rawTitle
-        val displayStr = "${star.book.mediaType.emoji} $title"
+        if (placedLabelCount >= MAX_VISIBLE_LABELS && !forceDraw) return
 
-        labelTextPaint.textSize = dpToPx(if (isSelected) 11.5f else if (isNeighbor) 9.5f else 8.5f)
+        val isSelected = star.selectedInFrame
+        val isNeighbor = star.neighborInFrame
+        val maxLen = when {
+            isSelected -> 18
+            isNeighbor || scaleFactor >= 1.35f -> 14
+            else -> 11
+        }
+        val displayStr = formatStarLabelTitle(star.book.title, maxLen)
+
+        labelTextPaint.textSize = dpToPx(if (isSelected) 11.5f else if (isNeighbor) 9.8f else 9.0f)
         labelTextPaint.color = if (isNight) {
-            if (isSelected) Color.parseColor("#FFFFFF") else Color.parseColor("#E6E1D8")
+            if (isSelected) LABEL_TEXT_NIGHT_SELECTED else LABEL_TEXT_NIGHT
         } else {
-            if (isSelected) Color.parseColor("#141312") else Color.parseColor("#3C342C")
+            if (isSelected) LABEL_TEXT_DAY_SELECTED else LABEL_TEXT_DAY
         }
 
         val textWidth = labelTextPaint.measureText(displayStr)
         val textHeight = labelTextPaint.textSize
-        val padH = dpToPx(if (isSelected) 6f else 4.5f)
-        val padV = dpToPx(if (isSelected) 3f else 2f)
+        val padH = dpToPx(if (isSelected) 7f else 5f)
+        val padV = dpToPx(if (isSelected) 3.5f else 2.2f)
 
-        val rectY = sy + radius + dpToPx(3.5f)
-        val rect = RectF(
+        val sx = star.screenX
+        val rectY = star.screenY + star.screenRadius + dpToPx(4f)
+        candidateLabelRect.set(
             sx - textWidth / 2f - padH,
             rectY,
             sx + textWidth / 2f + padH,
             rectY + textHeight + padV * 2,
         )
 
+        // 避开屏幕边缘
+        if (candidateLabelRect.left < dpToPx(8f) ||
+            candidateLabelRect.right > width - dpToPx(8f) ||
+            candidateLabelRect.bottom > height - dpToPx(16f)
+        ) {
+            if (!forceDraw) return
+        }
+
+        // 碰撞检测：非强制标签若与已有标签过近则跳过，避免叠字
+        if (!forceDraw) {
+            for (i in 0 until placedLabelCount) {
+                val existing = placedLabelRects[i]
+                if (boxesOverlap(
+                        candidateLabelRect.left, candidateLabelRect.top, candidateLabelRect.right, candidateLabelRect.bottom,
+                        existing.left, existing.top, existing.right, existing.bottom,
+                        marginPx,
+                    )
+                ) {
+                    return
+                }
+            }
+        }
+
+        if (placedLabelCount < MAX_VISIBLE_LABELS) {
+            placedLabelRects[placedLabelCount].set(candidateLabelRect)
+            placedLabelCount++
+        }
+
         // 标签胶囊背景
         labelBgPaint.color = if (isSelected) {
-            if (isNight) Color.parseColor("#E6262420") else Color.parseColor("#F5FFFFFF")
+            if (isNight) LABEL_BG_NIGHT_SELECTED else LABEL_BG_DAY_SELECTED
         } else {
-            if (isNight) Color.parseColor("#9912151D") else Color.parseColor("#B3FFFFFF")
+            if (isNight) LABEL_BG_NIGHT else LABEL_BG_DAY
         }
-        canvas.drawRoundRect(rect, dpToPx(4f), dpToPx(4f), labelBgPaint)
+        val cornerRadius = dpToPx(4.5f)
+        canvas.drawRoundRect(candidateLabelRect, cornerRadius, cornerRadius, labelBgPaint)
 
         // 选中时给胶囊加一圈金色细边框
         if (isSelected) {
             ringPaint.color = FOCUS_RING_COLOR
             ringPaint.strokeWidth = dpToPx(1f)
             ringPaint.alpha = 200
-            canvas.drawRoundRect(rect, dpToPx(4f), dpToPx(4f), ringPaint)
+            canvas.drawRoundRect(candidateLabelRect, cornerRadius, cornerRadius, ringPaint)
         }
 
         // 绘制文字 (纵向居中)
@@ -865,6 +952,33 @@ class MindprintConstellationView @JvmOverloads constructor(
 
         /** 单部作品最多参与的跨媒介弦数：防止个别高分作品把配额吸干 */
         private const val MAX_EDGES_PER_BOOK = 3
+
+        /** 常态全览下每个媒介星区最多展示的锚点星标数，避免几十个截断标题同时挤在屏幕上 */
+        private const val ANCHOR_STARS_PER_CLUSTER = 2
+
+        /** 单帧最多绘制的星标数量上限 */
+        private const val MAX_VISIBLE_LABELS = 28
+
+        internal fun formatStarLabelTitle(rawTitle: String, maxLen: Int): String {
+            val trimmed = rawTitle.trim()
+            return if (trimmed.length > maxLen) trimmed.take(maxLen - 1) + "…" else trimmed
+        }
+
+        internal fun boxesOverlap(
+            leftA: Float,
+            topA: Float,
+            rightA: Float,
+            bottomA: Float,
+            leftB: Float,
+            topB: Float,
+            rightB: Float,
+            bottomB: Float,
+            margin: Float,
+        ): Boolean =
+            leftA - margin < rightB &&
+                rightA + margin > leftB &&
+                topA - margin < bottomB &&
+                bottomA + margin > topB
 
         /**
          * 主星判定：每个星区（媒介）按 rating 排序后的前 N 部即为主星。
@@ -901,6 +1015,14 @@ class MindprintConstellationView @JvmOverloads constructor(
         private val SKY_NIGHT = Color.parseColor("#080B11")
         private val SKY_DAY = Color.parseColor("#F5F1E8")
         private val FOCUS_RING_COLOR = Color.parseColor("#FFD166")
+        private val LABEL_TEXT_NIGHT_SELECTED = Color.parseColor("#FFFFFF")
+        private val LABEL_TEXT_NIGHT = Color.parseColor("#E6E1D8")
+        private val LABEL_TEXT_DAY_SELECTED = Color.parseColor("#141312")
+        private val LABEL_TEXT_DAY = Color.parseColor("#3C342C")
+        private val LABEL_BG_NIGHT_SELECTED = Color.parseColor("#E6262420")
+        private val LABEL_BG_NIGHT = Color.parseColor("#9912151D")
+        private val LABEL_BG_DAY_SELECTED = Color.parseColor("#F5FFFFFF")
+        private val LABEL_BG_DAY = Color.parseColor("#CCFFFFFF")
 
         /**
          * 单位光晕渐变（半径 1，白→透明）：每帧通过 Matrix 缩放平移复用，
