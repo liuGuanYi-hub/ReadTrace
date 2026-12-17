@@ -19,10 +19,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
+import com.example.readtrace.model.BookCharacter
+import com.example.readtrace.model.BookLocation
+import com.example.readtrace.model.BookMindprint
+import com.example.readtrace.model.BookOutline
 import com.example.readtrace.model.BookStatus
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.model.Note
 import com.example.readtrace.model.NoteType
+import com.example.readtrace.model.ReadingSession
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.MotionTokens
 import com.example.readtrace.util.ViewAnimationHelper
@@ -247,37 +253,51 @@ class BookDetailActivity : AppCompatActivity() {
         if (bookId == NO_BOOK_ID) return
         val seq = ++detailLoadSeq
         // P38-P1：原主线程 12 连查全部后台化；notes/locations/outlines 只查一次复用
-        Thread {
-            val book = databaseHelper.getBook(bookId)
-            if (book == null) {
-                runOnUiThread {
-                    if (seq != detailLoadSeq || isFinishing || isDestroyed) return@runOnUiThread
-                    showMissingBookAndClose()
-                }
-                return@Thread
+        runOnIo({ loadDetailBundle() }) { bundle ->
+            if (seq != detailLoadSeq) return@runOnIo
+            if (bundle == null) {
+                showMissingBookAndClose()
+                return@runOnIo
             }
-            val notes = databaseHelper.getNotes(bookId)
-            val characters = databaseHelper.getCharacters(bookId)
-            val outlines = databaseHelper.getOutlines(bookId)
-            val mindprint = databaseHelper.getMindprint(bookId)
-            val locations = databaseHelper.getLocations(bookId)
-            val sessions = databaseHelper.getReadingSessions(bookId)
-            val similar = com.example.readtrace.util.BookSimilarityEngine.findSimilarBooks(book, databaseHelper, limit = 2)
-            runOnUiThread {
-                if (seq != detailLoadSeq || isFinishing || isDestroyed) return@runOnUiThread
-                currentBook = book
-                renderBook(book)
-                renderCollection(book)
-                renderNotes(notes)
-                renderCharacters(characters)
-                renderOutlines(outlines)
-                renderMindprint(mindprint)
-                renderVibeChips(book)
-                renderLocations(locations)
-                renderTimeline(book, sessions, notes, locations, outlines)
-                renderSimilarBooks(similar)
-            }
-        }.start()
+            currentBook = bundle.book
+            renderBook(bundle.book)
+            renderCollection(bundle.book)
+            renderNotes(bundle.notes)
+            renderCharacters(bundle.characters)
+            renderOutlines(bundle.outlines)
+            renderMindprint(bundle.mindprint)
+            renderVibeChips(bundle.book)
+            renderLocations(bundle.locations)
+            renderTimeline(bundle.book, bundle.sessions, bundle.notes, bundle.locations, bundle.outlines)
+            renderSimilarBooks(bundle.similar)
+        }
+    }
+
+    /** 详情页一次性取数结果：把 8 次串行查询打包，避免回主线程时丢字段 */
+    private data class DetailBundle(
+        val book: Book,
+        val notes: List<Note>,
+        val characters: List<BookCharacter>,
+        val outlines: List<BookOutline>,
+        val mindprint: BookMindprint,
+        val locations: List<BookLocation>,
+        val sessions: List<ReadingSession>,
+        val similar: List<com.example.readtrace.util.SimilarBookRecommendation>,
+    )
+
+    /** 作品不存在时返回 null，交由调用方决定提示与关闭 */
+    private fun loadDetailBundle(): DetailBundle? {
+        val book = databaseHelper.getBook(bookId) ?: return null
+        return DetailBundle(
+            book = book,
+            notes = databaseHelper.getNotes(bookId),
+            characters = databaseHelper.getCharacters(bookId),
+            outlines = databaseHelper.getOutlines(bookId),
+            mindprint = databaseHelper.getMindprint(bookId),
+            locations = databaseHelper.getLocations(bookId),
+            sessions = databaseHelper.getReadingSessions(bookId),
+            similar = com.example.readtrace.util.BookSimilarityEngine.findSimilarBooks(book, databaseHelper, limit = 2),
+        )
     }
 
     private fun renderCollection(book: Book) {
@@ -1284,7 +1304,7 @@ class BookDetailActivity : AppCompatActivity() {
             val bookName = currentBook?.title?.replace(" ", "_") ?: "book"
             val filename = "ReadTrace_Timeline_${bookName}_${System.currentTimeMillis()}.png"
 
-            Thread {
+            runOnIo({
                 var success = false
                 runCatching {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -1313,23 +1333,22 @@ class BookDetailActivity : AppCompatActivity() {
                     e.printStackTrace()
                 }
 
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    if (success) {
-                        ElegantConfirmDialog.show(
-                            activity = this,
-                            title = "🎉 时间轴长图已生成",
-                            message = "心路长图已成功保存至系统相册！是否立即分享？",
-                            confirmText = "🔗 立即分享",
-                            cancelText = "稍后再说",
-                            isDanger = false,
-                            onConfirm = { shareTimelineBitmap(bitmap) },
-                        )
-                    } else {
-                        Toast.makeText(this, "导出长图失败，请稍后重试", Toast.LENGTH_SHORT).show()
-                    }
+                success
+            }) { success ->
+                if (success) {
+                    ElegantConfirmDialog.show(
+                        activity = this,
+                        title = "🎉 时间轴长图已生成",
+                        message = "心路长图已成功保存至系统相册！是否立即分享？",
+                        confirmText = "🔗 立即分享",
+                        cancelText = "稍后再说",
+                        isDanger = false,
+                        onConfirm = { shareTimelineBitmap(bitmap) },
+                    )
+                } else {
+                    Toast.makeText(this, "导出长图失败，请稍后重试", Toast.LENGTH_SHORT).show()
                 }
-            }.start()
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, "生成长图出现异常: ${e.message}", Toast.LENGTH_SHORT).show()

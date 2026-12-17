@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookMindprint
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.ResonancePosterView
 import com.example.readtrace.util.FloatingBack
@@ -208,59 +209,85 @@ class ResonancePosterActivity : AppCompatActivity() {
         val requestedA = bookAId
         val requestedB = bookBId
 
-        Thread {
-            val allBooks = databaseHelper.getBooksForList()
+        runOnIo({ loadPosterData(requestedA, requestedB) }) { data ->
+            if (requestedA != bookAId || requestedB != bookBId) return@runOnIo
 
-            val needDefault = requestedA <= 0 || requestedB <= 0 || requestedA == requestedB
-            val idA = if (needDefault) allBooks.getOrNull(0)?.id ?: -1L else requestedA
-            val idB = if (needDefault) allBooks.getOrNull(1)?.id ?: -1L else requestedB
-
-            // 注：原实现在 needDefault 分支与后文各取一次心智档案，同 id 重复查询，此处合并为一次
-            val mpA = if (idA > 0) databaseHelper.getMindprint(idA) else null
-            val mpB = if (idB > 0) databaseHelper.getMindprint(idB) else null
-            val bookA = if (idA > 0) databaseHelper.getBook(idA) else null
-            val bookB = if (idB > 0) databaseHelper.getBook(idB) else null
-
-            val computedSimilarity = calculateSimilarity(mpA, mpB)
-            val computedTrait = if (needDefault && allBooks.size >= 2) {
-                determineResonanceTrait(allBooks[0], allBooks[1], mpA, mpB)
-            } else {
-                null
+            if (data.allBooks.size < 2) {
+                Toast.makeText(this, "书库中作品不足 2 部，无法生成双生共鸣微卡", Toast.LENGTH_SHORT).show()
+                finish()
+                return@runOnIo
+            }
+            if (data.bookA == null || data.bookB == null) {
+                Toast.makeText(this, "未找到双生共鸣作品数据", Toast.LENGTH_SHORT).show()
+                finish()
+                return@runOnIo
             }
 
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                if (requestedA != bookAId || requestedB != bookBId) return@runOnUiThread
-
-                if (allBooks.size < 2) {
-                    Toast.makeText(this, "书库中作品不足 2 部，无法生成双生共鸣微卡", Toast.LENGTH_SHORT).show()
-                    finish()
-                    return@runOnUiThread
-                }
-                if (bookA == null || bookB == null) {
-                    Toast.makeText(this, "未找到双生共鸣作品数据", Toast.LENGTH_SHORT).show()
-                    finish()
-                    return@runOnUiThread
-                }
-
-                // 仅默认选片路径改写状态；由选择器指定作品的路径保留调用方（onSelected）已算好的值
-                if (needDefault) {
-                    bookAId = idA
-                    bookBId = idB
-                    similarity = computedSimilarity
-                    computedTrait?.let { resonanceTrait = it }
-                }
-
-                resonancePosterView.setData(
-                    bookA = bookA,
-                    mindprintA = mpA,
-                    bookB = bookB,
-                    mindprintB = mpB,
-                    similarity = similarity,
-                    resonanceTrait = resonanceTrait,
-                )
+            // 仅默认选片路径改写状态；由选择器指定作品的路径保留调用方（onSelected）已算好的值
+            if (data.needDefault) {
+                bookAId = data.idA
+                bookBId = data.idB
+                similarity = data.similarity
+                data.trait?.let { resonanceTrait = it }
             }
-        }.start()
+
+            resonancePosterView.setData(
+                bookA = data.bookA,
+                mindprintA = data.mindprintA,
+                bookB = data.bookB,
+                mindprintB = data.mindprintB,
+                similarity = similarity,
+                resonanceTrait = resonanceTrait,
+            )
+        }
+    }
+
+    /** loadData 的一次取数结果：避免 8 个局部变量在回主线程时丢失 */
+    private data class PosterData(
+        val allBooks: List<Book>,
+        val needDefault: Boolean,
+        val idA: Long,
+        val idB: Long,
+        val bookA: Book?,
+        val bookB: Book?,
+        val mindprintA: BookMindprint?,
+        val mindprintB: BookMindprint?,
+        val similarity: Int,
+        val trait: String?,
+    )
+
+    private fun loadPosterData(requestedA: Long, requestedB: Long): PosterData {
+        val allBooks = databaseHelper.getBooksForList()
+
+        val needDefault = requestedA <= 0 || requestedB <= 0 || requestedA == requestedB
+        val idA = if (needDefault) allBooks.getOrNull(0)?.id ?: -1L else requestedA
+        val idB = if (needDefault) allBooks.getOrNull(1)?.id ?: -1L else requestedB
+
+        // 注：原实现在 needDefault 分支与后文各取一次心智档案，同 id 重复查询，此处合并为一次
+        val mpA = if (idA > 0) databaseHelper.getMindprint(idA) else null
+        val mpB = if (idB > 0) databaseHelper.getMindprint(idB) else null
+        val bookA = if (idA > 0) databaseHelper.getBook(idA) else null
+        val bookB = if (idB > 0) databaseHelper.getBook(idB) else null
+
+        val computedSimilarity = calculateSimilarity(mpA, mpB)
+        val computedTrait = if (needDefault && allBooks.size >= 2) {
+            determineResonanceTrait(allBooks[0], allBooks[1], mpA, mpB)
+        } else {
+            null
+        }
+
+        return PosterData(
+            allBooks = allBooks,
+            needDefault = needDefault,
+            idA = idA,
+            idB = idB,
+            bookA = bookA,
+            bookB = bookB,
+            mindprintA = mpA,
+            mindprintB = mpB,
+            similarity = computedSimilarity,
+            trait = computedTrait,
+        )
     }
 
     private fun savePosterToGallery() {
@@ -272,7 +299,7 @@ class ResonancePosterActivity : AppCompatActivity() {
             Toast.makeText(this, "保存相册失败: ${e.message}", Toast.LENGTH_SHORT).show()
             return
         }
-        Thread {
+        runOnIo({
             val result = runCatching {
                 val filename = "ReadTrace_TwinResonance_${System.currentTimeMillis()}.png"
                 val resolver = contentResolver
@@ -306,18 +333,17 @@ class ResonancePosterActivity : AppCompatActivity() {
                 }
             }.getOrElse { Result.failure(it) }
 
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                result.fold(
-                    onSuccess = {
-                        Toast.makeText(this, "✨ 成功保存至相册 /Pictures/ReadTrace！", Toast.LENGTH_LONG).show()
-                    },
-                    onFailure = {
-                        Toast.makeText(this, "保存相册失败: ${it.message}", Toast.LENGTH_SHORT).show()
-                    },
-                )
-            }
-        }.start()
+            result
+        }) { result ->
+            result.fold(
+                onSuccess = {
+                    Toast.makeText(this, "✨ 成功保存至相册 /Pictures/ReadTrace！", Toast.LENGTH_LONG).show()
+                },
+                onFailure = {
+                    Toast.makeText(this, "保存相册失败: ${it.message}", Toast.LENGTH_SHORT).show()
+                },
+            )
+        }
     }
 
     private fun exportAndSharePoster() {
@@ -328,7 +354,7 @@ class ResonancePosterActivity : AppCompatActivity() {
             Toast.makeText(this, "导出分享失败: ${e.message}", Toast.LENGTH_SHORT).show()
             return
         }
-        Thread {
+        runOnIo({
             val result = runCatching {
                 val cacheFile = File(cacheDir, "readtrace_twin_resonance_${System.currentTimeMillis()}.png")
                 FileOutputStream(cacheFile).use { out ->
@@ -337,27 +363,25 @@ class ResonancePosterActivity : AppCompatActivity() {
                 bitmap.recycle()
                 cacheFile
             }
-
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                result.fold(
-                    onSuccess = { cacheFile ->
-                        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", cacheFile)
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "image/png"
-                            putExtra(Intent.EXTRA_STREAM, uri)
-                            putExtra(Intent.EXTRA_SUBJECT, "《阅痕》双生共鸣精神微卡")
-                            putExtra(Intent.EXTRA_TEXT, "✨ 跨媒介关联：$resonanceTrait · $similarity% 契合度")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        startActivity(Intent.createChooser(shareIntent, "分享双生共鸣微卡"))
-                    },
-                    onFailure = {
-                        Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
-                    },
-                )
-            }
-        }.start()
+            result
+        }) { result ->
+            result.fold(
+                onSuccess = { cacheFile ->
+                    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", cacheFile)
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, "《阅痕》双生共鸣精神微卡")
+                        putExtra(Intent.EXTRA_TEXT, "✨ 跨媒介关联：$resonanceTrait · $similarity% 契合度")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "分享双生共鸣微卡"))
+                },
+                onFailure = {
+                    Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
+                },
+            )
+        }
     }
 
     companion object {

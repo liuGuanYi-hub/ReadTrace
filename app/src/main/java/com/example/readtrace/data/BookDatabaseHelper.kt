@@ -68,7 +68,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
     override fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // 跨版本升级（如 v12 → v16）先做文件快照备份，迁移异常可从 bak_v{old} 手动恢复
         if (newVersion - oldVersion > 1) PresetSeedManager.backupDatabaseFile(context, oldVersion, database)
-        DatabaseMigrator.onUpgrade(database, oldVersion, newVersion)
+        DatabaseMigrator.onUpgrade(database, oldVersion, newVersion, context)
     }
 
     /**

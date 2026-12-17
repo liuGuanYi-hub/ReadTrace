@@ -14,6 +14,7 @@ import androidx.core.content.FileProvider
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.ThemeHelper
 import com.example.readtrace.util.ViewAnimationHelper
@@ -133,12 +134,10 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
      */
     private fun loadTimelineData() {
         val requestedType = selectedMediaType
-        Thread {
-            val filteredBooks = databaseHelper.getBooksForList().filter { it.mediaType == requestedType }
-
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                if (requestedType != selectedMediaType) return@runOnUiThread
+        runOnIo({
+            databaseHelper.getBooksForList().filter { it.mediaType == requestedType }
+        }) { filteredBooks ->
+                if (requestedType != selectedMediaType) return@runOnIo
 
                 // 更新顶部标题
                 scrollMainTitle.text = when (requestedType) {
@@ -170,19 +169,18 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
 
                 scrollSubTitle.text = "$timeSpanStr · 共收录 ${filteredBooks.size} $unitName"
                 timelineScrollView.setTimelineData(filteredBooks, requestedType)
-            }
-        }.start()
+        }
     }
 
     private fun exportAndShareScroll() {
         val mediaName = selectedMediaType.displayName
         Toast.makeText(this, "正在离屏渲染 1080P 超清${mediaName}画卷...", Toast.LENGTH_SHORT).show()
 
-        Thread {
+        runOnIo({
             // T4.2：离屏大位图无论成功失败都回收；写在 runCatching 外，
             // 否则压缩/FileProvider 抛异常时这张上百 MB 的位图会一直悬在堆里。
             var bitmap: Bitmap? = null
-            runCatching {
+            val outcome = runCatching {
                 val bmp = timelineScrollView.exportUltraHdBitmap()
                 bitmap = bmp
                 val cacheDir = File(cacheDir, "scrolls").apply { if (!exists()) mkdirs() }
@@ -193,34 +191,35 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
                     bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
                 }
 
-                val uri: Uri = FileProvider.getUriForFile(
+                FileProvider.getUriForFile(
                     this,
                     "${applicationContext.packageName}.fileprovider",
                     file,
                 )
-
-                val books = timelineScrollView.bookList
-                val allYears = books.mapNotNull { timelineScrollView.extractYearInt(it) }
-                val minYear = allYears.minOrNull()
-                val maxYear = allYears.maxOrNull()
-                val shareSpan = if (minYear != null && maxYear != null) {
-                    val span = maxYear - minYear + 1
-                    "历经 $span 载光阴 ($minYear~$maxYear)"
-                } else {
-                    "全景岁月"
-                }
-
-                val shareSubject = when (selectedMediaType) {
-                    MediaType.BOOK -> "文学阅历画卷"
-                    MediaType.ANIME -> "追番心智画卷"
-                    MediaType.MOVIE -> "光影视听长卷"
-                    MediaType.GAME -> "游戏征程卷轴"
-                    MediaType.MUSIC -> "音乐旋律长卷"
-                }
-
-                runOnUiThread {
-                    // T4.4：导出耗时较长时用户可能已退出本页，回主线程后先校验存活
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+            }
+            runCatching { bitmap?.takeIf { it.isRecycled.not() }?.recycle() }
+            outcome
+        }) { outcome ->
+            outcome.fold(
+                onSuccess = { uri ->
+                    // extractYearInt 是 View 的方法，必须留在主线程调用（原实现在后台线程调，属越界）
+                    val books = timelineScrollView.bookList
+                    val allYears = books.mapNotNull { timelineScrollView.extractYearInt(it) }
+                    val minYear = allYears.minOrNull()
+                    val maxYear = allYears.maxOrNull()
+                    val shareSpan = if (minYear != null && maxYear != null) {
+                        val span = maxYear - minYear + 1
+                        "历经 $span 载光阴 ($minYear~$maxYear)"
+                    } else {
+                        "全景岁月"
+                    }
+                    val shareSubject = when (selectedMediaType) {
+                        MediaType.BOOK -> "文学阅历画卷"
+                        MediaType.ANIME -> "追番心智画卷"
+                        MediaType.MOVIE -> "光影视听长卷"
+                        MediaType.GAME -> "游戏征程卷轴"
+                        MediaType.MUSIC -> "音乐旋律长卷"
+                    }
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "image/png"
                         putExtra(Intent.EXTRA_STREAM, uri)
@@ -231,15 +230,12 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     startActivity(Intent.createChooser(shareIntent, "分享我的「${shareSubject}」"))
-                }
-            }.onFailure {
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                },
+                onFailure = {
                     Toast.makeText(this, "导出画卷失败: ${it.localizedMessage}", Toast.LENGTH_SHORT).show()
-                }
-            }
-            runCatching { bitmap?.takeIf { it.isRecycled.not() }?.recycle() }
-        }.start()
+                },
+            )
+        }
     }
 
     override fun onDestroy() {

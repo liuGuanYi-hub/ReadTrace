@@ -1,5 +1,6 @@
 package com.example.readtrace.ui.fragment
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -23,6 +24,8 @@ import com.example.readtrace.R
 import com.example.readtrace.ResonancePosterActivity
 import com.example.readtrace.TrashActivity
 import com.example.readtrace.util.MotionTokens
+import com.example.readtrace.ui.common.runOnIo
+import com.example.readtrace.ui.common.runOnSerial
 import com.example.readtrace.VinylCassettePlayerActivity
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
@@ -625,37 +628,39 @@ class HubFragment : Fragment() {
      */
     private fun loadDailyQuoteAsync() {
         val ctx = context?.applicationContext ?: return
-        Thread {
-            val root = runCatching {
-                ContentRepoClient.fetchJsonSync(ctx, ContentRepoClient.PATH_DAILY)
-            }.getOrNull() ?: return@Thread
-
-            val entries = root.optJSONArray("entries") ?: return@Thread
-            val parsed = buildList {
-                for (i in 0 until entries.length()) {
-                    val o = entries.optJSONObject(i) ?: continue
-                    val date = o.optString("date")
-                    val body = o.optString("body").trim()
-                    if (date.isBlank() || body.isBlank()) continue
-                    add(Triple(date, body, o.optString("source").trim()))
-                }
-            }
-            if (parsed.isEmpty()) return@Thread
-
-            val todayKey = DailyRotationHelper.todayKey()
-            val picked = parsed.firstOrNull { it.first == todayKey }
-                ?: DailyRotationHelper.pickToday(parsed)   // 当日无条目 → 稳定挑一条（同一天不变）
-                ?: return@Thread
-
-            val quote = DailyQuote(picked.second, picked.third.ifBlank { "阅痕编辑部" })
-
-            activity?.runOnUiThread {
-                if (isAdded.not() || isDetached) return@runOnUiThread
+        runOnIo({ fetchDailyQuote(ctx) }) { quote ->
+            if (quote != null) {
                 dailyQuoteCache = quote
                 // 只在用户尚未手动换签时接管，避免覆盖他刚翻出来的那句
                 if (!hasUserFlippedQuote) renderParchmentQuote()
             }
-        }.start()
+        }
+    }
+
+    /** 阻塞网络 + 解析，抽取成独立函数以便用空值表达「没拿到」，避免多层 return 标注 */
+    private fun fetchDailyQuote(ctx: Context): DailyQuote? {
+        val root = runCatching {
+            ContentRepoClient.fetchJsonSync(ctx, ContentRepoClient.PATH_DAILY)
+        }.getOrNull() ?: return null
+
+        val entries = root.optJSONArray("entries") ?: return null
+        val parsed = buildList {
+            for (i in 0 until entries.length()) {
+                val o = entries.optJSONObject(i) ?: continue
+                val date = o.optString("date")
+                val body = o.optString("body").trim()
+                if (date.isBlank() || body.isBlank()) continue
+                add(Triple(date, body, o.optString("source").trim()))
+            }
+        }
+        if (parsed.isEmpty()) return null
+
+        val todayKey = DailyRotationHelper.todayKey()
+        val picked = parsed.firstOrNull { it.first == todayKey }
+            ?: DailyRotationHelper.pickToday(parsed)   // 当日无条目 → 稳定挑一条（同一天不变）
+            ?: return null
+
+        return DailyQuote(picked.second, picked.third.ifBlank { "阅痕编辑部" })
     }
 
     /** 用户是否主动点过「换一句」 */
@@ -833,38 +838,36 @@ class HubFragment : Fragment() {
      * 资产 1.3MB 且含批量事务写入，整体放后台线程，完成后回主线程提示。
      */
     private fun importAllPresetCsvs() {
-        Thread {
-            val result = runCatching {
+        // 读 1.3MB 资产 + 解析 + 批量事务写入，走串行队列与其它落库操作互斥
+        runOnSerial({
+            runCatching {
                 val jsonText = requireContext().assets.open("preset_all.json")
                     .use { it.bufferedReader(Charsets.UTF_8).readText() }
                 val (items, _) = BackupHelper.parseJsonBackup(jsonText)
                 if (items.isEmpty()) return@runCatching Pair(0, 0)
                 databaseHelper.importFullBackup(items)
             }.getOrElse { Pair(-1, -1) }
-
-            requireActivity().runOnUiThread {
-                if (isAdded.not() || isDetached) return@runOnUiThread
-                val (works, _) = result
-                when {
-                    works > 0 -> Toast.makeText(
-                        requireContext(),
-                        "全量合入完成，共新增 $works 部作品（含心智档案）！",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                    works == 0 -> Toast.makeText(
-                        requireContext(),
-                        "未发现新作品，库中已全部存在",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    else -> Toast.makeText(
-                        requireContext(),
-                        "导入失败：内置全量数据解析异常",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-                refreshDashboard()
+        }) { result ->
+            val (works, _) = result
+            when {
+                works > 0 -> Toast.makeText(
+                    requireContext(),
+                    "全量合入完成，共新增 $works 部作品（含心智档案）！",
+                    Toast.LENGTH_LONG,
+                ).show()
+                works == 0 -> Toast.makeText(
+                    requireContext(),
+                    "未发现新作品，库中已全部存在",
+                    Toast.LENGTH_SHORT,
+                ).show()
+                else -> Toast.makeText(
+                    requireContext(),
+                    "导入失败：内置全量数据解析异常",
+                    Toast.LENGTH_LONG,
+                ).show()
             }
-        }.start()
+            refreshDashboard()
+        }
     }
 
     /**
@@ -873,8 +876,9 @@ class HubFragment : Fragment() {
      * 文件可达数百 KB 且含批量事务写入，放后台线程避免主线程卡顿。
      */
     private fun importRichContentFromUri(uri: Uri) {
-        Thread {
-            val result = runCatching {
+        // 读文件 + 批量事务写入，走串行队列与其它落库操作互斥
+        runOnSerial({
+            runCatching {
                 val fileName = requireContext().contentResolver.query(uri, null, null, null, null)?.use { c ->
                     val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
                     if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
@@ -884,45 +888,48 @@ class HubFragment : Fragment() {
                     ?.let { text -> databaseHelper.importRichContentJson(text, fileName) }
                     ?: -1
             }.getOrElse { -1 }
-            requireActivity().runOnUiThread {
-                when {
-                    result > 0 -> {
-                        Toast.makeText(
-                            requireContext(),
-                            "成功导入 $result 部作品及其富内容（角色谱/语录/大纲）！",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        refreshDashboard()
-                    }
-                    result == 0 -> Toast.makeText(
+        }) { result ->
+            when {
+                result > 0 -> {
+                    Toast.makeText(
                         requireContext(),
-                        "JSON 中没有有效作品条目，请确认选择的是 rich_content_*.json 富内容文件",
-                        Toast.LENGTH_LONG,
+                        "成功导入 $result 部作品及其富内容（角色谱/语录/大纲）！",
+                        Toast.LENGTH_SHORT,
                     ).show()
-                    else -> Toast.makeText(
-                        requireContext(),
-                        "导入失败：请确认选择的是 rich_content_*.json 富内容文件",
-                        Toast.LENGTH_LONG,
-                    ).show()
+                    refreshDashboard()
                 }
+                result == 0 -> Toast.makeText(
+                    requireContext(),
+                    "JSON 中没有有效作品条目，请确认选择的是 rich_content_*.json 富内容文件",
+                    Toast.LENGTH_LONG,
+                ).show()
+                else -> Toast.makeText(
+                    requireContext(),
+                    "导入失败：请确认选择的是 rich_content_*.json 富内容文件",
+                    Toast.LENGTH_LONG,
+                ).show()
             }
-        }.start()
+        }
     }
 
     private fun importCustomCsv(uri: Uri) {
-        val count = try {
-            requireContext().contentResolver.openInputStream(uri)?.use { stream ->
-                val records = BookCsvParser.parseRecords(stream, MediaType.BOOK)
-                databaseHelper.importParsedRecords(records)
-            } ?: 0
-        } catch (e: Exception) {
-            0
-        }
-        if (count > 0) {
-            Toast.makeText(requireContext(), "成功从 CSV 导入 $count 部作品！", Toast.LENGTH_SHORT).show()
-            refreshDashboard()
-        } else {
-            Toast.makeText(requireContext(), "导入失败或未发现有效记录", Toast.LENGTH_SHORT).show()
+        // 原先解析 + 落库整条链路都在主线程，与其它导入路径不一致；一并挪到串行队列
+        runOnSerial({
+            try {
+                requireContext().contentResolver.openInputStream(uri)?.use { stream ->
+                    val records = BookCsvParser.parseRecords(stream, MediaType.BOOK)
+                    databaseHelper.importParsedRecords(records)
+                } ?: 0
+            } catch (e: Exception) {
+                0
+            }
+        }) { count ->
+            if (count > 0) {
+                Toast.makeText(requireContext(), "成功从 CSV 导入 $count 部作品！", Toast.LENGTH_SHORT).show()
+                refreshDashboard()
+            } else {
+                Toast.makeText(requireContext(), "导入失败或未发现有效记录", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.LibraryScrollView
@@ -74,11 +75,11 @@ class LibraryScrollPreviewActivity : AppCompatActivity() {
     private fun exportAndShareScroll() {
         Toast.makeText(this, "正在离屏渲染 1080P 藏书长卷...", Toast.LENGTH_SHORT).show()
 
-        Thread {
+        runOnIo({
             // T4.2：离屏大位图必须无论成功还是失败都回收。放在 runCatching 外，
             // 否则 compress/FileProvider 抛异常时这张上百 MB 的位图会始终悬在堆里。
             var bitmap: Bitmap? = null
-            runCatching {
+            val outcome = runCatching {
                 val bmp = libraryScrollView.exportUltraHdBitmap()
                 bitmap = bmp
                 val cacheDir = File(cacheDir, "scrolls").apply { if (!exists()) mkdirs() }
@@ -88,15 +89,17 @@ class LibraryScrollPreviewActivity : AppCompatActivity() {
                     bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
                 }
 
-                val uri: Uri = FileProvider.getUriForFile(
+                FileProvider.getUriForFile(
                     this,
                     "${applicationContext.packageName}.fileprovider",
                     file,
                 )
-
-                runOnUiThread {
-                    // T4.4：导出耗时较长时用户可能已退出本页，回主线程后必须先校验存活
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+            }
+            runCatching { bitmap?.takeIf { it.isRecycled.not() }?.recycle() }
+            outcome
+        }) { outcome ->
+            outcome.fold(
+                onSuccess = { uri ->
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "image/png"
                         putExtra(Intent.EXTRA_STREAM, uri)
@@ -108,15 +111,12 @@ class LibraryScrollPreviewActivity : AppCompatActivity() {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     startActivity(Intent.createChooser(shareIntent, "分享我的「藏书长卷」"))
-                }
-            }.onFailure {
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                },
+                onFailure = {
                     Toast.makeText(this, "导出长卷失败: ${it.localizedMessage}", Toast.LENGTH_SHORT).show()
-                }
-            }
-            runCatching { bitmap?.takeIf { it.isRecycled.not() }?.recycle() }
-        }.start()
+                },
+            )
+        }
     }
 
     override fun onDestroy() {

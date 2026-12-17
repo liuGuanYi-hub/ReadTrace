@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.util.AppExecutors
 import com.example.readtrace.util.CrashReporter
 import com.example.readtrace.util.QuietMode
 import com.example.readtrace.util.ThemeHelper
@@ -23,9 +24,10 @@ class ReadTraceApplication : Application() {
         // 安静模式总闸：必须早于任何自绘 View 与感官引擎初始化
         QuietMode.init(this)
         ThemeHelper.applyTheme(this)
-        // 后台线程预开库：onOpen 中的播种/修补（数百次写入）默认在本线程完成，
+        // 后台预开库：onOpen 中的播种/修补（数百次写入）默认在本线程完成，
         // 避免主线程首帧后的首次查询触发首次开库长事务导致冷启动 ANR。
-        Thread { BookDatabaseHelper.getInstance(this).writableDatabase }.start()
+        // 走 single 队列而非 io：保证开库先于后续所有写库任务完成。
+        AppExecutors.single.execute { BookDatabaseHelper.getInstance(this).writableDatabase }
         com.example.readtrace.sync.WebDavSyncEngine.performAutoSyncIfDue(this)
         // V1 每日节律：注册内容仓库的后台每日刷新。
         // 幂等（ExistingPeriodicWorkPolicy.KEEP），进程反复重启也不会堆积任务。

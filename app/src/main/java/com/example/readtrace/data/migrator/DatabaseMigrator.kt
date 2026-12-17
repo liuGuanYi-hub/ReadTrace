@@ -1,5 +1,6 @@
 package com.example.readtrace.data.migrator
 
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.example.readtrace.data.*
 
@@ -22,7 +23,12 @@ object DatabaseMigrator {
         createPerformanceIndexes(database)
     }
 
-    fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    /**
+     * @param context 仅 v19 分支需要（「已读完」预置书目已外置到 assets，要靠它读资产）。
+     *                JVM 迁移测试按老签名调用时传 null，v19 那步会跳过——测试不覆盖 19，
+     *                真机路径由 BookDatabaseHelper 传入真实 Context。
+     */
+    fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int, context: Context? = null) {
         if (oldVersion < 2) {
             // v1.1：新增 notes 表，已有 books 数据保持不变。
             createNotesTable(database)
@@ -200,7 +206,7 @@ object DatabaseMigrator {
             // 且历史库曾因播种链版本错位从未落库（用户反馈「App 里根本没有」）。
             // 逻辑本身幂等且零覆盖：标题精确匹配、只把 wishlist 推进为 finished，
             // 已存在且日期完整的作品、以及用户自定的评分/笔记/角色谱全部不动。
-            PresetSeedManager.ensureFinishedReadBooks(database)
+            context?.let { PresetSeedManager.ensureFinishedReadBooks(database, it) }
         }
     }
 

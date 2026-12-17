@@ -1,0 +1,25 @@
+{
+  "_comment": "已读完的预置书目。由 PresetSeedManager.ensureFinishedReadBooks 读取，幂等落库：缺则补插、软删则恢复、wishlist 推进为 finished，绝不改写评分与笔记。改动本文件不需要升 DATABASE_VERSION。",
+  "books": [
+    {
+      "title": "雪国",
+      "author": "川端康成",
+      "category": "新感觉派",
+      "coverUrl": "covers/bgm_366887_6e7e8.jpg",
+      "shortComment": "穿过县界长长的隧道，便是雪国。夜空下一片白茫茫，驹子与岛村徒劳而纯粹的凄美物语。",
+      "rating": 7.4,
+      "tags": ["新感觉派", "文学名著", "经典"],
+      "finishDate": "2026-11-15"
+    },
+    {
+      "title": "春雪",
+      "author": "三岛由纪夫",
+      "category": "丰饶之海",
+      "coverUrl": "covers/douban_s4418737.jpg",
+      "shortComment": "清显与聪子之间凄美禁忌的恋情，大正时代绚烂优雅又易碎的贵族挽歌。",
+      "rating": 7.8,
+      "tags": ["丰饶之海", "文学名著", "经典"],
+      "finishDate": "2026-11-15"
+    }
+  ]
+}

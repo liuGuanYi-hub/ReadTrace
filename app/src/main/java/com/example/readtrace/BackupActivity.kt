@@ -12,6 +12,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.ui.common.runOnIo
+import com.example.readtrace.ui.common.runOnSerial
 import com.example.readtrace.util.BackupHelper
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
@@ -216,13 +218,11 @@ class BackupActivity : AppCompatActivity() {
         btnConfirm.setOnClickListener {
             if (!btnConfirm.isEnabled) return@setOnClickListener
             dialog.dismiss()
-            Thread {
-                val (books, notes) = databaseHelper.wipeAllUserData()
-                runOnUiThread {
-                    Toast.makeText(this, "已清空 $books 部作品、$notes 条笔记，可通过导入合并包重新恢复", Toast.LENGTH_LONG).show()
-                    refreshStats()
-                }
-            }.start()
+            // 物理删除走串行队列：与导入/导出互斥，避免「清空」和「合入」抢同一份库
+            runOnSerial({ databaseHelper.wipeAllUserData() }) { (books, notes) ->
+                Toast.makeText(this, "已清空 $books 部作品、$notes 条笔记，可通过导入合并包重新恢复", Toast.LENGTH_LONG).show()
+                refreshStats()
+            }
         }
         dialog.show()
     }
@@ -230,11 +230,11 @@ class BackupActivity : AppCompatActivity() {
     /**
      * T4.3：全表取数（含六阶维度）+ 三种格式纯 CPU 序列化 + 整包 toByteArray 再拷一份 + 写盘，
      * 原先由三个 SAF 回调直接调用而全程留在主线程，大库必然 ANR。
-     * 现照 [importDataFromFile] 的既有范式移入后台线程，提示回主线程并带生命周期守卫。
+     * 现走串行队列（读库与导入/清空互斥），提示回主线程并由 UiAsync 统一判活。
      */
     private fun exportDataToFile(uri: Uri, format: String) {
-        Thread {
-            val writeResult = runCatching {
+        runOnSerial({
+            runCatching {
                 val fullWorks = databaseHelper.getAllFullWorkBackups()
                 val content = when (format) {
                     "json" -> BackupHelper.generateJsonBackup(fullWorks)
@@ -246,35 +246,31 @@ class BackupActivity : AppCompatActivity() {
                     outputStream.write(content.toByteArray(Charsets.UTF_8))
                     outputStream.flush()
                 }
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                val tip = if (writeResult.isSuccess) R.string.backup_export_success
-                else R.string.backup_export_failed
-                Toast.makeText(this, tip, Toast.LENGTH_SHORT).show()
-            }
-        }.start()
+            }.isSuccess
+        }) { succeed ->
+            val tip = if (succeed) R.string.backup_export_success else R.string.backup_export_failed
+            Toast.makeText(this, tip, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun importDataFromFile(uri: Uri) {
-        // P38-G3：读取/解析全量 JSON 是重活，移入后台线程；确认弹窗回主线程
-        Thread {
-            val parseResult = runCatching {
+        // P38-G3：读取 + JSON 解析是纯文件活儿，不触库，走 io；确认弹窗回主线程
+        runOnIo({
+            runCatching {
                 val jsonString = contentResolver.openInputStream(uri)?.use { inputStream ->
                     inputStream.bufferedReader(Charsets.UTF_8).readText()
                 }
                 jsonString?.let { BackupHelper.parseJsonBackup(it) }
             }.getOrNull()
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                val (items, exportedAt) = parseResult ?: run {
-                    Toast.makeText(this, R.string.backup_import_failed, Toast.LENGTH_LONG).show()
-                    return@runOnUiThread
-                }
-                if (items.isEmpty()) {
-                    Toast.makeText(this, R.string.backup_import_empty, Toast.LENGTH_SHORT).show()
-                    return@runOnUiThread
-                }
+        }) { parseResult ->
+            val (items, exportedAt) = parseResult ?: run {
+                Toast.makeText(this, R.string.backup_import_failed, Toast.LENGTH_LONG).show()
+                return@runOnIo
+            }
+            if (items.isEmpty()) {
+                Toast.makeText(this, R.string.backup_import_empty, Toast.LENGTH_SHORT).show()
+                return@runOnIo
+            }
 
             val highOrderCount = items.sumOf {
                 it.sessions.size + it.characters.size + it.outlines.size + it.locations.size + it.audioTracks.size +
@@ -289,25 +285,21 @@ class BackupActivity : AppCompatActivity() {
                 confirmText = "立即合入",
                 isDanger = false,
                 onConfirm = {
-                    Thread {
-                        val (importedWorks, importedNotes) = databaseHelper.importFullBackup(items)
-                        runOnUiThread {
-                            if (isFinishing || isDestroyed) return@runOnUiThread
-                            refreshStats()
-                            ElegantConfirmDialog.show(
-                                activity = this,
-                                title = "🎉 恢复完成",
-                                message = getString(R.string.backup_import_success_format, importedWorks, importedNotes),
-                                confirmText = "我知道了",
-                                showCancel = false,
-                                onConfirm = {},
-                            )
-                        }
-                    }.start()
+                    // 落库走串行队列：与清空/导出互斥
+                    runOnSerial({ databaseHelper.importFullBackup(items) }) { (importedWorks, importedNotes) ->
+                        refreshStats()
+                        ElegantConfirmDialog.show(
+                            activity = this,
+                            title = "🎉 恢复完成",
+                            message = getString(R.string.backup_import_success_format, importedWorks, importedNotes),
+                            confirmText = "我知道了",
+                            showCancel = false,
+                            onConfirm = {},
+                        )
+                    }
                 },
             )
         }
-    }.start()
     }
 
     /**
@@ -315,59 +307,54 @@ class BackupActivity : AppCompatActivity() {
      * 现照 [importDataFromFile] 范式对齐：解析入后台 → 确认弹窗回主线程 → 落库再入后台。
      */
     private fun importCsvFromFile(uri: Uri) {
-        Thread {
-            val parseOutcome = runCatching {
+        // 解析 CSV 是纯文件活儿，不触库，走 io
+        runOnIo({
+            runCatching {
                 contentResolver.openInputStream(uri)?.use { inputStream ->
                     com.example.readtrace.util.BookCsvParser.parseRecords(inputStream)
                 }
             }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-
-                if (parseOutcome.isFailure) {
-                    Toast.makeText(
-                        this,
-                        "解析 CSV 失败: ${parseOutcome.exceptionOrNull()?.message}",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                    return@runOnUiThread
-                }
-                val records = parseOutcome.getOrNull()
-                if (records == null) {
-                    Toast.makeText(this, "无法读取 CSV 文件", Toast.LENGTH_SHORT).show()
-                    return@runOnUiThread
-                }
-                if (records.isEmpty()) {
-                    Toast.makeText(this, "未能从 CSV 解析出有效记录", Toast.LENGTH_SHORT).show()
-                    return@runOnUiThread
-                }
-
-                ElegantConfirmDialog.show(
-                    activity = this,
-                    title = "📑 确认导入 CSV 清单？",
-                    message = "检测到 CSV 清单包含 ${records.size} 部作品记录（含评分、金句与心智模型）。\n\n导入将自动匹配合并现有作品，是否继续？",
-                    confirmText = "立即导入",
-                    isDanger = false,
-                    onConfirm = {
-                        Thread {
-                            val count = databaseHelper.importParsedRecords(records)
-                            runOnUiThread {
-                                if (isFinishing || isDestroyed) return@runOnUiThread
-                                refreshStats()
-                                ElegantConfirmDialog.show(
-                                    activity = this,
-                                    title = "🎉 导入完成",
-                                    message = "成功合入/更新 $count 部作品记录！",
-                                    confirmText = "我知道了",
-                                    showCancel = false,
-                                    onConfirm = {},
-                                )
-                            }
-                        }.start()
-                    },
-                )
+        }) { parseOutcome ->
+            if (parseOutcome.isFailure) {
+                Toast.makeText(
+                    this,
+                    "解析 CSV 失败: ${parseOutcome.exceptionOrNull()?.message}",
+                    Toast.LENGTH_LONG,
+                ).show()
+                return@runOnIo
             }
-        }.start()
+            val records = parseOutcome.getOrNull()
+            if (records == null) {
+                Toast.makeText(this, "无法读取 CSV 文件", Toast.LENGTH_SHORT).show()
+                return@runOnIo
+            }
+            if (records.isEmpty()) {
+                Toast.makeText(this, "未能从 CSV 解析出有效记录", Toast.LENGTH_SHORT).show()
+                return@runOnIo
+            }
+
+            ElegantConfirmDialog.show(
+                activity = this,
+                title = "📑 确认导入 CSV 清单？",
+                message = "检测到 CSV 清单包含 ${records.size} 部作品记录（含评分、金句与心智模型）。\n\n导入将自动匹配合并现有作品，是否继续？",
+                confirmText = "立即导入",
+                isDanger = false,
+                onConfirm = {
+                    // 落库走串行队列：与清空/导出互斥
+                    runOnSerial({ databaseHelper.importParsedRecords(records) }) { count ->
+                        refreshStats()
+                        ElegantConfirmDialog.show(
+                            activity = this,
+                            title = "🎉 导入完成",
+                            message = "成功合入/更新 $count 部作品记录！",
+                            confirmText = "我知道了",
+                            showCancel = false,
+                            onConfirm = {},
+                        )
+                    }
+                },
+            )
+        }
     }
 
     private fun getTimestampForFile(): String =

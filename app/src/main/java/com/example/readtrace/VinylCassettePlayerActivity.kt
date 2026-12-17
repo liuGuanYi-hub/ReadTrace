@@ -39,6 +39,8 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.bottomsheet.CloudMusicPickerBottomSheet
+import com.example.readtrace.ui.common.runOnIo
+import com.example.readtrace.ui.common.runOnSerial
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.ElegantFormDialog
 import com.example.readtrace.widget.AudioVisualizerParticleView
@@ -391,13 +393,13 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                                 }
                             }
                         }
-                        Thread {
+                        runOnSerial({
                             databaseHelper.getBook(track.id)?.let { b ->
                                 if (b.coverUrl.isNullOrBlank()) {
                                     databaseHelper.updateBook(b.copy(coverUrl = picUrl))
                                 }
                             }
-                        }.start()
+                        })
                     }
                 }
             } else {
@@ -859,7 +861,8 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         playlist: com.example.readtrace.util.NeteasePreviewHelper.UserPlaylist,
         picked: List<com.example.readtrace.util.NeteasePreviewHelper.PlaylistTrack>,
     ) {
-        Thread {
+        // 批量查重 + 批量插入，走串行队列
+        runOnSerial({
             val fresh = mutableListOf<com.example.readtrace.model.Book>()
             picked.forEach { t ->
                 if (t.name.isNotBlank() &&
@@ -883,22 +886,21 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             val targetBook = picked.firstOrNull()?.let { firstPicked ->
                 databaseHelper.findBookBySource("netease", firstPicked.id.toString())
             }
-            runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                cloudTracks = emptyList()
-                cloudIndex = -1
-                cloudRetryUsed = false
-                preparingCloudTrack = null
-                loadPlaylist(targetBookId = targetBook?.id, autoPlay = true)
-                val skipped = picked.size - fresh.size
-                Toast.makeText(
-                    this,
-                    "📥 已导入勾选曲目：新增 $inserted / 勾选 ${picked.size} 首" +
-                        if (skipped > 0) "（已在藏库，跳过 $skipped 首）" else "",
-                    Toast.LENGTH_LONG,
-                ).show()
-            }
-        }.start()
+            Triple(fresh.size, inserted, targetBook?.id)
+        }) { (freshCount, inserted, targetBookId) ->
+            cloudTracks = emptyList()
+            cloudIndex = -1
+            cloudRetryUsed = false
+            preparingCloudTrack = null
+            loadPlaylist(targetBookId = targetBookId, autoPlay = true)
+            val skipped = picked.size - freshCount
+            Toast.makeText(
+                this,
+                "📥 已导入勾选曲目：新增 $inserted / 勾选 ${picked.size} 首" +
+                    if (skipped > 0) "（已在藏库，跳过 $skipped 首）" else "",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     /** 云歌单曲目无本地短评：羊皮纸笺轮换的星空系占位金句 */
@@ -1036,7 +1038,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             player.setDataSource(this@VinylCassettePlayerActivity, Uri.parse(url), headers)
         }.isSuccess
         if (!dataSourceOk) {
-            Thread { runCatching { player.release() } }.start()
+            runOnIo({ runCatching { player.release() } })
             handleCloudPlaybackFailure(track, "播放源无法访问，已尝试重新取链", seq)
             return
         }
@@ -1046,12 +1048,12 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         handler.postDelayed(prepareTimeoutRunnable, PREPARE_TIMEOUT_MS)
         player.setOnPreparedListener { mp ->
             if (seq != cloudOpSeq || playSeq != playbackSeq || mediaPlayer !== player) {
-                // 过期实例：在子线程静默安全释放，不触碰当前会话状态（P38-G5 崩溃窗口修复）
-                Thread {
+                // 过期实例：在 io 线程静默安全释放，不触碰当前会话状态（P38-G5 崩溃窗口修复）
+                runOnIo({
                     runCatching { mp.stop() }
                     runCatching { mp.reset() }
                     runCatching { mp.release() }
-                }.start()
+                })
                 return@setOnPreparedListener
             }
             isPreparing = false
@@ -1215,7 +1217,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         }.isSuccess
 
         if (!dataSourceOk) {
-            Thread { runCatching { player.release() } }.start()
+            runOnIo({ runCatching { player.release() } })
             if (playSeq == playbackSeq) {
                 handleLocalPlaybackFailure(track, "音源无法访问，正在尝试重新获取…")
             }
@@ -1225,11 +1227,11 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         player.setOnPreparedListener { mp ->
             if (playSeq != playbackSeq || mediaPlayer !== player) {
                 // 过期或非当前实例：异步彻底停杀释放，绝不产生双声叠播与通道泄露
-                Thread {
+                runOnIo({
                     runCatching { mp.stop() }
                     runCatching { mp.reset() }
                     runCatching { mp.release() }
-                }.start()
+                })
                 return@setOnPreparedListener
             }
             isPreparing = false
@@ -1437,13 +1439,13 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             runCatching { oldPlayer.setOnBufferingUpdateListener(null) }
             runCatching { oldPlayer.setOnSeekCompleteListener(null) }
             // 异步后台彻底释放底层 AudioTrack 与解码管线，避免主线程 IPC 阻塞与 AudioFlinger 槽位泄露
-            Thread {
+            runOnIo({
                 runCatching {
                     if (oldPlayer.isPlaying) oldPlayer.stop()
                 }
                 runCatching { oldPlayer.reset() }
                 runCatching { oldPlayer.release() }
-            }.start()
+            })
         }
         isPreparing = false
         preparingCloudTrack = null

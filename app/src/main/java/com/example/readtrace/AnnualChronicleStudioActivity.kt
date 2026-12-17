@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import java.time.LocalDate
@@ -146,11 +147,12 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
     private fun buildChronicle() {
         pagesContainer.removeAllViews()
         val currentYear = year
-        Thread {
+        runOnIo({
             val stats = collectStats()
             val persona = BookDatabaseHelper.getInstance(this).getAnnualMindprintPersona()
-            runOnUiThread {
-                if (isFinishing || isDestroyed || currentYear != year) return@runOnUiThread
+            stats to persona
+        }) { (stats, persona) ->
+                if (currentYear != year) return@runOnIo
                 pagesContainer.removeAllViews()
 
                 // 页 1 · 封面：策展人白金通行证
@@ -208,8 +210,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                     title = "🛂 护照印迹 · 月度完读",
                     body = bar,
                 )
-            }
-        }.start()
+        }
     }
 
     private fun addPage(
@@ -336,7 +337,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
         content.draw(canvas)
         val filename = "ReadTrace_AnnualChronicle_${year}_${System.currentTimeMillis()}.png"
 
-        Thread {
+        runOnIo({
             var success = false
             runCatching {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -362,15 +363,14 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                 }
             }
             bitmap.recycle()
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                Toast.makeText(
-                    this,
-                    if (success) "✨ 年鉴长图已保存至相册 /Pictures/ReadTrace" else "导出失败，请重试",
-                    Toast.LENGTH_LONG,
-                ).show()
-            }
-        }.start()
+            success
+        }) { success ->
+            Toast.makeText(
+                this,
+                if (success) "✨ 年鉴长图已保存至相册 /Pictures/ReadTrace" else "导出失败，请重试",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     /**
@@ -424,7 +424,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
         }
 
         // ② 后台：PDF 落盘（上方已在主线程写完全部页面，此处仅顺序使用该 PdfDocument）
-        Thread {
+        runOnIo({
             var success = false
             var fileUri: android.net.Uri? = null
             val filename = "ReadTrace_AnnualChronicle_${year}_${System.currentTimeMillis()}.pdf"
@@ -461,14 +461,13 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                 pdfDocument.close()
             }
 
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                if (success) {
-                    Toast.makeText(this, "📄 年鉴 PDF 已保存至 /Documents/ReadTrace", Toast.LENGTH_LONG).show()
-                } else {
-                    Toast.makeText(this, "PDF 导出失败，请重试", Toast.LENGTH_SHORT).show()
-                }
+            success
+        }) { success ->
+            if (success) {
+                Toast.makeText(this, "📄 年鉴 PDF 已保存至 /Documents/ReadTrace", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, "PDF 导出失败，请重试", Toast.LENGTH_SHORT).show()
             }
-        }.start()
+        }
     }
 }

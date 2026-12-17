@@ -18,6 +18,7 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.ArchivedNoteItem
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.NoteType
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
 import java.time.OffsetDateTime
@@ -103,13 +104,9 @@ class TrashActivity : AppCompatActivity() {
         booksContainer.removeAllViews()
 
         // 回收站查询挪后台（P38-P5），渲染回主线程
-        Thread {
-            val books = databaseHelper.getArchivedBooks()
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                renderArchivedBooksList(books)
-            }
-        }.start()
+        runOnIo({ databaseHelper.getArchivedBooks() }) { books ->
+            renderArchivedBooksList(books)
+        }
     }
 
     private fun renderArchivedBooksList(books: List<com.example.readtrace.model.Book>) {
@@ -143,13 +140,9 @@ class TrashActivity : AppCompatActivity() {
         notesContainer.removeAllViews()
 
         // 回收站查询挪后台（P38-P5）
-        Thread {
-            val archivedNotes = databaseHelper.getArchivedNotes()
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                renderArchivedNotesList(archivedNotes)
-            }
-        }.start()
+        runOnIo({ databaseHelper.getArchivedNotes() }) { archivedNotes ->
+            renderArchivedNotesList(archivedNotes)
+        }
     }
 
     private fun renderArchivedNotesList(archivedNotes: List<com.example.readtrace.model.ArchivedNoteItem>) {

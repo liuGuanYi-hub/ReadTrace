@@ -9,6 +9,7 @@ import com.example.readtrace.model.BookStatus
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.util.CoverImageHelper
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -23,6 +24,10 @@ object PresetSeedManager {
     private const val KEY_SEED_VERSION = DatabaseSchema.KEY_SEED_VERSION
     private const val DATABASE_NAME = BookDatabaseHelper.DATABASE_NAME
     private const val DATABASE_VERSION = BookDatabaseHelper.DATABASE_VERSION
+
+    /** 外置的「已读完」预置书目（B2） */
+    private const val FINISHED_PRESETS_ASSET = "seed_finished_books.json"
+
     private var seedChecked = false
     private val seedLock = Any()
 
@@ -90,7 +95,7 @@ object PresetSeedManager {
                     populatePresetRichContent(context, db, onBooksChanged)
                     seedCuratedBookCovers(db)
                     // 上一步把所有预置书按 wishlist 落库，这里把用户已读完的那几本推进为已读
-                    ensureFinishedReadBooks(db)
+                    ensureFinishedReadBooks(db, context)
                     migrateCoversToLanKeys(context, db)
                     // v15: 音乐、影视、游戏三类作品从历史 5 分制迁移为 7.0 ~ 8.0 离散分布（覆盖所有存量数据库）
                     if (previousSeedVersion < 15) {
@@ -649,28 +654,38 @@ object PresetSeedManager {
      * 用户确认真实读完的预置书目。与 assets/preset_all.json 中同名条目保持同步：
      * 状态为 finished，评分沿用六维均值散射后的数值，读完日期为记录日。
      */
-    private val finishedReadPresets = listOf(
-        FinishedPresetBook(
-            title = "雪国",
-            author = "川端康成",
-            category = "新感觉派",
-            coverUrl = "covers/bgm_366887_6e7e8.jpg",
-            shortComment = "穿过县界长长的隧道，便是雪国。夜空下一片白茫茫，驹子与岛村徒劳而纯粹的凄美物语。",
-            rating = 7.4,
-            tags = listOf("新感觉派", "文学名著", "经典"),
-            finishDate = "2026-11-15",
-        ),
-        FinishedPresetBook(
-            title = "春雪",
-            author = "三岛由纪夫",
-            category = "丰饶之海",
-            coverUrl = "covers/douban_s4418737.jpg",
-            shortComment = "清显与聪子之间凄美禁忌的恋情，大正时代绚烂优雅又易碎的贵族挽歌。",
-            rating = 7.8,
-            tags = listOf("丰饶之海", "文学名著", "经典"),
-            finishDate = "2026-11-15",
-        ),
-    )
+    /**
+     * 从 assets 读取「已读完」预置书目。
+     *
+     * 这批数据原先硬编码在本文件里，与 `assets/preset_all.json` 形成两套互不同步的来源；
+     * 外置后增删书目只改 JSON，不必碰 Kotlin，也不需要升 DATABASE_VERSION
+     * （`ensureFinishedReadBooks` 每次播种都会读一遍，天然幂等）。
+     *
+     * 解析失败返回空列表：宁可这两本书不落库，也不要因资产损坏拖垮整个播种事务。
+     */
+    private fun loadFinishedReadPresets(context: Context): List<FinishedPresetBook> = runCatching {
+        val text = context.assets.open(FINISHED_PRESETS_ASSET)
+            .use { it.bufferedReader(Charsets.UTF_8).readText() }
+        val books = JSONObject(text).optJSONArray("books") ?: JSONArray()
+        buildList {
+            for (i in 0 until books.length()) {
+                val o = books.optJSONObject(i) ?: continue
+                val tags = o.optJSONArray("tags") ?: JSONArray()
+                add(
+                    FinishedPresetBook(
+                        title = o.getString("title"),
+                        author = o.getString("author"),
+                        category = o.getString("category"),
+                        coverUrl = o.getString("coverUrl"),
+                        shortComment = o.getString("shortComment"),
+                        rating = o.getDouble("rating"),
+                        tags = List(tags.length()) { tags.getString(it) },
+                        finishDate = o.getString("finishDate"),
+                    ),
+                )
+            }
+        }
+    }.getOrElse { emptyList() }
 
     /** 标题精确命中时读出的现有行快照 */
     private data class ExistingPresetRow(
@@ -690,10 +705,10 @@ object PresetSeedManager {
      * 幂等且零覆盖：只按标题精确匹配，避免 LIKE 误中同类标题（如「雪国列车」）；
      * 已处于在读/已读且日期完整的作品直接跳过；评分、笔记、角色谱、章节大纲一律不触碰。
      */
-    internal fun ensureFinishedReadBooks(db: SQLiteDatabase) {
+    internal fun ensureFinishedReadBooks(db: SQLiteDatabase, context: Context) {
         runCatching {
             val now = currentTimestamp()
-            finishedReadPresets.forEach { preset ->
+            loadFinishedReadPresets(context).forEach { preset ->
                 val existing = db.query(
                     TABLE_BOOKS,
                     arrayOf(COLUMN_ID, COLUMN_STATUS, COLUMN_IS_DELETED, COLUMN_FINISH_DATE),

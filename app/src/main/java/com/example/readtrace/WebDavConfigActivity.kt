@@ -10,6 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.sync.WebDavClient
 import com.example.readtrace.sync.WebDavSyncEngine
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
@@ -54,16 +55,15 @@ class WebDavConfigActivity : AppCompatActivity() {
             HapticFeedbackEngine.cartridgeSnap(this)
             saveConfig()
             statusText.text = "🔗 正在测试连接…"
-            Thread {
-                val result = WebDavClient.testConnection(WebDavSyncEngine.toClientConfig(WebDavSyncEngine.loadConfig(this)))
-                runOnUiThread {
-                    statusText.text = if (result.success) {
-                        "✅ 连接成功（HTTP ${result.httpCode}）"
-                    } else {
-                        "❌ 连接失败：${result.message ?: "HTTP ${result.httpCode}"}"
-                    }
+            runOnIo({
+                WebDavClient.testConnection(WebDavSyncEngine.toClientConfig(WebDavSyncEngine.loadConfig(this)))
+            }) { result ->
+                statusText.text = if (result.success) {
+                    "✅ 连接成功（HTTP ${result.httpCode}）"
+                } else {
+                    "❌ 连接失败：${result.message ?: "HTTP ${result.httpCode}"}"
                 }
-            }.start()
+            }
         }
 
         findViewById<TextView>(R.id.webdavSyncButton).setOnClickListener {

@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
 import com.example.readtrace.community.model.CommunityExhibition
 import com.example.readtrace.community.repository.CommunityRepository
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.FloatingBack
 
 class CommunityActivity : AppCompatActivity() {
@@ -120,23 +121,21 @@ class CommunityActivity : AppCompatActivity() {
         renderFeaturedExhibitions()
         renderExhibitionsList()
 
-        Thread {
-            val remote = runCatching {
+        runOnIo({
+            runCatching {
                 CommunityRepository.fetchRemoteExhibitionsSync(applicationContext, forceRefresh)
-            }.getOrNull() ?: return@Thread
+            }.getOrNull()
+        }) { remote ->
+            if (remote == null) return@runOnIo
+            // 合并只能在主线程做：memoryExhibitions 同时被渲染路径遍历
+            val applied = runCatching {
+                CommunityRepository.applyRemoteExhibitions(remote, applicationContext, forceRefresh)
+            }.getOrDefault(false)
+            if (!applied) return@runOnIo
 
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                // 合并只能在主线程做：memoryExhibitions 同时被渲染路径遍历
-                val applied = runCatching {
-                    CommunityRepository.applyRemoteExhibitions(remote, applicationContext, forceRefresh)
-                }.getOrDefault(false)
-                if (!applied) return@runOnUiThread
-
-                renderFeaturedExhibitions()
-                renderExhibitionsList()
-            }
-        }.start()
+            renderFeaturedExhibitions()
+            renderExhibitionsList()
+        }
     }
 
     private fun renderFeaturedExhibitions() {

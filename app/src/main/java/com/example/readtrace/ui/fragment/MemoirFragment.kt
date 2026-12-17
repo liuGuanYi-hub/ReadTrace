@@ -18,7 +18,6 @@ import com.example.readtrace.ExLibrisStudioActivity
 import com.example.readtrace.GameCartridgePosterActivity
 import com.example.readtrace.MovieTicketPosterActivity
 import com.example.readtrace.R
-import com.example.readtrace.ResonancePosterActivity
 import com.example.readtrace.VinylCassettePlayerActivity
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
@@ -47,7 +46,6 @@ class MemoirFragment : Fragment() {
         val cardMovieTicket = view.findViewById<View>(R.id.cardMovieTicket)
         val cardVinylPlayer = view.findViewById<View>(R.id.cardVinylPlayer)
         val cardGameCartridge = view.findViewById<View>(R.id.cardGameCartridge)
-        val cardResonancePoster = view.findViewById<View>(R.id.cardResonancePoster)
         val cardAnimeTimeline = view.findViewById<View>(R.id.cardAnimeTimeline)
         val cardCoverGallery = view.findViewById<View>(R.id.cardCoverGallery)
 
@@ -91,25 +89,6 @@ class MemoirFragment : Fragment() {
             }
         }
 
-        cardResonancePoster?.setOnClickListener {
-            val allBooks = databaseHelper.getCachedBooks()
-            val bookA = allBooks.firstOrNull { it.mediaType == MediaType.BOOK }
-            val animeB = allBooks.firstOrNull { it.mediaType == MediaType.ANIME }
-            if (bookA != null && animeB != null) {
-                startActivity(
-                    ResonancePosterActivity.createIntent(
-                        requireContext(),
-                        bookA.id,
-                        animeB.id,
-                        96,
-                        "跨媒介双生 · 思想与文笔共鸣",
-                    ),
-                )
-            } else {
-                Toast.makeText(requireContext(), "需要至少收录一部书籍和一部番剧以生成双生微卡", Toast.LENGTH_SHORT).show()
-            }
-        }
-
         cardAnimeTimeline?.setOnClickListener {
             startActivity(MediaTimelineScrollActivity.createIntent(requireContext(), MediaType.ANIME))
         }
@@ -120,7 +99,7 @@ class MemoirFragment : Fragment() {
 
         listOfNotNull<View>(
             cardPassport, cardExLibris, cardMovieTicket,
-            cardVinylPlayer, cardGameCartridge, cardResonancePoster,
+            cardVinylPlayer, cardGameCartridge,
             cardAnimeTimeline, cardCoverGallery,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
 
