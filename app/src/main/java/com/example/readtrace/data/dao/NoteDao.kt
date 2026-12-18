@@ -71,6 +71,28 @@ object NoteDao {
             }
         }
 
+    /** 一次性读取全部有效笔记正文并按 bookId 分组，供内存概念索引避免 N+1 查询 */
+    fun getAllNoteContents(db: SQLiteDatabase): Map<Long, List<String>> =
+        db.query(
+            TABLE_NOTES,
+            arrayOf(COLUMN_BOOK_ID, COLUMN_CONTENT),
+            "$COLUMN_IS_DELETED = ?",
+            arrayOf("0"),
+            null,
+            null,
+            "$COLUMN_CREATED_AT ASC, $COLUMN_ID ASC",
+        ).use { cursor ->
+            val grouped = LinkedHashMap<Long, MutableList<String>>()
+            while (cursor.moveToNext()) {
+                val bookId = cursor.getLong(0)
+                val content = cursor.getString(1).orEmpty()
+                if (content.isNotBlank()) {
+                    grouped.getOrPut(bookId) { mutableListOf() }.add(content)
+                }
+            }
+            grouped
+        }
+
     fun getNote(db: SQLiteDatabase, noteId: Long): Note? =
         db.query(
             TABLE_NOTES,

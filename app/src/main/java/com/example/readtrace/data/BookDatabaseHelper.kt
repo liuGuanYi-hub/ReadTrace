@@ -222,6 +222,8 @@ class BookDatabaseHelper private constructor(val context: Context) :
 
     fun getAllNotesLite(): List<Pair<Long, String>> = NoteDao.getAllNotesLite(readableDatabase)
 
+    fun getAllNoteContents(): Map<Long, List<String>> = NoteDao.getAllNoteContents(readableDatabase)
+
     fun getNote(noteId: Long): Note? = NoteDao.getNote(readableDatabase, noteId)
 
     fun updateNote(note: Note): Boolean = NoteDao.updateNote(writableDatabase, note)

@@ -116,4 +116,82 @@ class MemoryAndConceptEngineTest {
         // 排除自身
         assertEquals(listOf("2"), BidirectionalConceptHelper.relatedWorkIds(index, "存在主义", excludeWorkId = "1"))
     }
+
+    @Test
+    fun `无侵入自动索引结合标签与笔记词自动归并跨媒介概念`() {
+        val rawNoteBook = "荒原与工业美学交织，还有一丝对自由的追问。"
+        val rawNoteGame = "霓虹雨夜中的赛博朋克与人工智能哲学。"
+        val inputs = listOf(
+            BidirectionalConceptHelper.WorkConceptInput(
+                workId = "1",
+                mediaType = MediaType.BOOK,
+                category = "反乌托邦",
+                tags = listOf("经典", "2024年", "#自由"),
+                texts = listOf(rawNoteBook),
+            ),
+            BidirectionalConceptHelper.WorkConceptInput(
+                workId = "2",
+                mediaType = MediaType.GAME,
+                category = "赛博朋克",
+                tags = listOf("神作"),
+                texts = listOf(rawNoteGame, "主角对自由与反乌托邦秩序发出质问"),
+            ),
+            BidirectionalConceptHelper.WorkConceptInput(
+                workId = "3",
+                mediaType = MediaType.ANIME,
+                category = "科幻",
+                tags = listOf("人工智能", "[[自由]]"),
+                texts = listOf("探讨 [[自由]] 的边界"),
+            ),
+        )
+
+        val result = BidirectionalConceptHelper.buildAutoConceptIndex(inputs)
+
+        // 不修改任何原文字符串，仅在内存索引层归并
+        assertTrue(!rawNoteBook.contains("[["))
+        assertTrue(!rawNoteGame.contains("[["))
+
+        // 噪声标签被过滤
+        assertTrue(!result.conceptToWorkIds.containsKey("经典"))
+        assertTrue(!result.conceptToWorkIds.containsKey("2024年"))
+        assertTrue(!result.conceptToWorkIds.containsKey("神作"))
+
+        // 书(标签#自由) + 游(笔记自由) + 番(显式[[自由]]) 三媒介自动收敛
+        assertEquals(setOf("1", "2", "3"), result.conceptToWorkIds["自由"])
+        // 书(分类反乌托邦) + 游(笔记反乌托邦) 跨媒介关联
+        assertEquals(setOf("1", "2"), result.conceptToWorkIds["反乌托邦"])
+        // 游(笔记人工智能) + 番(标签人工智能) 跨媒介关联
+        assertEquals(setOf("2", "3"), result.conceptToWorkIds["人工智能"])
+
+        val mediaMap = mapOf("1" to MediaType.BOOK, "2" to MediaType.GAME, "3" to MediaType.ANIME)
+        val rankedForAnime = BidirectionalConceptHelper.getRankedConceptsForWork(
+            workId = "3",
+            result = result,
+            limit = 6,
+            mediaByWorkId = mediaMap,
+        )
+        assertTrue(rankedForAnime.first().isExplicit)
+        assertEquals("自由", rankedForAnime.first().concept)
+        assertEquals(3, rankedForAnime.first().crossMediaCount)
+        assertTrue(rankedForAnime.any { it.concept == "人工智能" && !it.isExplicit && it.relatedWorkIds == listOf("2") })
+    }
+
+    @Test
+    fun `无标签且非预设词表时能从跨作品笔记高频词自动建立概念`() {
+        val inputs = listOf(
+            BidirectionalConceptHelper.WorkConceptInput(
+                workId = "10",
+                mediaType = MediaType.BOOK,
+                texts = listOf("克制的留白艺术与冷静叙述。"),
+            ),
+            BidirectionalConceptHelper.WorkConceptInput(
+                workId = "11",
+                mediaType = MediaType.MOVIE,
+                texts = listOf("长镜头中的留白艺术令人震撼。"),
+            ),
+        )
+
+        val result = BidirectionalConceptHelper.buildAutoConceptIndex(inputs)
+        assertEquals(setOf("10", "11"), result.conceptToWorkIds["留白艺术"])
+    }
 }

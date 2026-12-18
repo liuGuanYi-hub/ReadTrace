@@ -147,6 +147,9 @@ class ConstellationFragment : Fragment() {
         val books = databaseHelper.getCachedBooks()
         val mindprints = databaseHelper.getAllMindprints()
         constellationSubtitle.text = "共聚联 ${books.size} 颗藏品星辰 · 双指缩放，轻触查看共鸣"
+        context?.let { ctx ->
+            com.example.readtrace.data.ConceptIndexRepository.ensureIndexedAsync(ctx)
+        }
         constellationCanvas.setBooksData(books, mindprints)
     }
 

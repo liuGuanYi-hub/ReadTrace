@@ -611,12 +611,20 @@ class MindprintConstellationView @JvmOverloads constructor(
         val similarity = (99.0 - (diff / 2.6) * 30.0).toInt().coerceIn(65, 99)
         if (similarity < CROSS_MEDIA_MIN_SIMILARITY) return null
 
-        // 文案取两侧共同的精神特征：优先共同标签，其次双方 category 拼接
+        // 文案取两侧共同的精神特征：优先共同标签，其次无侵入索引归并的共享概念
         val commonTag = a.book.tags.firstOrNull { tA ->
             b.book.tags.any { tB -> tB.contains(tA, ignoreCase = true) || tA.contains(tB, ignoreCase = true) }
         }
+        val commonConcept = if (commonTag == null) {
+            val conceptsA = com.example.readtrace.data.ConceptIndexRepository.getConceptsForWork(a.book.id.toString())
+            val conceptsB = com.example.readtrace.data.ConceptIndexRepository.getConceptsForWork(b.book.id.toString())
+            conceptsA.firstOrNull { conceptsB.contains(it) }
+        } else {
+            null
+        }
         val trait = when {
             commonTag != null -> "跨媒介共鸣 · $commonTag"
+            commonConcept != null -> "概念共鸣 · $commonConcept"
             similarity >= 93 -> "同频心智 · 高度契合"
             similarity >= 88 -> "气质相近 · 精神互文"
             else -> "异质共鸣 · 观点交火"

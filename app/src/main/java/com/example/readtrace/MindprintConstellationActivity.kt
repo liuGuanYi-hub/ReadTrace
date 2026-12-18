@@ -149,6 +149,7 @@ class MindprintConstellationActivity : AppCompatActivity() {
     private fun loadConstellationData() {
         val books = databaseHelper.getBooks()
         val mindprints = databaseHelper.getAllMindprints()
+        com.example.readtrace.data.ConceptIndexRepository.ensureIndexedAsync(this)
         constellationCanvas.setBooksData(books, mindprints)
         findViewById<TextView>(R.id.constellationSubTitle).text =
             "共汇聚 ${books.size} 颗心智星辰 · 拖拽漫游星空"
