@@ -56,12 +56,19 @@ class LibraryFragment : Fragment() {
 
     private lateinit var librarySearchInput: EditText
     private lateinit var librarySearchClearButton: View
+    private lateinit var libraryHeaderPanel: ViewGroup
+    private lateinit var btnLibraryFilterToggle: TextView
+    private lateinit var libraryFilterDrawer: View
+    private lateinit var statusFilterBar: View
     private lateinit var statusChipAll: TextView
     private lateinit var statusChipReading: TextView
     private lateinit var statusChipFinished: TextView
     private lateinit var statusChipWishlist: TextView
     private lateinit var libraryTagScroller: HorizontalScrollView
     private lateinit var libraryTagGroup: LinearLayout
+    private lateinit var libraryFilterResetRow: View
+    private lateinit var libraryActiveFilterSummary: TextView
+    private lateinit var btnLibraryResetFilters: TextView
 
     private lateinit var ratingFilterBar: LinearLayout
     private lateinit var ratingChipAll: TextView
@@ -104,6 +111,7 @@ class LibraryFragment : Fragment() {
     private var selectedStatus: BookStatus? = null
     private var searchKeyword: String = ""
     private var selectedTag: String? = null
+    private var isFilterDrawerExpanded: Boolean = false
     private var isGridView: Boolean = false
 
     // ===== P40-P3：藏库多选与「心智雷达双作品叠合对比」=====
@@ -161,6 +169,9 @@ class LibraryFragment : Fragment() {
         databaseHelper = BookDatabaseHelper.getInstance(requireContext())
 
         isGridView = UserPreferencesManager.isLibraryGridView(requireContext())
+        if (savedInstanceState != null) {
+            isFilterDrawerExpanded = savedInstanceState.getBoolean(KEY_FILTER_DRAWER_EXPANDED, false)
+        }
 
         initViews(view)
         // The view hierarchy can be recreated while the Fragment instance survives.
@@ -168,6 +179,11 @@ class LibraryFragment : Fragment() {
         renderedPageKey = null
         endNoteView = null
         setupListeners()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_FILTER_DRAWER_EXPANDED, isFilterDrawerExpanded)
     }
 
     override fun onResume() {
@@ -193,6 +209,10 @@ class LibraryFragment : Fragment() {
 
         librarySearchInput = view.findViewById(R.id.librarySearchInput)
         librarySearchClearButton = view.findViewById(R.id.librarySearchClearButton)
+        libraryHeaderPanel = view.findViewById(R.id.libraryHeaderPanel)
+        btnLibraryFilterToggle = view.findViewById(R.id.btnLibraryFilterToggle)
+        libraryFilterDrawer = view.findViewById(R.id.libraryFilterDrawer)
+        statusFilterBar = view.findViewById(R.id.statusFilterBar)
         statusChipAll = view.findViewById(R.id.statusChipAll)
         statusChipReading = view.findViewById(R.id.statusChipReading)
         statusChipFinished = view.findViewById(R.id.statusChipFinished)
@@ -206,6 +226,9 @@ class LibraryFragment : Fragment() {
 
         libraryTagScroller = view.findViewById(R.id.libraryTagScroller)
         libraryTagGroup = view.findViewById(R.id.libraryTagGroup)
+        libraryFilterResetRow = view.findViewById(R.id.libraryFilterResetRow)
+        libraryActiveFilterSummary = view.findViewById(R.id.libraryActiveFilterSummary)
+        btnLibraryResetFilters = view.findViewById(R.id.btnLibraryResetFilters)
 
         libraryScroll = view.findViewById(R.id.libraryScroll)
         btnLibraryScrollTop = view.findViewById(R.id.btnLibraryScrollTop)
@@ -230,6 +253,7 @@ class LibraryFragment : Fragment() {
         updateMediaChips()
         updateStatusChips()
         updateRatingChips()
+        updateFilterDrawerState(animate = false)
         updateViewModeButton()
     }
 
@@ -265,6 +289,17 @@ class LibraryFragment : Fragment() {
         mediaChipMovie.setOnClickListener { selectMediaType(MediaType.MOVIE) }
         mediaChipGame.setOnClickListener { selectMediaType(MediaType.GAME) }
         mediaChipMusic.setOnClickListener { selectMediaType(MediaType.MUSIC) }
+
+        btnLibraryFilterToggle.setOnClickListener {
+            HapticFeedbackEngine.lightClick(requireContext())
+            isFilterDrawerExpanded = !isFilterDrawerExpanded
+            updateFilterDrawerState(animate = true)
+        }
+
+        btnLibraryResetFilters.setOnClickListener {
+            HapticFeedbackEngine.lightClick(requireContext())
+            resetAdvancedFilters()
+        }
 
         statusChipAll.setOnClickListener { selectStatus(null) }
         statusChipReading.setOnClickListener { selectStatus(BookStatus.READING) }
@@ -332,13 +367,61 @@ class LibraryFragment : Fragment() {
 
         listOfNotNull<View>(
             btnLibraryAdd, btnLibraryToggleView, btnLibraryExportScroll, btnLibraryScrollTop,
-            btnLibraryPrevPage, btnLibraryNextPage,
+            btnLibraryPrevPage, btnLibraryNextPage, btnLibraryFilterToggle, btnLibraryResetFilters,
             mediaChipAll, mediaChipBook, mediaChipAnime, mediaChipMovie, mediaChipGame, mediaChipMusic,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
     }
 
     private fun updateViewModeButton() {
         btnLibraryToggleView.text = if (isGridView) "📋 列表" else "🍱 双列"
+    }
+
+    private fun updateFilterDrawerState(animate: Boolean) {
+        val ctx = context ?: return
+        if (animate && libraryHeaderPanel.isLaidOut) {
+            val transition = android.transition.AutoTransition().apply {
+                duration = MotionTokens.Duration.QUICK
+                interpolator = MotionTokens.Easing.STANDARD
+            }
+            android.transition.TransitionManager.beginDelayedTransition(libraryHeaderPanel, transition)
+        }
+        libraryFilterDrawer.visibility = if (isFilterDrawerExpanded) View.VISIBLE else View.GONE
+
+        val activeCount = countActiveAdvancedFilters(selectedStatus, selectedRatingRange, selectedTag)
+        btnLibraryFilterToggle.text = formatFilterToggleLabel(isFilterDrawerExpanded, activeCount)
+        val highlightToggle = isFilterDrawerExpanded || activeCount > 0
+        btnLibraryFilterToggle.setBackgroundResource(
+            if (highlightToggle) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
+        )
+        btnLibraryFilterToggle.setTextColor(
+            ContextCompat.getColor(ctx, if (highlightToggle) R.color.white else R.color.readtrace_ink),
+        )
+
+        if (activeCount > 0) {
+            libraryFilterResetRow.visibility = View.VISIBLE
+            libraryActiveFilterSummary.text = buildActiveAdvancedSummary()
+        } else {
+            libraryFilterResetRow.visibility = View.GONE
+        }
+    }
+
+    private fun buildActiveAdvancedSummary(): String {
+        val parts = mutableListOf<String>()
+        selectedStatus?.let { parts += it.getDisplayName(selectedMediaType ?: MediaType.BOOK) }
+        selectedRatingRange?.let { parts += it.label }
+        selectedTag?.let { parts += "#$it" }
+        return if (parts.isEmpty()) "" else "已启用：${parts.joinToString(" · ")}"
+    }
+
+    private fun resetAdvancedFilters() {
+        if (selectedStatus == null && selectedRatingRange == null && selectedTag == null) return
+        selectedStatus = null
+        selectedRatingRange = null
+        selectedTag = null
+        currentPage = 0
+        updateStatusChips()
+        updateRatingChips()
+        refreshLibrary(forceDbReload = false)
     }
 
     private fun selectMediaType(type: MediaType?) {
@@ -385,20 +468,13 @@ class LibraryFragment : Fragment() {
     private fun updateStatusChips() {
         val ctx = context ?: return
         if (selectedMediaType == MediaType.MUSIC) {
-            // 🎵 音乐分类：无需在听/听完/想听状态筛选，仅保留「全部」按钮
-            statusChipReading.visibility = View.GONE
-            statusChipFinished.visibility = View.GONE
-            statusChipWishlist.visibility = View.GONE
-
-            statusChipAll.visibility = View.VISIBLE
-            statusChipAll.text = "全部"
-            statusChipAll.setBackgroundResource(R.drawable.bg_segmented_item_selected)
-            statusChipAll.setTextColor(ContextCompat.getColor(ctx, R.color.white))
-            statusChipAll.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            // 音乐分类无需在听/听完/想听状态筛选，直接隐藏状态分段条
+            statusFilterBar.visibility = View.GONE
             return
         }
 
         // 其他分类：恢复状态筛选
+        statusFilterBar.visibility = View.VISIBLE
         statusChipReading.visibility = View.VISIBLE
         statusChipFinished.visibility = View.VISIBLE
         statusChipWishlist.visibility = View.VISIBLE
@@ -471,6 +547,7 @@ class LibraryFragment : Fragment() {
         selectedTag = tag
         currentPage = 0
         updateTagChips()
+        updateFilterDrawerState(animate = false)
         refreshShelfOnly()
     }
 
@@ -491,6 +568,7 @@ class LibraryFragment : Fragment() {
             matchesMedia && matchesStatus && matchesRating && matchesKeyword
         }
         renderDynamicTags(baseFilteredBooks)
+        updateFilterDrawerState(animate = false)
         refreshShelfOnly(baseFilteredBooks)
     }
 
@@ -1332,6 +1410,29 @@ class LibraryFragment : Fragment() {
 
         // P40-P3：心智对比上限。雷达叠合在语义上只能比较两部作品，故硬约束为 2
         private const val COMPARE_LIMIT = 2
+
+        private const val KEY_FILTER_DRAWER_EXPANDED = "library_filter_drawer_expanded"
+
+        /** 统计折叠区中当前激活的高级筛选数量（状态 / 评分区间 / 标签） */
+        internal fun countActiveAdvancedFilters(
+            status: BookStatus?,
+            ratingRange: RatingRange?,
+            tag: String?,
+        ): Int {
+            var count = 0
+            if (status != null) count++
+            if (ratingRange != null) count++
+            if (!tag.isNullOrBlank()) count++
+            return count
+        }
+
+        /** 生成顶部筛选折叠开关胶囊文案 */
+        internal fun formatFilterToggleLabel(isExpanded: Boolean, activeCount: Int): String = when {
+            isExpanded && activeCount > 0 -> "收起·$activeCount ▴"
+            isExpanded -> "收起 ▴"
+            activeCount > 0 -> "筛选·$activeCount ▾"
+            else -> "筛选 ▾"
+        }
 
         /** 过滤与主分类同名以及空白/重复的标签，避免卡片同一行相邻重复展示 */
         internal fun deduplicatedDisplayTags(category: String?, tags: List<String>): List<String> {

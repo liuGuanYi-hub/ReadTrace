@@ -29,6 +29,7 @@
 
             <!-- 顶部一体化 Header & 多维过滤面板 -->
             <LinearLayout
+                android:id="@+id/libraryHeaderPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_glass_panel"
@@ -112,250 +113,319 @@
                         app:tint="@color/readtrace_muted" />
                 </RelativeLayout>
 
-                <!-- 一级：媒介类型切换胶囊栏 -->
-                <HorizontalScrollView
+                <!-- 一级：媒介类型切换胶囊栏 + 高级筛选折叠开关 -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:overScrollMode="never"
-                    android:scrollbars="none">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
+                    <HorizontalScrollView
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+                        android:layout_weight="1"
+                        android:overScrollMode="never"
+                        android:scrollbars="none">
 
-                        <TextView
-                            android:id="@+id/mediaChipAll"
-                            style="@style/ReadTraceStatusChip"
-                            android:layout_height="30dp"
-                            android:background="@drawable/bg_status_chip_selected"
-                            android:paddingStart="13dp"
-                            android:paddingEnd="13dp"
-                            android:text="全部"
-                            android:textColor="@color/white"
-                            android:textSize="12sp" />
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/mediaChipBook"
-                            style="@style/ReadTraceStatusChip"
-                            android:layout_height="30dp"
-                            android:layout_marginStart="6dp"
-                            android:paddingStart="11dp"
-                            android:paddingEnd="11dp"
-                            android:text="书籍"
-                            android:textSize="12sp" />
+                            <TextView
+                                android:id="@+id/mediaChipAll"
+                                style="@style/ReadTraceStatusChip"
+                                android:layout_height="30dp"
+                                android:background="@drawable/bg_status_chip_selected"
+                                android:paddingStart="13dp"
+                                android:paddingEnd="13dp"
+                                android:text="全部"
+                                android:textColor="@color/white"
+                                android:textSize="12sp" />
 
-                        <TextView
-                            android:id="@+id/mediaChipAnime"
-                            style="@style/ReadTraceStatusChip"
-                            android:layout_height="30dp"
-                            android:layout_marginStart="6dp"
-                            android:paddingStart="11dp"
-                            android:paddingEnd="11dp"
-                            android:text="番剧"
-                            android:textSize="12sp" />
+                            <TextView
+                                android:id="@+id/mediaChipBook"
+                                style="@style/ReadTraceStatusChip"
+                                android:layout_height="30dp"
+                                android:layout_marginStart="6dp"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:text="书籍"
+                                android:textSize="12sp" />
 
-                        <TextView
-                            android:id="@+id/mediaChipMovie"
-                            style="@style/ReadTraceStatusChip"
-                            android:layout_height="30dp"
-                            android:layout_marginStart="6dp"
-                            android:paddingStart="11dp"
-                            android:paddingEnd="11dp"
-                            android:text="影视"
-                            android:textSize="12sp" />
+                            <TextView
+                                android:id="@+id/mediaChipAnime"
+                                style="@style/ReadTraceStatusChip"
+                                android:layout_height="30dp"
+                                android:layout_marginStart="6dp"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:text="番剧"
+                                android:textSize="12sp" />
 
-                        <TextView
-                            android:id="@+id/mediaChipGame"
-                            style="@style/ReadTraceStatusChip"
-                            android:layout_height="30dp"
-                            android:layout_marginStart="6dp"
-                            android:paddingStart="11dp"
-                            android:paddingEnd="11dp"
-                            android:text="游戏"
-                            android:textSize="12sp" />
+                            <TextView
+                                android:id="@+id/mediaChipMovie"
+                                style="@style/ReadTraceStatusChip"
+                                android:layout_height="30dp"
+                                android:layout_marginStart="6dp"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:text="影视"
+                                android:textSize="12sp" />
 
-                        <TextView
-                            android:id="@+id/mediaChipMusic"
-                            style="@style/ReadTraceStatusChip"
-                            android:layout_height="30dp"
-                            android:layout_marginStart="6dp"
-                            android:paddingStart="11dp"
-                            android:paddingEnd="11dp"
-                            android:text="音乐"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </HorizontalScrollView>
+                            <TextView
+                                android:id="@+id/mediaChipGame"
+                                style="@style/ReadTraceStatusChip"
+                                android:layout_height="30dp"
+                                android:layout_marginStart="6dp"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:text="游戏"
+                                android:textSize="12sp" />
 
-                <!-- 二级：iOS 风格轻量状态分段条 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="34dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_segmented_container"
-                    android:orientation="horizontal"
-                    android:padding="2dp">
+                            <TextView
+                                android:id="@+id/mediaChipMusic"
+                                style="@style/ReadTraceStatusChip"
+                                android:layout_height="30dp"
+                                android:layout_marginStart="6dp"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:text="音乐"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </HorizontalScrollView>
 
                     <TextView
-                        android:id="@+id/statusChipAll"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_segmented_item_selected"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="全部"
-                        android:textColor="@color/white"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/statusChipReading"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="进行中"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="11.5sp" />
-
-                    <TextView
-                        android:id="@+id/statusChipFinished"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="已完成"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="11.5sp" />
-
-                    <TextView
-                        android:id="@+id/statusChipWishlist"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="愿望单"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="11.5sp" />
+                        android:id="@+id/btnLibraryFilterToggle"
+                        style="@style/ReadTraceStatusChip"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="8dp"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
+                        android:text="筛选 ▾"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- 评分区间筛选条：全部 / 7.0~7.5 / 7.5~8.0 / 8.0~9.0 / 9.0以上 -->
+                <!-- 可一键展开/收起的二级高级筛选折叠区（状态 / 评分区间 / 标签） -->
                 <LinearLayout
-                    android:id="@+id/ratingFilterBar"
-                    android:layout_width="match_parent"
-                    android:layout_height="32dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_segmented_container"
-                    android:orientation="horizontal"
-                    android:padding="2dp">
-
-                    <TextView
-                        android:id="@+id/ratingChipAll"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_segmented_item_selected"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="全部"
-                        android:textColor="@color/white"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/ratingChip7075"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="7.0~7.5"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/ratingChip7580"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="7.5~8.0"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/ratingChip8090"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="8.0~9.0"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/ratingChip90Plus"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="9.0以上"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- 三级：动态标签流（轻量描边标签） -->
-                <HorizontalScrollView
-                    android:id="@+id/libraryTagScroller"
+                    android:id="@+id/libraryFilterDrawer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:overScrollMode="never"
-                    android:scrollbars="none"
+                    android:orientation="vertical"
                     android:visibility="gone"
                     tools:visibility="visible">
 
+                    <!-- 二级：iOS 风格轻量状态分段条 -->
                     <LinearLayout
-                        android:id="@+id/libraryTagGroup"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/statusFilterBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="34dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_segmented_container"
+                        android:orientation="horizontal"
+                        android:padding="2dp">
+
+                        <TextView
+                            android:id="@+id/statusChipAll"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_segmented_item_selected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="全部"
+                            android:textColor="@color/white"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/statusChipReading"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="进行中"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11.5sp" />
+
+                        <TextView
+                            android:id="@+id/statusChipFinished"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="已完成"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11.5sp" />
+
+                        <TextView
+                            android:id="@+id/statusChipWishlist"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="愿望单"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <!-- 评分区间筛选条：全部 / 7.0~7.5 / 7.5~8.0 / 8.0~9.0 / 9.0以上 -->
+                    <LinearLayout
+                        android:id="@+id/ratingFilterBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_segmented_container"
+                        android:orientation="horizontal"
+                        android:padding="2dp">
+
+                        <TextView
+                            android:id="@+id/ratingChipAll"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_segmented_item_selected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="全部"
+                            android:textColor="@color/white"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/ratingChip7075"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="7.0~7.5"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/ratingChip7580"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="7.5~8.0"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/ratingChip8090"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="8.0~9.0"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/ratingChip90Plus"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:text="9.0以上"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <!-- 三级：动态标签流（轻量描边标签） -->
+                    <HorizontalScrollView
+                        android:id="@+id/libraryTagScroller"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
+                        android:layout_marginTop="10dp"
+                        android:overScrollMode="never"
+                        android:scrollbars="none"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <LinearLayout
+                            android:id="@+id/libraryTagGroup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <!-- 已启用高级筛选时的快捷重置栏 -->
+                    <LinearLayout
+                        android:id="@+id/libraryFilterResetRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:id="@+id/libraryActiveFilterSummary"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:fontFamily="sans"
+                            android:maxLines="1"
+                            android:textColor="@color/readtrace_muted"
+                            android:textSize="11.5sp"
+                            tools:text="已选 2 项筛选" />
+
+                        <TextView
+                            android:id="@+id/btnLibraryResetFilters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans"
+                            android:paddingStart="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="4dp"
+                            android:paddingBottom="4dp"
+                            android:text="重置筛选"
+                            android:textColor="@color/readtrace_accent"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 统计与模式切换条 -->
