@@ -23,7 +23,15 @@ class GlassRefractionOverlay @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
 
-    private val cornerRadius = 18f * resources.displayMetrics.density
+    var cornerRadius: Float = 18f * resources.displayMetrics.density
+        set(value) {
+            field = value
+            if (width > 0 && height > 0) {
+                cardPath.reset()
+                cardPath.addRoundRect(rectF, field, field, Path.Direction.CW)
+                invalidate()
+            }
+        }
 
     private val refractionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -51,6 +59,20 @@ class GlassRefractionOverlay @JvmOverloads constructor(
 
     init {
         setWillNotDraw(false)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(widthMeasureSpec)
+        } else {
+            suggestedMinimumWidth
+        }
+        val h = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(heightMeasureSpec)
+        } else {
+            suggestedMinimumHeight
+        }
+        setMeasuredDimension(w, h)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

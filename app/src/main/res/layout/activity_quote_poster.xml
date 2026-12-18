@@ -145,19 +145,37 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:fillViewport="true"
         android:overScrollMode="never"
         android:padding="20dp"
         android:scrollbars="none">
 
-        <!-- 可渲染并导出的海报卡片 -->
-        <FrameLayout
-            android:id="@+id/posterCardContainer"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:background="#FAF8F5"
-            android:elevation="10dp"
-            android:padding="24dp">
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <!-- 2.5D 金句纪念卡展示盒：可导出海报实体 + 光学折射高光 -->
+            <com.example.readtrace.widget.DioramaBoxView
+                android:id="@+id/quotePosterDiorama"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true">
+
+                <!-- Layer 0：可渲染并导出的海报卡片（导出截图直接抓取此容器，不受 2.5D 倾角影响） -->
+                <FrameLayout
+                    android:id="@+id/posterCardContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#FAF8F5"
+                    android:elevation="10dp"
+                    android:padding="24dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -306,5 +324,14 @@
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>
+
+            <!-- Layer 2：光学玻璃折射高光 -->
+            <com.example.readtrace.widget.GlassRefractionOverlay
+                android:id="@+id/quotePosterGlassOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0.55" />
+            </com.example.readtrace.widget.DioramaBoxView>
+        </LinearLayout>
     </ScrollView>
 </LinearLayout>

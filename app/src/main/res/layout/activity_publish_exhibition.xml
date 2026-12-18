@@ -24,7 +24,7 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:fontFamily="sans"
-            android:text="策展与发布我的 3D 展厅"
+            android:text="策展与发布我的主题展台"
             android:textColor="@color/readtrace_ink"
             android:textSize="17sp"
             android:textStyle="bold" />

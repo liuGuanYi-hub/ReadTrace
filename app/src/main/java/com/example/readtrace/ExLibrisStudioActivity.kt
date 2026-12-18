@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.util.CoverImageHelper
+import com.example.readtrace.util.GyroscopeParallaxHelper
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.SonicHapticMatrix
 import com.example.readtrace.widget.DioramaBoxView
@@ -66,7 +67,16 @@ class ExLibrisStudioActivity : AppCompatActivity() {
 
         databaseHelper = BookDatabaseHelper.getInstance(this)
         initViews()
+        setupDioramaGyroscope()
         loadBookData()
+    }
+
+    private fun setupDioramaGyroscope() {
+        val gyro = GyroscopeParallaxHelper(this)
+        gyro.bindLifecycle(lifecycle)
+        gyro.setOnTiltChangedListener { pitch, roll ->
+            dioramaStampContainer.setGyroscopeTilt(pitch, roll)
+        }
     }
 
     private fun initViews() {

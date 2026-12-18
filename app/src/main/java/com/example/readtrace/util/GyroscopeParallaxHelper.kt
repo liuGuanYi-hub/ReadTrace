@@ -39,6 +39,13 @@ class GyroscopeParallaxHelper(context: Context) : SensorEventListener {
 
     private val parallaxViews = mutableListOf<ParallaxTarget>()
     private val specularViews = mutableListOf<WeakReference<HolographicSpecularOverlayView>>()
+    private var tiltListener: ((pitch: Float, roll: Float) -> Unit)? = null
+    private var baselinePitch: Float? = null
+    private var baselineRoll: Float? = null
+
+    fun setOnTiltChangedListener(listener: ((pitch: Float, roll: Float) -> Unit)?) {
+        tiltListener = listener
+    }
 
     private data class ParallaxTarget(
         val viewRef: WeakReference<View>,
@@ -96,7 +103,10 @@ class GyroscopeParallaxHelper(context: Context) : SensorEventListener {
         isRunning = false
         isPaused = false
         lastAppliedTimestampNanos = 0L
+        baselinePitch = null
+        baselineRoll = null
         sensorManager.unregisterListener(this)
+        tiltListener?.invoke(0f, 0f)
         resetViews()
     }
 
@@ -147,15 +157,24 @@ class GyroscopeParallaxHelper(context: Context) : SensorEventListener {
                 rawPitch = atan2(-y.toDouble(), sqrt((x * x + z * z).toDouble())).toFloat()
             }
 
-            // 归一化到 [-1.0, 1.0]，默认按仰角 45 度为握持中心基准
+            // 归一化到 [-1.0, 1.0]；同时记录首帧基准姿以供相对倾角回调使用
             val targetPitch = (rawPitch.coerceIn(-1.0f, 1.0f))
             val targetRoll = (rawRoll.coerceIn(-1.0f, 1.0f))
+
+            if (baselinePitch == null) {
+                baselinePitch = targetPitch
+                baselineRoll = targetRoll
+            }
 
             // 指数平滑滤波
             smoothedPitch += (targetPitch - smoothedPitch) * smoothingFactor
             smoothedRoll += (targetRoll - smoothedRoll) * smoothingFactor
 
             applyTransform(smoothedPitch, smoothedRoll)
+
+            val relPitch = (smoothedPitch - (baselinePitch ?: 0f)).coerceIn(-1.0f, 1.0f)
+            val relRoll = (smoothedRoll - (baselineRoll ?: 0f)).coerceIn(-1.0f, 1.0f)
+            tiltListener?.invoke(relPitch, relRoll)
         }
     }
 

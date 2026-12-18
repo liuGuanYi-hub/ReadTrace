@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="272dp"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingHorizontal="12dp">
+
+    <!-- 2.5D 四层空间展台容器：Layer 0 背板 / Layer 1 策展签 / Layer 2 立体封面 / Layer 3 光学折射高光 -->
+    <com.example.readtrace.widget.DioramaBoxView
+        android:id="@+id/showcaseDioramaBox"
+        android:layout_width="248dp"
+        android:layout_height="324dp"
+        android:layout_gravity="center"
+        android:clickable="true"
+        android:focusable="true">
+
+        <!-- Layer 0：展台玻璃基座 -->
+        <View
+            android:id="@+id/showcasePedestalBase"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_showcase_pedestal" />
+
+        <!-- Layer 1：顶部展品序号与媒介分类签 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp">
+
+            <TextView
+                android:id="@+id/showcaseIndexBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans"
+                android:letterSpacing="0.12"
+                android:textColor="#99FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                tools:text="01 / 03" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/showcaseMediaChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_dark_chip"
+                android:fontFamily="sans"
+                android:paddingStart="9dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="9dp"
+                android:paddingBottom="3dp"
+                android:textColor="#E6FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                tools:text="书籍 · 哲学" />
+        </LinearLayout>
+
+        <!-- Layer 2：2:3 立体封面主体 + 无图典藏版兜底排版 -->
+        <FrameLayout
+            android:id="@+id/showcaseCoverFrame"
+            android:layout_width="160dp"
+            android:layout_height="240dp"
+            android:layout_gravity="center"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_book_card"
+            android:clipToOutline="true"
+            android:elevation="12dp"
+            android:outlineProvider="background">
+
+            <ImageView
+                android:id="@+id/showcaseCoverImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="展品封面"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:id="@+id/showcaseCoverPlaceholder"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#1D222D"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/showcasePlaceholderEdition"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans"
+                    android:letterSpacing="0.16"
+                    android:text="CURATED EDITION"
+                    android:textColor="#8CE0A96D"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="28dp"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="10dp"
+                    android:background="#66E0A96D" />
+
+                <TextView
+                    android:id="@+id/showcasePlaceholderTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:ellipsize="end"
+                    android:fontFamily="serif"
+                    android:gravity="center"
+                    android:maxLines="3"
+                    android:textColor="#F5EFE6"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="局外人" />
+
+                <TextView
+                    android:id="@+id/showcasePlaceholderAuthor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textColor="#A8A197"
+                    android:textSize="11.5sp"
+                    tools:text="阿尔贝·加缪" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Layer 3：悬浮光学玻璃折射 + 全息高光流转层 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <com.example.readtrace.widget.GlassRefractionOverlay
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <com.example.readtrace.widget.HolographicSpecularOverlayView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+    </com.example.readtrace.widget.DioramaBoxView>
+</FrameLayout>

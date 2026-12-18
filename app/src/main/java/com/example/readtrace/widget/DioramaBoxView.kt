@@ -8,15 +8,19 @@ import android.graphics.Matrix
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.example.readtrace.util.MotionTokens
+import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * 🔮 4 层 2.5D 空间立体标本盒 (Spatial Diorama Box Container)
- * 对标 Apple visionOS 空间 UI 与 Awwwards 年度 3D 展馆：
- * - 将子 View 按层级（Layer 0 ~ Layer 3）赋予不同的景深系数（Depth Factors）；
- * - 结合触控拖拽与陀螺仪物理姿态，实现微型标本盒（Diorama Box）多层裸眼 3D 深度视差悬浮；
- * - 松手时具备物理弹簧阻尼回弹（Spring Physics）。
+ *
+ * - 将子 View 按层级（Layer 0 ~ Layer 3）赋予不同的景深位移与倾角系数；
+ * - 触控拖拽与陀螺仪姿态联动，自动同步内部 [GlassRefractionOverlay] 与 [HolographicSpecularOverlayView]；
+ * - 支持水平分页容器嵌套（[allowParentIntercept] = true 时允许横向滑页优先），松手平滑物理回弹。
  */
 class DioramaBoxView @JvmOverloads constructor(
     context: Context,
@@ -26,49 +30,98 @@ class DioramaBoxView @JvmOverloads constructor(
 
     private val camera3D = Camera()
     private val matrix3D = Matrix()
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
 
-    var maxTiltAngle: Float = 14f
+    var maxTiltAngle: Float = 13f
+    var maxParallaxTranslationDp: Float = 20f
     var currentTiltX: Float = 0f
+        private set
     var currentTiltY: Float = 0f
+        private set
+
+    /** 是否启用触控倾斜交互 */
+    var touchTiltEnabled: Boolean = true
+
+    /**
+     * 置为 true 时，不抢占父容器（如横向展台 RecyclerView）的滑动拦截权，
+     * 仅响应轻触按压、局部拖拽与陀螺仪姿态。
+     */
+    var allowParentIntercept: Boolean = false
 
     private var resetAnimator: ValueAnimator? = null
+    private var isUserDragging: Boolean = false
+    private var downX: Float = 0f
+    private var downY: Float = 0f
+    private var movedBeyondSlop: Boolean = false
 
     init {
         clipChildren = false
         clipToPadding = false
+        camera3D.setLocation(0f, 0f, -24f)
     }
 
     /**
-     * 外部陀螺仪数据注入
+     * 外部陀螺仪相对姿态注入（pitch / roll 范围 [-1f, 1f]）
      */
     fun setGyroscopeTilt(pitch: Float, roll: Float) {
-        if (resetAnimator?.isRunning == true) return
-        currentTiltX = (pitch * maxTiltAngle).coerceIn(-maxTiltAngle, maxTiltAngle)
-        currentTiltY = (roll * maxTiltAngle).coerceIn(-maxTiltAngle, maxTiltAngle)
+        if (isUserDragging || resetAnimator?.isRunning == true) return
+        currentTiltX = clampTilt(-pitch * maxTiltAngle, maxTiltAngle)
+        currentTiltY = clampTilt(roll * maxTiltAngle, maxTiltAngle)
         applyLayerParallax()
         invalidate()
     }
 
+    /** 复位到零倾角（列表复用或切页时直接归位） */
+    fun resetTiltImmediate() {
+        resetAnimator?.cancel()
+        isUserDragging = false
+        currentTiltX = 0f
+        currentTiltY = 0f
+        applyLayerParallax()
+        invalidate()
+    }
+
+    override fun performClick(): Boolean {
+        return super.performClick()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!touchTiltEnabled) return super.onTouchEvent(event)
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return super.onTouchEvent(event)
 
-        when (event.action) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
                 resetAnimator?.cancel()
-                val normX = ((event.x / w) - 0.5f) * 2f // -1f ~ 1f
-                val normY = ((event.y / h) - 0.5f) * 2f // -1f ~ 1f
-
-                currentTiltY = normX * maxTiltAngle
-                currentTiltX = -normY * maxTiltAngle
-
-                applyLayerParallax()
-                invalidate()
-                parent?.requestDisallowInterceptTouchEvent(true)
+                isUserDragging = true
+                downX = event.x
+                downY = event.y
+                movedBeyondSlop = false
+                applyTouchTilt(event.x, event.y, w, h)
+                if (!allowParentIntercept) {
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
                 return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_MOVE -> {
+                if (hypot(event.x - downX, event.y - downY) > touchSlop) {
+                    movedBeyondSlop = true
+                }
+                applyTouchTilt(event.x, event.y, w, h)
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                isUserDragging = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                animateReset()
+                if (!movedBeyondSlop) {
+                    performClick()
+                }
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                isUserDragging = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 animateReset()
                 return true
@@ -77,26 +130,46 @@ class DioramaBoxView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
+    private fun applyTouchTilt(x: Float, y: Float, w: Float, h: Float) {
+        val normX = (((x / w) - 0.5f) * 2f).coerceIn(-1f, 1f)
+        val normY = (((y / h) - 0.5f) * 2f).coerceIn(-1f, 1f)
+        currentTiltY = clampTilt(normX * maxTiltAngle, maxTiltAngle)
+        currentTiltX = clampTilt(-normY * maxTiltAngle, maxTiltAngle)
+        applyLayerParallax()
+        invalidate()
+    }
+
     private fun applyLayerParallax() {
-        val childCount = childCount
+        val safeMax = maxTiltAngle.coerceAtLeast(0.1f)
+        val normTiltX = (currentTiltX / safeMax).coerceIn(-1f, 1f)
+        val normTiltY = (currentTiltY / safeMax).coerceIn(-1f, 1f)
+        val maxTranslation = maxParallaxTranslationDp * resources.displayMetrics.density
+
         for (i in 0 until childCount) {
             val child = getChildAt(i)
-            // 根据子 View 索引赋予不同的深度位移因子
-            val depthFactor = when (i) {
-                0 -> -0.4f // Layer 0: 背景底层（反向下沉）
-                1 -> 0.3f  // Layer 1: 正文与元数据层
-                2 -> 0.85f // Layer 2: 3D 浮雕封面主体
-                else -> 1.4f // Layer 3+: 全息高光与印章（极高悬浮）
+            val depthFactor = computeDepthFactor(i)
+            child.translationX = normTiltY * maxTranslation * depthFactor
+            child.translationY = -normTiltX * maxTranslation * depthFactor
+            child.rotationX = currentTiltX * (0.45f + depthFactor * 0.35f)
+            child.rotationY = currentTiltY * (0.45f + depthFactor * 0.35f)
+            syncOpticalChild(child, normTiltX, normTiltY)
+        }
+    }
+
+    private fun syncOpticalChild(view: View, normTiltX: Float, normTiltY: Float) {
+        when (view) {
+            is GlassRefractionOverlay -> {
+                view.tiltFactorX = normTiltX
+                view.tiltFactorY = normTiltY
             }
-
-            val maxTranslation = 24f * resources.displayMetrics.density
-            val tx = (currentTiltY / maxTiltAngle) * maxTranslation * depthFactor
-            val ty = (-currentTiltX / maxTiltAngle) * maxTranslation * depthFactor
-
-            child.translationX = tx
-            child.translationY = ty
-            child.rotationX = currentTiltX * (0.6f + depthFactor * 0.4f)
-            child.rotationY = currentTiltY * (0.6f + depthFactor * 0.4f)
+            is HolographicSpecularOverlayView -> {
+                view.updateAngles(-normTiltX, normTiltY)
+            }
+            is ViewGroup -> {
+                for (i in 0 until view.childCount) {
+                    syncOpticalChild(view.getChildAt(i), normTiltX, normTiltY)
+                }
+            }
         }
     }
 
@@ -104,6 +177,13 @@ class DioramaBoxView @JvmOverloads constructor(
         resetAnimator?.cancel()
         val startX = currentTiltX
         val startY = currentTiltY
+        if (abs(startX) < 0.05f && abs(startY) < 0.05f) {
+            currentTiltX = 0f
+            currentTiltY = 0f
+            applyLayerParallax()
+            invalidate()
+            return
+        }
 
         resetAnimator = ValueAnimator.ofFloat(1f, 0f).apply {
             duration = MotionTokens.Duration.CINEMATIC
@@ -122,6 +202,7 @@ class DioramaBoxView @JvmOverloads constructor(
     override fun dispatchDraw(canvas: Canvas) {
         val cx = width / 2f
         val cy = height / 2f
+        val scale = computeTiltScale(currentTiltX, currentTiltY, maxTiltAngle)
 
         canvas.save()
         camera3D.save()
@@ -130,11 +211,39 @@ class DioramaBoxView @JvmOverloads constructor(
         camera3D.getMatrix(matrix3D)
         camera3D.restore()
 
+        matrix3D.preScale(scale, scale)
         matrix3D.preTranslate(-cx, -cy)
         matrix3D.postTranslate(cx, cy)
 
         canvas.concat(matrix3D)
         super.dispatchDraw(canvas)
         canvas.restore()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        resetAnimator?.cancel()
+        resetAnimator = null
+        isUserDragging = false
+    }
+
+    companion object {
+        /** 按层级索引返回 2.5D 景深位移系数（Layer 0 下沉，Layer 3+ 悬浮） */
+        internal fun computeDepthFactor(childIndex: Int): Float = when (childIndex) {
+            0 -> -0.35f
+            1 -> 0.25f
+            2 -> 0.80f
+            else -> 1.25f
+        }
+
+        internal fun clampTilt(raw: Float, maxTilt: Float): Float =
+            raw.coerceIn(-maxTilt, maxTilt)
+
+        /** 倾角激活时给予轻微抬升缩放感（1.0f ~ 1.025f） */
+        internal fun computeTiltScale(tiltX: Float, tiltY: Float, maxTilt: Float): Float {
+            if (maxTilt <= 0f) return 1f
+            val magnitude = ((abs(tiltX) + abs(tiltY)) / (2f * maxTilt)).coerceIn(0f, 1f)
+            return 1f + magnitude * 0.025f
+        }
     }
 }

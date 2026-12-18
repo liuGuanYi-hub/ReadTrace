@@ -115,7 +115,7 @@
                 android:orientation="vertical"
                 android:paddingBottom="80dp">
 
-                <!-- 热门 3D 展厅推荐横向滑动区 -->
+                <!-- 热门 2.5D 展台推荐横向滑动区 -->
                 <LinearLayout
                     android:id="@+id/featuredSection"
                     android:layout_width="match_parent"
@@ -129,7 +129,7 @@
                         android:layout_marginTop="8dp"
                         android:layout_marginBottom="8dp"
                         android:fontFamily="sans"
-                        android:text="热门 3D 展厅探访"
+                        android:text="热门 2.5D 展台探访"
                         android:textColor="@color/readtrace_ink"
                         android:textSize="14sp"
                         android:textStyle="bold" />

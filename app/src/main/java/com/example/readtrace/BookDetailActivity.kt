@@ -89,6 +89,7 @@ class BookDetailActivity : AppCompatActivity() {
             return
         }
 
+        val coverDiorama = findViewById<com.example.readtrace.widget.DioramaBoxView>(R.id.detailCoverDiorama)
         val coverContainer = findViewById<View>(R.id.detailCoverContainer)
         if (coverContainer != null) {
             // 共享元素转场的接收端：把发起方传来的唯一名字挂到目标容器上。
@@ -107,7 +108,24 @@ class BookDetailActivity : AppCompatActivity() {
                     releaseSharedCoverTransition()
                 }, SHARED_COVER_TIMEOUT_MS)
             }
+        }
 
+        if (coverDiorama != null) {
+            val density = resources.displayMetrics.density
+            coverDiorama.maxTiltAngle = 11f
+            coverDiorama.maxParallaxTranslationDp = 8f
+            coverDiorama.allowParentIntercept = false
+            findViewById<com.example.readtrace.widget.GlassRefractionOverlay>(R.id.detailCoverGlassOverlay)
+                ?.cornerRadius = 14f * density
+            findViewById<com.example.readtrace.widget.HolographicSpecularOverlayView>(R.id.detailCoverSpecularOverlay)
+                ?.cornerRadius = 14f * density
+
+            val gyroscopeHelper = com.example.readtrace.util.GyroscopeParallaxHelper(this)
+            gyroscopeHelper.bindLifecycle(lifecycle)
+            gyroscopeHelper.setOnTiltChangedListener { pitch, roll ->
+                coverDiorama.setGyroscopeTilt(pitch, roll)
+            }
+        } else if (coverContainer != null) {
             val gyroscopeHelper = com.example.readtrace.util.GyroscopeParallaxHelper(this)
             gyroscopeHelper.bind3DParallax(coverContainer, maxRotation = 14f, maxTranslation = 18f)
             gyroscopeHelper.bindLifecycle(lifecycle)
@@ -1425,8 +1443,8 @@ class BookDetailActivity : AppCompatActivity() {
         })
         updateAuroraAmbientGlow(book.coverUrl)
 
-        coverImage.setOnClickListener {
-            val mediaLabel = book.mediaType.displayName
+        val coverClickTarget = findViewById<View>(R.id.detailCoverDiorama) ?: coverImage
+        coverClickTarget.setOnClickListener {
             Toast.makeText(this, "正在联网检索《${book.title}》官方高清海报...", Toast.LENGTH_SHORT).show()
             com.example.readtrace.util.AnimeCoverScraperHelper.fetchAndSaveAnimeCover(this, book, databaseHelper) { success, path ->
                 if (success && path != null) {
@@ -1730,7 +1748,7 @@ class BookDetailActivity : AppCompatActivity() {
     }
 
     /**
-     * 🌌 P12 双向概念脉络：解析读后感/短评/笔记中的 [[双链]]，点击展开引用该概念的跨媒介藏品
+     * 🌌 P12 双向概念脉络：结合显式 [[双链]] 与内存自动提炼概念，点击展开跨媒介共鸣藏品
      */
     private fun renderConceptWeb(book: Book) {
         val scroll = findViewById<View>(R.id.conceptWebScroll) ?: return
@@ -1738,10 +1756,9 @@ class BookDetailActivity : AppCompatActivity() {
 
         val bookId = book.id
         com.example.readtrace.data.ConceptIndexRepository.ensureIndexedAsync(this) { _ ->
-            val notesTexts = databaseHelper.getNotes(bookId).map { it.content }
-            val fullText = (listOfNotNull(book.shortComment, book.review) + notesTexts).joinToString(" ")
-            val localConcepts = com.example.readtrace.util.BidirectionalConceptHelper.extractConcepts(fullText)
-            if (localConcepts.isEmpty()) {
+            val nodes = com.example.readtrace.data.ConceptIndexRepository
+                .getRankedConceptsForWork(bookId.toString(), limit = 8)
+            if (nodes.isEmpty()) {
                 mainHandler.post {
                     if (isFinishing || isDestroyed || currentBook?.id != bookId) return@post
                     scroll.visibility = View.GONE
@@ -1749,19 +1766,19 @@ class BookDetailActivity : AppCompatActivity() {
                 return@ensureIndexedAsync
             }
 
-            val chipsData = localConcepts.map { concept ->
-                val related = com.example.readtrace.data.ConceptIndexRepository
-                    .getRelatedWorkIds(concept, excludeWorkId = bookId.toString())
-                concept to related
-            }
-
             mainHandler.post {
                 if (isFinishing || isDestroyed || currentBook?.id != bookId) return@post
                 row.removeAllViews()
                 scroll.visibility = View.VISIBLE
-                chipsData.forEach { (concept, related) ->
+                nodes.forEach { node ->
+                    val prefix = if (node.isExplicit) "[[${node.concept}]]" else "✦ ${node.concept}"
+                    val countSuffix = if (node.relatedWorkIds.isNotEmpty()) {
+                        " · ${node.relatedWorkIds.size} 部共鸣"
+                    } else {
+                        ""
+                    }
                     val chip = TextView(this@BookDetailActivity).apply {
-                        text = "🌌 $concept · ${related.size} 部共鸣"
+                        text = "$prefix$countSuffix"
                         textSize = 12f
                         setPadding(22, 10, 22, 10)
                         background = getDrawable(R.drawable.bg_dark_chip)
@@ -1773,7 +1790,7 @@ class BookDetailActivity : AppCompatActivity() {
                     }
                     chip.setOnClickListener {
                         com.example.readtrace.util.HapticFeedbackEngine.pageTurnRustle(this@BookDetailActivity)
-                        showRelatedWorksDialog(book, concept, related)
+                        showRelatedWorksDialog(book, node.concept, node.relatedWorkIds)
                     }
                     row.addView(chip)
                 }
@@ -1835,22 +1852,28 @@ class BookDetailActivity : AppCompatActivity() {
     }
 
     private fun showRelatedWorksDialog(current: Book, concept: String, relatedIds: List<String>) {
-        val relatedBooks = relatedIds.mapNotNull { id ->
-            databaseHelper.getBooks().firstOrNull { it.id.toString() == id }
-        }
+        val booksById = databaseHelper.getCachedBooks().associateBy { it.id.toString() }
+        val relatedBooks = relatedIds
+            .mapNotNull { booksById[it] }
+            .sortedWith(
+                compareByDescending<Book> { it.mediaType != current.mediaType }
+                    .thenByDescending { it.rating ?: 0.0 },
+            )
         if (relatedBooks.isEmpty()) {
             Toast.makeText(this, "「$concept」暂无其它共读作品", Toast.LENGTH_SHORT).show()
             return
         }
         com.example.readtrace.util.ElegantChoiceDialog.show(
             activity = this,
-            title = "🌌 「$concept」概念脉络",
+            title = "✦ 「$concept」跨媒介脉络",
             choices = relatedBooks.map {
                 com.example.readtrace.util.ElegantChoiceDialog.Choice(
                     label = "《${it.title}》",
                     subtitle = it.mediaType.displayName +
-                        (it.rating?.let { r -> " · ⭐$r" } ?: ""),
-                    leadingEmoji = it.mediaType.emoji,
+                        (it.rating?.takeIf { r -> r > 0.0 }?.let { r ->
+                            " · ★ ${com.example.readtrace.util.DimensionalScoringEngine.formatScore(r)}"
+                        } ?: ""),
+                    leadingEmoji = it.mediaType.displayName.take(1),
                 )
             },
             onSelected = { index ->

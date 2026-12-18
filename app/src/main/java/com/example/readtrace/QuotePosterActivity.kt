@@ -24,6 +24,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.GyroscopeParallaxHelper
+import com.example.readtrace.widget.DioramaBoxView
+import com.example.readtrace.widget.GlassRefractionOverlay
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
@@ -39,6 +42,7 @@ class QuotePosterActivity : AppCompatActivity() {
     private var quoteContent: String = ""
     private var quoteSource: String? = null
 
+    private lateinit var quotePosterDiorama: DioramaBoxView
     private lateinit var posterCardContainer: FrameLayout
     private lateinit var posterCoverImage: ImageView
     private lateinit var posterBookTitle: TextView
@@ -82,11 +86,27 @@ class QuotePosterActivity : AppCompatActivity() {
         quoteSource = intent.getStringExtra(EXTRA_QUOTE_SOURCE)
 
         bindViews()
+        setupDioramaInteraction()
         renderContent()
         applyTheme(PosterTheme.PARCHMENT)
     }
 
+    private fun setupDioramaInteraction() {
+        quotePosterDiorama.maxTiltAngle = 9f
+        quotePosterDiorama.maxParallaxTranslationDp = 10f
+        quotePosterDiorama.allowParentIntercept = true
+        findViewById<GlassRefractionOverlay>(R.id.quotePosterGlassOverlay)
+            ?.cornerRadius = 4f * resources.displayMetrics.density
+
+        val gyroscopeHelper = GyroscopeParallaxHelper(this)
+        gyroscopeHelper.bindLifecycle(lifecycle)
+        gyroscopeHelper.setOnTiltChangedListener { pitch, roll ->
+            quotePosterDiorama.setGyroscopeTilt(pitch, roll)
+        }
+    }
+
     private fun bindViews() {
+        quotePosterDiorama = findViewById(R.id.quotePosterDiorama)
         posterCardContainer = findViewById(R.id.posterCardContainer)
         posterCoverImage = findViewById(R.id.posterCoverImage)
         posterBookTitle = findViewById(R.id.posterBookTitle)
