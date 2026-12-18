@@ -391,8 +391,6 @@ class CulturalPassportView @JvmOverloads constructor(
         isExport: Boolean,
     ) {
         val color = stampColors[index % stampColors.size]
-        val hash = item.title.hashCode()
-        val tiltAngle = ((hash % 15) - 7).toFloat() // 微弱倾角，逼真模拟实体印泥
 
         canvas.save()
 
@@ -407,7 +405,7 @@ class CulturalPassportView @JvmOverloads constructor(
             canvas.scale(scale, scale, cx, cy)
         }
 
-        canvas.rotate(tiltAngle, cx, cy)
+        // 所有护照签证印章保持端正排版，不施加随机倾斜角度
 
         // 1. 签证戳印外卡槽 (Visa Frame)
         val cardRect = RectF(cx - cellW * 0.46f, cy - cellH * 0.48f, cx + cellW * 0.46f, cy + cellH * 0.48f)

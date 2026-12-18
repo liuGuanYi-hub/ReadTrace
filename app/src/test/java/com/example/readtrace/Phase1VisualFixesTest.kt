@@ -57,6 +57,48 @@ class Phase1VisualFixesTest {
     }
 
     @Test
+    fun `passport stamp cards render upright without tilted rotation`() {
+        val view = CulturalPassportView(RuntimeEnvironment.getApplication())
+        view.setData(
+            listOf(
+                Book(id = 1, title = "进击的巨人 最终季 Part.2", mediaType = MediaType.ANIME, status = BookStatus.FINISHED),
+                Book(id = 2, title = "辉夜大小姐想让我告白", mediaType = MediaType.ANIME, status = BookStatus.FINISHED),
+                Book(id = 3, title = "夏目友人帐 陆", mediaType = MediaType.ANIME, status = BookStatus.FINISHED),
+            ),
+            MediaType.ANIME,
+        )
+
+        val bitmap = Bitmap.createBitmap(1080, 1600, Bitmap.Config.ARGB_8888)
+        val skewedDraws = mutableListOf<Pair<Float, Float>>()
+        var drawCount = 0
+        val matrix = android.graphics.Matrix()
+        val values = FloatArray(9)
+        val canvas = object : Canvas(bitmap) {
+            override fun drawRoundRect(rect: RectF, rx: Float, ry: Float, paint: Paint) {
+                drawCount++
+                @Suppress("DEPRECATION")
+                getMatrix(matrix)
+                matrix.getValues(values)
+                val skewX = values[android.graphics.Matrix.MSKEW_X]
+                val skewY = values[android.graphics.Matrix.MSKEW_Y]
+                if (kotlin.math.abs(skewX) > 0.0001f || kotlin.math.abs(skewY) > 0.0001f) {
+                    skewedDraws += skewX to skewY
+                }
+                super.drawRoundRect(rect, rx, ry, paint)
+            }
+        }
+
+        view.drawPassport(canvas, 1080f, 1600f, isExport = false)
+        bitmap.recycle()
+
+        assertTrue("Expected passport stamp cards to be drawn", drawCount > 3)
+        assertTrue(
+            "Passport stamp cards should sit upright without rotation/skew, but got $skewedDraws",
+            skewedDraws.isEmpty(),
+        )
+    }
+
+    @Test
     fun `timeline badge keeps 10-point rating without halving`() {
         val ratedAnime = Book(
             id = 10,
