@@ -4,12 +4,14 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
+import kotlin.math.abs
 
 /**
  * 🔍 真实物理折射率光学透镜覆盖层 (Glass Refraction Optical Overlay)
@@ -44,16 +46,23 @@ class GlassRefractionOverlay @JvmOverloads constructor(
 
     private val cardPath = Path()
     private val rectF = RectF()
+    private val shaderMatrix = Matrix()
+    private var refractionShader: LinearGradient? = null
+    private var glowShader: LinearGradient? = null
 
     var tiltFactorX: Float = 0f
         set(value) {
-            field = value.coerceIn(-1f, 1f)
+            val clamped = value.coerceIn(-1f, 1f)
+            if (abs(clamped - field) < 0.003f) return
+            field = clamped
             invalidate()
         }
 
     var tiltFactorY: Float = 0f
         set(value) {
-            field = value.coerceIn(-1f, 1f)
+            val clamped = value.coerceIn(-1f, 1f)
+            if (abs(clamped - field) < 0.003f) return
+            field = clamped
             invalidate()
         }
 
@@ -77,9 +86,34 @@ class GlassRefractionOverlay @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        rectF.set(2f, 2f, w - 2f, h - 2f)
+        val fw = w.toFloat()
+        val fh = h.toFloat()
+        rectF.set(2f, 2f, fw - 2f, fh - 2f)
         cardPath.reset()
         cardPath.addRoundRect(rectF, cornerRadius, cornerRadius, Path.Direction.CW)
+
+        if (fw > 0f && fh > 0f) {
+            refractionShader = LinearGradient(
+                fw * (0.35f - 0.4f), fh * (0.30f - 0.4f),
+                fw * (0.35f + 0.4f), fh * (0.30f + 0.4f),
+                REFRACTION_COLORS,
+                REFRACTION_POSITIONS,
+                Shader.TileMode.CLAMP,
+            )
+            glowShader = LinearGradient(
+                0f, 0f, fw, fh,
+                GLOW_COLORS,
+                GLOW_POSITIONS,
+                Shader.TileMode.CLAMP,
+            )
+            refractionPaint.shader = refractionShader
+            glowPaint.shader = glowShader
+        } else {
+            refractionShader = null
+            glowShader = null
+            refractionPaint.shader = null
+            glowPaint.shader = null
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -88,35 +122,32 @@ class GlassRefractionOverlay @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val lightX = w * (0.35f + tiltFactorY * 0.3f)
-        val lightY = h * (0.30f - tiltFactorX * 0.3f)
-
-        // 1. 绘制物理厚度折射边缘
-        refractionPaint.shader = LinearGradient(
-            lightX - w * 0.4f, lightY - h * 0.4f,
-            lightX + w * 0.4f, lightY + h * 0.4f,
-            intArrayOf(
-                Color.argb(180, 255, 255, 255),
-                Color.argb(40, 77, 238, 234),
-                Color.argb(10, 255, 255, 255),
-                Color.argb(90, 255, 255, 255),
-            ),
-            floatArrayOf(0f, 0.35f, 0.7f, 1.0f),
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawPath(cardPath, refractionPaint)
+        // 1. 绘制物理厚度折射边缘（复用预分配 Shader 与 Matrix，避免倾角刷新时每帧堆分配）
+        refractionShader?.let { shader ->
+            shaderMatrix.setTranslate(tiltFactorY * w * 0.3f, -tiltFactorX * h * 0.3f)
+            shader.setLocalMatrix(shaderMatrix)
+            canvas.drawPath(cardPath, refractionPaint)
+        }
 
         // 2. 绘制透镜内部微折射光晕
-        glowPaint.shader = LinearGradient(
-            0f, 0f, w, h,
-            intArrayOf(
-                Color.argb(25, 255, 255, 255),
-                Color.TRANSPARENT,
-                Color.argb(15, 77, 238, 234),
-            ),
-            floatArrayOf(0f, 0.5f, 1f),
-            Shader.TileMode.CLAMP,
+        if (glowShader != null) {
+            canvas.drawPath(cardPath, glowPaint)
+        }
+    }
+
+    companion object {
+        private val REFRACTION_COLORS = intArrayOf(
+            Color.argb(180, 255, 255, 255),
+            Color.argb(40, 77, 238, 234),
+            Color.argb(10, 255, 255, 255),
+            Color.argb(90, 255, 255, 255),
         )
-        canvas.drawPath(cardPath, glowPaint)
+        private val REFRACTION_POSITIONS = floatArrayOf(0f, 0.35f, 0.7f, 1.0f)
+        private val GLOW_COLORS = intArrayOf(
+            Color.argb(25, 255, 255, 255),
+            Color.TRANSPARENT,
+            Color.argb(15, 77, 238, 234),
+        )
+        private val GLOW_POSITIONS = floatArrayOf(0f, 0.5f, 1f)
     }
 }

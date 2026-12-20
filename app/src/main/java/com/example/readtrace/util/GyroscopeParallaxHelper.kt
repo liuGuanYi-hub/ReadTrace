@@ -42,6 +42,11 @@ class GyroscopeParallaxHelper(context: Context) : SensorEventListener {
     private var tiltListener: ((pitch: Float, roll: Float) -> Unit)? = null
     private var baselinePitch: Float? = null
     private var baselineRoll: Float? = null
+    private var lastAppliedPitch: Float = Float.NaN
+    private var lastAppliedRoll: Float = Float.NaN
+    private var lastDispatchedRelPitch: Float = 0f
+    private var lastDispatchedRelRoll: Float = 0f
+    private var hasDispatchedTilt = false
 
     fun setOnTiltChangedListener(listener: ((pitch: Float, roll: Float) -> Unit)?) {
         tiltListener = listener
@@ -105,6 +110,11 @@ class GyroscopeParallaxHelper(context: Context) : SensorEventListener {
         lastAppliedTimestampNanos = 0L
         baselinePitch = null
         baselineRoll = null
+        lastAppliedPitch = Float.NaN
+        lastAppliedRoll = Float.NaN
+        lastDispatchedRelPitch = 0f
+        lastDispatchedRelRoll = 0f
+        hasDispatchedTilt = false
         sensorManager.unregisterListener(this)
         tiltListener?.invoke(0f, 0f)
         resetViews()
@@ -170,11 +180,42 @@ class GyroscopeParallaxHelper(context: Context) : SensorEventListener {
             smoothedPitch += (targetPitch - smoothedPitch) * smoothingFactor
             smoothedRoll += (targetRoll - smoothedRoll) * smoothingFactor
 
-            applyTransform(smoothedPitch, smoothedRoll)
+            // 静止死区：角度变化微小时不触发属性刷新与重绘，避免待机 30fps 空转
+            if (shouldDispatchPose(smoothedPitch, smoothedRoll, lastAppliedPitch, lastAppliedRoll)) {
+                lastAppliedPitch = smoothedPitch
+                lastAppliedRoll = smoothedRoll
+                applyTransform(smoothedPitch, smoothedRoll)
+            }
 
             val relPitch = (smoothedPitch - (baselinePitch ?: 0f)).coerceIn(-1.0f, 1.0f)
             val relRoll = (smoothedRoll - (baselineRoll ?: 0f)).coerceIn(-1.0f, 1.0f)
-            tiltListener?.invoke(relPitch, relRoll)
+            if (!hasDispatchedTilt) {
+                if (abs(relPitch) >= POSE_DEADBAND || abs(relRoll) >= POSE_DEADBAND) {
+                    hasDispatchedTilt = true
+                    lastDispatchedRelPitch = relPitch
+                    lastDispatchedRelRoll = relRoll
+                    tiltListener?.invoke(relPitch, relRoll)
+                }
+            } else if (shouldDispatchPose(relPitch, relRoll, lastDispatchedRelPitch, lastDispatchedRelRoll)) {
+                lastDispatchedRelPitch = relPitch
+                lastDispatchedRelRoll = relRoll
+                tiltListener?.invoke(relPitch, relRoll)
+            }
+        }
+    }
+
+    companion object {
+        private const val POSE_DEADBAND = 0.004f
+
+        internal fun shouldDispatchPose(
+            nextPitch: Float,
+            nextRoll: Float,
+            prevPitch: Float,
+            prevRoll: Float,
+            deadband: Float = POSE_DEADBAND,
+        ): Boolean {
+            if (prevPitch.isNaN() || prevRoll.isNaN()) return true
+            return abs(nextPitch - prevPitch) >= deadband || abs(nextRoll - prevRoll) >= deadband
         }
     }
 

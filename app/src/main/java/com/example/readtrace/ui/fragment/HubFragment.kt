@@ -219,12 +219,29 @@ class HubFragment : Fragment() {
     }
 
     override fun onPause() {
+        pauseHubVisualEffects()
+        super.onPause()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden) {
+            pauseHubVisualEffects()
+        } else if (isResumed) {
+            if (::gyroscopeHelper.isInitialized) gyroscopeHelper.start()
+            if (!isHubScrolling) {
+                auroraBackgroundView.startAnimation()
+                filmGrainOverlayView.startGrainAnimation()
+            }
+        }
+    }
+
+    private fun pauseHubVisualEffects() {
         if (::hubScroll.isInitialized) hubScroll.removeCallbacks(scrollIdleRunnable)
         isHubScrolling = false
-        gyroscopeHelper.stop()
-        auroraBackgroundView.stopAnimation()
-        filmGrainOverlayView.stopGrainAnimation()
-        super.onPause()
+        if (::gyroscopeHelper.isInitialized) gyroscopeHelper.stop()
+        if (::auroraBackgroundView.isInitialized) auroraBackgroundView.stopAnimation()
+        if (::filmGrainOverlayView.isInitialized) filmGrainOverlayView.stopGrainAnimation()
     }
 
     private fun setupScrollPerformance() {

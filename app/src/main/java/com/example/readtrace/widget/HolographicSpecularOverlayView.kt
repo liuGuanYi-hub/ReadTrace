@@ -57,6 +57,11 @@ class HolographicSpecularOverlayView @JvmOverloads constructor(
     }
 
     fun updateAngles(pitch: Float, roll: Float) {
+        if (kotlin.math.abs(pitch - currentPitch) < 0.003f &&
+            kotlin.math.abs(roll - currentRoll) < 0.003f
+        ) {
+            return
+        }
         this.currentPitch = pitch
         this.currentRoll = roll
         invalidate()

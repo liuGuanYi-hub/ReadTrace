@@ -59,7 +59,9 @@ class ExLibrisStampView @JvmOverloads constructor(
 
     var currentTheme: Theme = Theme.PARCHMENT
         set(value) {
+            if (field == value) return
             field = value
+            cachedBgShader = null
             invalidate()
         }
 
@@ -103,7 +105,18 @@ class ExLibrisStampView @JvmOverloads constructor(
     }
 
     private val cardRect = RectF()
-    private val borderPath = Path()
+    private val outerBorderRect = RectF()
+    private val innerBorderRect = RectF()
+    private val artRect = RectF()
+    private val srcArtRect = Rect()
+    private val artClipPath = Path()
+    private val dashEffect = DashPathEffect(
+        floatArrayOf(6f * resources.displayMetrics.density, 4f * resources.displayMetrics.density),
+        0f,
+    )
+    private var cachedBgHeight = -1f
+    private var cachedBgTheme: Theme? = null
+    private var cachedBgShader: LinearGradient? = null
 
     init {
         setWillNotDraw(false)
@@ -120,13 +133,18 @@ class ExLibrisStampView @JvmOverloads constructor(
         val pad = 12f * density
         cardRect.set(pad, pad, w - pad, h - pad)
 
-        // 1. 绘制藏书票底板
-        bgPaint.shader = LinearGradient(
-            0f, 0f, 0f, h,
-            currentTheme.bgColors,
-            null,
-            Shader.TileMode.CLAMP,
-        )
+        // 1. 绘制藏书票底板（缓存 Shader，仅尺寸或色系变更时重建）
+        if (cachedBgShader == null || cachedBgHeight != h || cachedBgTheme != currentTheme) {
+            cachedBgHeight = h
+            cachedBgTheme = currentTheme
+            cachedBgShader = LinearGradient(
+                0f, 0f, 0f, h,
+                currentTheme.bgColors,
+                null,
+                Shader.TileMode.CLAMP,
+            )
+        }
+        bgPaint.shader = cachedBgShader
         canvas.drawRoundRect(cardRect, 16f * density, 16f * density, bgPaint)
 
         // 2. 绘制古典双重版画花纹外框与内框
@@ -189,15 +207,15 @@ class ExLibrisStampView @JvmOverloads constructor(
 
         // 外边框
         val outerPad = 8f * density
-        val outerRect = RectF(rect.left + outerPad, rect.top + outerPad, rect.right - outerPad, rect.bottom - outerPad)
-        canvas.drawRoundRect(outerRect, 10f * density, 10f * density, borderPaint)
+        outerBorderRect.set(rect.left + outerPad, rect.top + outerPad, rect.right - outerPad, rect.bottom - outerPad)
+        canvas.drawRoundRect(outerBorderRect, 10f * density, 10f * density, borderPaint)
 
         // 内细虚线框
         val innerPad = 13f * density
-        val innerRect = RectF(rect.left + innerPad, rect.top + innerPad, rect.right - innerPad, rect.bottom - innerPad)
+        innerBorderRect.set(rect.left + innerPad, rect.top + innerPad, rect.right - innerPad, rect.bottom - innerPad)
         borderPaint.strokeWidth = 1f
-        borderPaint.pathEffect = DashPathEffect(floatArrayOf(6f * density, 4f * density), 0f)
-        canvas.drawRoundRect(innerRect, 8f * density, 8f * density, borderPaint)
+        borderPaint.pathEffect = dashEffect
+        canvas.drawRoundRect(innerBorderRect, 8f * density, 8f * density, borderPaint)
         borderPaint.pathEffect = null
     }
 
@@ -207,17 +225,16 @@ class ExLibrisStampView @JvmOverloads constructor(
         val artW = 100f * density
         val artH = 135f * density
 
-        val artRect = RectF(cx - artW / 2f, cy - artH / 2f, cx + artW / 2f, cy + artH / 2f)
+        artRect.set(cx - artW / 2f, cy - artH / 2f, cx + artW / 2f, cy + artH / 2f)
 
         val bmp = coverBitmap
         if (bmp != null) {
             canvas.save()
-            val clipPath = Path().apply {
-                addRoundRect(artRect, 6f * density, 6f * density, Path.Direction.CW)
-            }
-            canvas.clipPath(clipPath)
-            val src = Rect(0, 0, bmp.width, bmp.height)
-            canvas.drawBitmap(bmp, src, artRect, null)
+            artClipPath.reset()
+            artClipPath.addRoundRect(artRect, 6f * density, 6f * density, Path.Direction.CW)
+            canvas.clipPath(artClipPath)
+            srcArtRect.set(0, 0, bmp.width, bmp.height)
+            canvas.drawBitmap(bmp, srcArtRect, artRect, null)
             canvas.restore()
         } else {
             // 默认文艺版画羽毛笔图腾

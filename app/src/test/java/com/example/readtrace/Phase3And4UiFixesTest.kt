@@ -98,6 +98,14 @@ class Phase3And4UiFixesTest {
         assertEquals(0f, box.currentTiltY, 0.001f)
         assertEquals(0f, layer2.translationX, 0.001f)
         assertEquals(0f, glass.tiltFactorY, 0.001f)
+
+        // 静止死区：角度未发生明显变化时不触发重绘链路
+        assertTrue(com.example.readtrace.util.GyroscopeParallaxHelper.shouldDispatchPose(0f, 0f, Float.NaN, Float.NaN))
+        assertFalse(com.example.readtrace.util.GyroscopeParallaxHelper.shouldDispatchPose(0.001f, 0.002f, 0f, 0f))
+        assertTrue(com.example.readtrace.util.GyroscopeParallaxHelper.shouldDispatchPose(0.01f, 0f, 0f, 0f))
+
+        glass.tiltFactorX = 0.001f
+        assertEquals(0f, glass.tiltFactorX, 0.0001f)
     }
 
     @Test

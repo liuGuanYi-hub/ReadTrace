@@ -65,8 +65,11 @@ class DioramaBoxView @JvmOverloads constructor(
      */
     fun setGyroscopeTilt(pitch: Float, roll: Float) {
         if (isUserDragging || resetAnimator?.isRunning == true) return
-        currentTiltX = clampTilt(-pitch * maxTiltAngle, maxTiltAngle)
-        currentTiltY = clampTilt(roll * maxTiltAngle, maxTiltAngle)
+        val nextX = clampTilt(-pitch * maxTiltAngle, maxTiltAngle)
+        val nextY = clampTilt(roll * maxTiltAngle, maxTiltAngle)
+        if (abs(nextX - currentTiltX) < 0.02f && abs(nextY - currentTiltY) < 0.02f) return
+        currentTiltX = nextX
+        currentTiltY = nextY
         applyLayerParallax()
         invalidate()
     }

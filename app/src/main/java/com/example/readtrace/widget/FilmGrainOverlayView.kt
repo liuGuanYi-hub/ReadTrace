@@ -148,6 +148,15 @@ class FilmGrainOverlayView @JvmOverloads constructor(
         }
     }
 
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == View.VISIBLE) {
+            if (!animationPaused) startGrainAnimation()
+        } else {
+            animator?.pause()
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         if (noiseShader != null) {
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), grainPaint)

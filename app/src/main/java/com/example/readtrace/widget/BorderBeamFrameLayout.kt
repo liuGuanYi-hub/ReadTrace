@@ -148,6 +148,15 @@ class BorderBeamFrameLayout @JvmOverloads constructor(
         if (visibility == View.VISIBLE) animator?.resume() else animator?.pause()
     }
 
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == View.VISIBLE) {
+            if (isBeamEnabled) startAnimation()
+        } else {
+            animator?.pause()
+        }
+    }
+
     private fun startAnimation() {
         // 安静模式：流光描边不自旋，只留静态基底边框
         if (QuietMode.isQuiet()) return
