@@ -50,7 +50,7 @@ class OverlappingBentoCard @JvmOverloads constructor(
             invalidate()
         }
 
-    var ambientGlowColor: Int = Color.parseColor("#224DEEEA")
+    var ambientGlowColor: Int = Color.parseColor("#1A3A6348")
         set(value) {
             field = value
             invalidate()

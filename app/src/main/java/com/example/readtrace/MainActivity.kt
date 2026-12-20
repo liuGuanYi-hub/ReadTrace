@@ -1,8 +1,10 @@
 package com.example.readtrace
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -11,8 +13,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
-import com.example.readtrace.ui.fragment.ConstellationFragment
+import com.example.readtrace.community.ui.CommunityFragment
 import com.example.readtrace.ui.fragment.HubFragment
 import com.example.readtrace.ui.fragment.LibraryFragment
 import com.example.readtrace.ui.fragment.MemoirFragment
@@ -26,15 +29,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabHub: LinearLayout
     private lateinit var navIndicator: View
     private lateinit var tabLibrary: LinearLayout
-    private lateinit var tabGalaxy: LinearLayout
+    private lateinit var tabPlaza: LinearLayout
     private lateinit var tabMemoir: LinearLayout
     private lateinit var tabProfile: LinearLayout
 
     private lateinit var tabHubLabel: TextView
     private lateinit var tabLibraryLabel: TextView
-    private lateinit var tabGalaxyLabel: TextView
+    private lateinit var tabPlazaLabel: TextView
     private lateinit var tabMemoirLabel: TextView
     private lateinit var tabProfileLabel: TextView
+
+    private lateinit var tabHubIcon: ImageView
+    private lateinit var tabLibraryIcon: ImageView
+    private lateinit var tabPlazaIcon: ImageView
+    private lateinit var tabMemoirIcon: ImageView
+    private lateinit var tabProfileIcon: ImageView
 
     private val fragments = mutableMapOf<Int, Fragment>()
     private var currentTabIndex = TAB_HUB
@@ -104,23 +113,29 @@ class MainActivity : AppCompatActivity() {
     private fun initTabs() {
         tabHub = findViewById(R.id.tabHub)
         tabLibrary = findViewById(R.id.tabLibrary)
-        tabGalaxy = findViewById(R.id.tabGalaxy)
+        tabPlaza = findViewById(R.id.tabPlaza)
         tabMemoir = findViewById(R.id.tabMemoir)
         tabProfile = findViewById(R.id.tabProfile)
 
         tabHubLabel = findViewById(R.id.tabHubLabel)
         tabLibraryLabel = findViewById(R.id.tabLibraryLabel)
-        tabGalaxyLabel = findViewById(R.id.tabGalaxyLabel)
+        tabPlazaLabel = findViewById(R.id.tabPlazaLabel)
         tabMemoirLabel = findViewById(R.id.tabMemoirLabel)
         tabProfileLabel = findViewById(R.id.tabProfileLabel)
 
+        tabHubIcon = findViewById(R.id.tabHubIcon)
+        tabLibraryIcon = findViewById(R.id.tabLibraryIcon)
+        tabPlazaIcon = findViewById(R.id.tabPlazaIcon)
+        tabMemoirIcon = findViewById(R.id.tabMemoirIcon)
+        tabProfileIcon = findViewById(R.id.tabProfileIcon)
+
         tabHub.setOnClickListener { selectTab(TAB_HUB) }
         tabLibrary.setOnClickListener { selectTab(TAB_LIBRARY) }
-        tabGalaxy.setOnClickListener { selectTab(TAB_GALAXY) }
+        tabPlaza.setOnClickListener { selectTab(TAB_PLAZA) }
         tabMemoir.setOnClickListener { selectTab(TAB_MEMOIR) }
         tabProfile.setOnClickListener { selectTab(TAB_PROFILE) }
 
-        listOf(tabHub, tabLibrary, tabGalaxy, tabMemoir, tabProfile).forEach {
+        listOf(tabHub, tabLibrary, tabPlaza, tabMemoir, tabProfile).forEach {
             ViewAnimationHelper.attachSpringTouch(it, 0.92f)
         }
 
@@ -140,7 +155,7 @@ class MainActivity : AppCompatActivity() {
         val tab = when (index) {
             TAB_HUB -> tabHub
             TAB_LIBRARY -> tabLibrary
-            TAB_GALAXY -> tabGalaxy
+            TAB_PLAZA -> tabPlaza
             TAB_MEMOIR -> tabMemoir
             else -> tabProfile
         }
@@ -220,7 +235,7 @@ class MainActivity : AppCompatActivity() {
 
     /** 首屏动画结束后逐个预热其余底部页（add+hide），消除首次切换时的布局膨胀卡顿 */
     private fun preloadRemainingTabs() {
-        val remaining = listOf(TAB_LIBRARY, TAB_GALAXY, TAB_MEMOIR, TAB_PROFILE).filter { it != currentTabIndex }
+        val remaining = listOf(TAB_LIBRARY, TAB_PLAZA, TAB_MEMOIR, TAB_PROFILE).filter { it != currentTabIndex }
         remaining.forEachIndexed { idx, index ->
             window.decorView.postDelayed({
                 if (index == currentTabIndex) return@postDelayed
@@ -240,7 +255,7 @@ class MainActivity : AppCompatActivity() {
         return when (index) {
             TAB_HUB -> HubFragment()
             TAB_LIBRARY -> LibraryFragment()
-            TAB_GALAXY -> ConstellationFragment()
+            TAB_PLAZA -> CommunityFragment.newInstance(showBackInset = false)
             TAB_MEMOIR -> MemoirFragment()
             TAB_PROFILE -> ProfileFragment()
             else -> HubFragment()
@@ -248,24 +263,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateTabStyles(selectedIndex: Int) {
+        data class TabItem(val layout: LinearLayout, val icon: ImageView, val label: TextView, val index: Int)
         val tabViews = listOf(
-            Triple(tabHub, tabHubLabel, TAB_HUB),
-            Triple(tabLibrary, tabLibraryLabel, TAB_LIBRARY),
-            Triple(tabGalaxy, tabGalaxyLabel, TAB_GALAXY),
-            Triple(tabMemoir, tabMemoirLabel, TAB_MEMOIR),
-            Triple(tabProfile, tabProfileLabel, TAB_PROFILE),
+            TabItem(tabHub, tabHubIcon, tabHubLabel, TAB_HUB),
+            TabItem(tabLibrary, tabLibraryIcon, tabLibraryLabel, TAB_LIBRARY),
+            TabItem(tabPlaza, tabPlazaIcon, tabPlazaLabel, TAB_PLAZA),
+            TabItem(tabMemoir, tabMemoirIcon, tabMemoirLabel, TAB_MEMOIR),
+            TabItem(tabProfile, tabProfileIcon, tabProfileLabel, TAB_PROFILE),
         )
 
-        tabViews.forEach { (tabLayout, label, index) ->
-            val isSelected = index == selectedIndex
-            tabLayout.setBackgroundResource(0)
-            label.setTextColor(
-                ContextCompat.getColor(
-                    this,
-                    if (isSelected) R.color.readtrace_ink else R.color.readtrace_muted,
-                ),
-            )
-            label.typeface = if (isSelected) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+        val inkColor = ContextCompat.getColor(this, R.color.readtrace_ink)
+        val mutedColor = ContextCompat.getColor(this, R.color.readtrace_muted)
+
+        tabViews.forEach { tab ->
+            val isSelected = tab.index == selectedIndex
+            val color = if (isSelected) inkColor else mutedColor
+            tab.layout.setBackgroundResource(0)
+            tab.label.setTextColor(color)
+            tab.label.typeface = if (isSelected) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            ImageViewCompat.setImageTintList(tab.icon, ColorStateList.valueOf(color))
         }
     }
 
@@ -286,7 +302,7 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_TAB_INDEX = "key_current_tab_index"
         const val TAB_HUB = 0
         const val TAB_LIBRARY = 1
-        const val TAB_GALAXY = 2
+        const val TAB_PLAZA = 2
         const val TAB_MEMOIR = 3
         const val TAB_PROFILE = 4
         const val EXTRA_TAB_INDEX = "extra_tab_index"

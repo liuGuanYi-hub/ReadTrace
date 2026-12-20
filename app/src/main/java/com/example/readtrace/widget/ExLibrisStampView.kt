@@ -45,7 +45,7 @@ class ExLibrisStampView @JvmOverloads constructor(
         ),
         MIDNIGHT(
             bgColors = intArrayOf(Color.parseColor("#151A24"), Color.parseColor("#0A0D14")),
-            borderColor = Color.parseColor("#4DEEEA"),
+            borderColor = Color.parseColor("#9E7638"),
             textPrimary = Color.parseColor("#FFFFFF"),
             textSecondary = Color.parseColor("#88A0C0"),
         ),

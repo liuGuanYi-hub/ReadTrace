@@ -31,7 +31,7 @@
             android:id="@+id/itemWorkPlaceholder"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#251F2E"
+            android:background="@color/picker_cover_placeholder"
             android:visibility="gone">
 
             <TextView

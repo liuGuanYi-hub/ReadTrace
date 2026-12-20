@@ -108,6 +108,6 @@ class CulturalTreeRingsView @JvmOverloads constructor(
 
     private companion object {
         /** 中心奇点色，原先在 onDraw 里每帧 parseColor（热路径字符串解析） */
-        val CORE_COLOR = Color.parseColor("#FFE700")
+        val CORE_COLOR = Color.parseColor("#E5C07B")
     }
 }

@@ -29,12 +29,12 @@ class DropCapTextView @JvmOverloads constructor(
 
     private val dropCapPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-        color = Color.parseColor("#4DEEEA") // 默认极光青色，或主强调色
+        color = Color.parseColor("#3A6348") // 默认苔绿强调色
     }
 
     private val dropCapShadowPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-        color = Color.parseColor("#154DEEEA") // 微弱水印阴影
+        color = Color.parseColor("#1A3A6348") // 微弱水印阴影
     }
 
     private var dropChar: String = ""
@@ -54,7 +54,7 @@ class DropCapTextView @JvmOverloads constructor(
         setLineSpacing(4f * resources.displayMetrics.density, 1.15f)
     }
 
-    fun setEditorialText(fullText: String, dropCapColor: Int = Color.parseColor("#4DEEEA"), linesSpan: Int = 2) {
+    fun setEditorialText(fullText: String, dropCapColor: Int = Color.parseColor("#3A6348"), linesSpan: Int = 2) {
         if (fullText.isBlank()) {
             text = ""
             return

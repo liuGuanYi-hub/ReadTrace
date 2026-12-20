@@ -1,8 +1,21 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.Readtrace" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/readtrace_accent</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/readtrace_chip</item>
+        <item name="colorOnPrimaryContainer">@color/readtrace_ink</item>
+        <item name="colorSecondary">@color/readtrace_gold_accent</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/readtrace_gold_soft</item>
+        <item name="colorOnSecondaryContainer">@color/readtrace_ink</item>
+        <item name="colorSurface">@color/readtrace_glass</item>
+        <item name="colorOnSurface">@color/readtrace_ink</item>
+        <item name="colorOnSurfaceVariant">@color/readtrace_muted</item>
+        <item name="colorOutline">@color/readtrace_glass_stroke</item>
+        <item name="colorError">@color/readtrace_danger</item>
+        <item name="android:colorBackground">@color/readtrace_background</item>
+        <item name="colorControlActivated">@color/readtrace_accent</item>
 
         <!-- 共享元素转场前提：不开启时 makeSceneTransitionAnimation 会静默失效，不报任何错。
              此前 layout 里长期躺着一个没人消费的 transition_book_cover 锚点，
@@ -25,12 +38,13 @@
         <item name="android:backgroundDimEnabled">false</item>
     </style>
 
-    <!-- 🔮 高定毛玻璃作品选片器 BottomSheet 样式 -->
+    <!-- 高定毛玻璃作品选片器 BottomSheet 样式 -->
     <style name="Theme.ReadTrace.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.ReadTrace.BottomSheet.Modal</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">#141118</item>
+        <item name="android:navigationBarColor">@color/readtrace_background</item>
+        <item name="colorPrimary">@color/readtrace_accent</item>
     </style>
 
     <style name="Widget.ReadTrace.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
@@ -38,13 +52,13 @@
         <item name="android:background">@android:color/transparent</item>
     </style>
 
-    <!-- 🎼 黑胶唱机深夜对话框：多选导入等 AlertDialog 与唱机页深夜氛围统一。
+    <!-- 黑胶唱机深夜对话框：多选导入等 AlertDialog 与唱机页深夜墨绿氛围统一。
          注意 M3 对话框背景取 colorSurfaceContainerHigh（非 colorSurface），需一并覆盖 -->
     <style name="Theme.ReadTrace.PlayerAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">#F00D1117</item>
-        <item name="colorSurfaceContainer">#F00D1117</item>
-        <item name="colorSurfaceContainerHigh">#F00D1117</item>
-        <item name="colorSurfaceContainerLow">#F00D1117</item>
+        <item name="colorSurface">#F00F1210</item>
+        <item name="colorSurfaceContainer">#F00F1210</item>
+        <item name="colorSurfaceContainerHigh">#F00F1210</item>
+        <item name="colorSurfaceContainerLow">#F00F1210</item>
         <item name="android:textColorPrimary">@color/player_text_primary</item>
         <item name="android:textColorSecondary">@color/player_text_muted</item>
         <item name="colorPrimary">@color/player_gold_start</item>

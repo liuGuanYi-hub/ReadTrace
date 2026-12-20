@@ -13,7 +13,6 @@ import android.graphics.Path
 import android.widget.RemoteViews
 import com.example.readtrace.BookDetailActivity
 import com.example.readtrace.MainActivity
-import com.example.readtrace.MindprintConstellationActivity
 import com.example.readtrace.R
 import com.example.readtrace.ResonancePosterActivity
 import com.example.readtrace.data.BookDatabaseHelper
@@ -189,16 +188,6 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.widgetDashboardRoot, pendingIntent)
             }
 
-            // 点击星系快捷按钮进入心智星系
-            val constellationIntent = MindprintConstellationActivity.createIntent(context)
-            val constellationPending = PendingIntent.getActivity(
-                context,
-                appWidgetId + 1000,
-                constellationIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            views.setOnClickPendingIntent(R.id.widgetActionConstellation, constellationPending)
-
             // 点击双生微卡快捷按钮
             val targetAId = twinBookA?.id ?: allBooks.firstOrNull()?.id ?: -1L
             val targetBId = twinBookB?.id ?: allBooks.lastOrNull()?.id ?: -1L
@@ -350,7 +339,7 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
             canvas.drawText(labels[i], lx, ly, labelPaint)
         }
 
-        // 多边形 A (琥珀橙)
+        // 多边形 A (苔绿)
         val scoresA = floatArrayOf(
             mpA.depthScore.toFloat(),
             mpA.artistryScore.toFloat(),
@@ -359,9 +348,9 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
             mpA.difficultyScore.toFloat(),
             mpA.healingScore.toFloat(),
         )
-        drawRadarPolygon(canvas, cx, cy, maxR, scoresA, Color.parseColor("#F4A261"), 80)
+        drawRadarPolygon(canvas, cx, cy, maxR, scoresA, Color.parseColor("#3A6348"), 72)
 
-        // 多边形 B (幻夜紫)
+        // 多边形 B (古铜金)
         val scoresB = floatArrayOf(
             mpB.depthScore.toFloat(),
             mpB.artistryScore.toFloat(),
@@ -370,7 +359,7 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
             mpB.difficultyScore.toFloat(),
             mpB.healingScore.toFloat(),
         )
-        drawRadarPolygon(canvas, cx, cy, maxR, scoresB, Color.parseColor("#9B5DE5"), 80)
+        drawRadarPolygon(canvas, cx, cy, maxR, scoresB, Color.parseColor("#9E7638"), 72)
 
         return bitmap
     }

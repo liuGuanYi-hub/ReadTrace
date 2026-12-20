@@ -83,7 +83,7 @@ class MovieTicketPosterView @JvmOverloads constructor(
             Color.parseColor("#D4AF37"), // 胶片金
             Color.parseColor("#1A181D"),
             Color.parseColor("#55D4AF37"),
-            Color.parseColor("#F4A261"),
+            Color.parseColor("#C49A6C"),
             Color.parseColor("#40D4AF37"),
         ),
         VINTAGE_KRAFT(

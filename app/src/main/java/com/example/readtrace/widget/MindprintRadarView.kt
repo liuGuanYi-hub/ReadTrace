@@ -42,8 +42,8 @@ class MindprintRadarView @JvmOverloads constructor(
     private val compPath = Path()
     private val dataDotCoords = FloatArray(12)
     private val compDotCoords = FloatArray(12)
-    private val LEGEND_PRIMARY = Color.parseColor("#9C5232")
-    private val LEGEND_COMPARE = Color.parseColor("#0284C7")
+    private var legendPrimaryColor = Color.parseColor("#3A6348")
+    private var legendCompareColor = Color.parseColor("#9E7638")
 
     private val dimensionLabels = arrayOf(
         "🧠 思想",
@@ -69,41 +69,41 @@ class MindprintRadarView @JvmOverloads constructor(
         pathEffect = DashPathEffect(floatArrayOf(dpToPx(3f), dpToPx(3f)), 0f)
     }
 
-    // 主作品填充区画笔 (琉璃琥珀色)
+    // 主作品填充区画笔（阅痕苔绿）
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#44C47D5C")
+        color = Color.parseColor("#3D3A6348")
         style = Paint.Style.FILL
     }
 
     // 主作品外轮廓画笔
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#C47D5C")
+        color = Color.parseColor("#3A6348")
         style = Paint.Style.STROKE
         strokeWidth = dpToPx(2.5f)
     }
 
     // 主作品顶点圆点画笔
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#9C5232")
+        color = Color.parseColor("#2B4E37")
         style = Paint.Style.FILL
     }
 
-    // 对比作品填充区画笔 (深邃冰川蓝)
+    // 对比作品填充区画笔（古铜雅金）
     private val compareFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#330284C7")
+        color = Color.parseColor("#339E7638")
         style = Paint.Style.FILL
     }
 
     // 对比作品外轮廓画笔
     private val compareStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#0284C7")
+        color = Color.parseColor("#9E7638")
         style = Paint.Style.STROKE
         strokeWidth = dpToPx(2.2f)
     }
 
     // 对比作品顶点圆点画笔
     private val compareDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#0369A1")
+        color = Color.parseColor("#856129")
         style = Paint.Style.FILL
     }
 
@@ -121,14 +121,14 @@ class MindprintRadarView @JvmOverloads constructor(
     }
 
     private val scoreTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#9C5232")
+        color = Color.parseColor("#3A6348")
         textSize = dpToPx(10f)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
 
     private val compareScoreTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#0284C7")
+        color = Color.parseColor("#9E7638")
         textSize = dpToPx(9.5f)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
@@ -144,18 +144,34 @@ class MindprintRadarView @JvmOverloads constructor(
         val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         if (isNight) {
-            webPaint.color = Color.parseColor("#334033")
-            axisPaint.color = Color.parseColor("#283328")
+            webPaint.color = Color.parseColor("#333E33")
+            axisPaint.color = Color.parseColor("#283128")
             labelPaint.color = Color.parseColor("#EAE7DE")
-            scoreTextPaint.color = Color.parseColor("#F5A582")
-            compareScoreTextPaint.color = Color.parseColor("#38BDF8")
+            fillPaint.color = Color.parseColor("#445E9E71")
+            strokePaint.color = Color.parseColor("#5E9E71")
+            dotPaint.color = Color.parseColor("#7FB28C")
+            scoreTextPaint.color = Color.parseColor("#8CC49B")
+            compareFillPaint.color = Color.parseColor("#33E5C07B")
+            compareStrokePaint.color = Color.parseColor("#E5C07B")
+            compareDotPaint.color = Color.parseColor("#E5C07B")
+            compareScoreTextPaint.color = Color.parseColor("#E5C07B")
+            legendPrimaryColor = Color.parseColor("#7FB28C")
+            legendCompareColor = Color.parseColor("#E5C07B")
             dotBorderPaint.color = Color.parseColor("#181C18")
         } else {
             webPaint.color = Color.parseColor("#DDD4CA")
             axisPaint.color = Color.parseColor("#EADFD5")
             labelPaint.color = Color.parseColor("#3F3832")
-            scoreTextPaint.color = Color.parseColor("#9C5232")
-            compareScoreTextPaint.color = Color.parseColor("#0284C7")
+            fillPaint.color = Color.parseColor("#3D3A6348")
+            strokePaint.color = Color.parseColor("#3A6348")
+            dotPaint.color = Color.parseColor("#2B4E37")
+            scoreTextPaint.color = Color.parseColor("#3A6348")
+            compareFillPaint.color = Color.parseColor("#339E7638")
+            compareStrokePaint.color = Color.parseColor("#9E7638")
+            compareDotPaint.color = Color.parseColor("#856129")
+            compareScoreTextPaint.color = Color.parseColor("#9E7638")
+            legendPrimaryColor = Color.parseColor("#3A6348")
+            legendCompareColor = Color.parseColor("#9E7638")
             dotBorderPaint.color = Color.WHITE
         }
     }
@@ -214,16 +230,16 @@ class MindprintRadarView @JvmOverloads constructor(
 
         val cx = width / 2f
         val cy = height / 2f + (if (compareMindprint != null) dpToPx(8f) else 0f)
-        val maxRadius = min(width / 2f, height / 2f) - dpToPx(38f)
+        val maxRadius = min(width / 2f, height / 2f) - dpToPx(48f)
         if (maxRadius <= 0) return
 
         // 绘制图例 (若处于对比模式)
         if (compareMindprint != null && !compareTitle.isNullOrBlank()) {
             val legendY = dpToPx(14f)
-            legendPaint.color = LEGEND_PRIMARY
+            legendPaint.color = legendPrimaryColor
             canvas.drawText("■ $primaryTitle", cx - dpToPx(65f), legendY, legendPaint)
 
-            legendPaint.color = LEGEND_COMPARE
+            legendPaint.color = legendCompareColor
             canvas.drawText("■ $compareTitle", cx + dpToPx(65f), legendY, legendPaint)
         }
 
@@ -278,7 +294,7 @@ class MindprintRadarView @JvmOverloads constructor(
 
             val yOffset = when (j) {
                 0 -> -dpToPx(4f)
-                3 -> dpToPx(14f)
+                3 -> dpToPx(6f)
                 else -> dpToPx(4f)
             }
 

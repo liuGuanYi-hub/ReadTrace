@@ -55,7 +55,7 @@
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:text="AI 实时深度润色"
-                    android:textColor="#92400E"
+                    android:textColor="@color/readtrace_gold_accent"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -243,7 +243,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="❝"
-                    android:textColor="#D97706"
+                    android:textColor="@color/readtrace_gold_accent"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 

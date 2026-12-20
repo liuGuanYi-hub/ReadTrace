@@ -24,9 +24,9 @@ object CircadianLightingEngine {
         val ambientGlowHex: String,
     ) {
         DAWN("晨曦薄雾", "🌅", "#FFE3A8", "#70C1B3", "#20FFE3A8"),
-        SOLAR("白昼正午", "☀️", "#E8F0FE", "#4DEEEA", "#204DEEEA"),
+        SOLAR("白昼正午", "☀️", "#E8F0FE", "#9E7638", "#209E7638"),
         TWILIGHT("落日紫霞", "🌆", "#FF6F59", "#845EC2", "#25FF6F59"),
-        MIDNIGHT("子夜星河", "🌌", "#4DEEEA", "#2A3A5E", "#154DEEEA"),
+        MIDNIGHT("子夜星河", "🌌", "#E5C07B", "#2A3A5E", "#15E5C07B"),
     }
 
     /**

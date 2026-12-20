@@ -60,10 +60,10 @@ class HolographicRatingView @JvmOverloads constructor(
     private val starProgresses = FloatArray(5) { 1.0f }
 
     private val holographicColors = intArrayOf(
-        Color.parseColor("#FFE700"), // 金曜黄
-        Color.parseColor("#4DEEEA"), // 极光青
-        Color.parseColor("#FF2A85"), // 霓虹粉
-        Color.parseColor("#FFE700"), // 金曜黄
+        Color.parseColor("#E5C07B"), // 古铜雅金
+        Color.parseColor("#5E9E71"), // 苔绿
+        Color.parseColor("#C49A6C"), // 暖琥珀铜
+        Color.parseColor("#E5C07B"), // 古铜雅金
     )
 
     init {
@@ -252,7 +252,7 @@ class HolographicRatingView @JvmOverloads constructor(
         canvas.translate(cx, cy)
 
         if (isFull) {
-            starPaint.color = Color.parseColor("#FFE700") // 金曜黄
+            starPaint.color = Color.parseColor("#D9B878") // 古铜雅金
             starPaint.style = Paint.Style.FILL
             canvas.drawPath(path, starPaint)
 
@@ -264,14 +264,14 @@ class HolographicRatingView @JvmOverloads constructor(
             canvas.drawPath(path, starPaint)
         } else if (isHalf) {
             // 半星（原点系 clipRect）
-            starPaint.color = Color.parseColor("#FFE700")
+            starPaint.color = Color.parseColor("#D9B878")
             starPaint.style = Paint.Style.FILL
             canvas.save()
             canvas.clipRect(-radius, -radius, 0f, radius)
             canvas.drawPath(path, starPaint)
             canvas.restore()
 
-            starPaint.color = Color.parseColor("#44FFE700")
+            starPaint.color = Color.parseColor("#44D9B878")
             canvas.save()
             canvas.clipRect(0f, -radius, radius, radius)
             canvas.drawPath(path, starPaint)

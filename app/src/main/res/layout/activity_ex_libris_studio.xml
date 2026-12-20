@@ -150,7 +150,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="子夜"
-                    android:textColor="#4DEEEA"
+                    android:textColor="#E5C07B"
                     android:textSize="12sp" />
 
                 <TextView

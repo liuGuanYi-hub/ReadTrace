@@ -177,7 +177,7 @@ class MindprintTopologyView @JvmOverloads constructor(
     }
 
     /**
-     * 安静模式切换时立即重判，与 [MindprintConstellationView] 同构。
+     * 安静模式切换时立即重判。
      * 地貌扫描是纯装饰的呼吸动画，停掉不影响任何交互（拖拽/缩放走 onTouchEvent）。
      */
     private val quietModeListener: () -> Unit = {
@@ -422,7 +422,7 @@ class MindprintTopologyView @JvmOverloads constructor(
                 // A. 垂直发光引力光柱
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = if (isSelected) 2.5f else 1.2f
-                paint.color = Color.argb(if (isSelected) 220 else 120, 77, 238, 234)
+                paint.color = Color.argb(if (isSelected) 220 else 120, 229, 192, 123)
                 paint.pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
                 canvas.drawLine(quadBuf[0], quadBuf[1], quadBuf[2], quadBuf[3], paint)
                 paint.pathEffect = null
@@ -430,11 +430,11 @@ class MindprintTopologyView @JvmOverloads constructor(
                 // B. 水晶方尖碑顶部菱形信标
                 paint.style = Paint.Style.FILL
                 val beaconColor = when (beacon.book.mediaType) {
-                    MediaType.BOOK -> Color.parseColor("#4DEEEA")
-                    MediaType.ANIME -> Color.parseColor("#FF2A85")
-                    MediaType.MOVIE -> Color.parseColor("#FFE700")
-                    MediaType.GAME -> Color.parseColor("#74EE15")
-                    MediaType.MUSIC -> Color.parseColor("#F000FF")
+                    MediaType.BOOK -> Color.parseColor("#7FB28C")
+                    MediaType.ANIME -> Color.parseColor("#C48364")
+                    MediaType.MOVIE -> Color.parseColor("#E5C07B")
+                    MediaType.GAME -> Color.parseColor("#7D99B5")
+                    MediaType.MUSIC -> Color.parseColor("#A48BA6")
                 }
                 paint.color = beaconColor
 
@@ -495,7 +495,7 @@ class MindprintTopologyView @JvmOverloads constructor(
         textPaint.textAlign = Paint.Align.CENTER
         canvas.drawText("🗺️ READTRACE 3D MINDPRINT TOPOLOGY", cx, 90f, textPaint)
 
-        textPaint.color = Color.parseColor("#4DEEEA")
+        textPaint.color = Color.parseColor("#E5C07B")
         textPaint.textSize = 22f
         textPaint.isFakeBoldText = false
         canvas.drawText("心智等高线地貌 · 精神大陆三维拓扑图谱", cx, 132f, textPaint)

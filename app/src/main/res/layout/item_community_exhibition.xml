@@ -129,6 +129,7 @@
             android:layout_height="32dp"
             android:background="@drawable/bg_secondary_button"
             android:clickable="true"
+            android:drawablePadding="5dp"
             android:focusable="true"
             android:fontFamily="sans"
             android:gravity="center"
@@ -136,7 +137,7 @@
             android:paddingEnd="10dp"
             android:textColor="@color/readtrace_ink"
             android:textSize="12sp"
-            tools:text="❤️ 382" />
+            tools:text="共鸣" />
 
         <TextView
             android:id="@+id/exhibitionCommentBtn"
@@ -145,6 +146,7 @@
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_secondary_button"
             android:clickable="true"
+            android:drawablePadding="5dp"
             android:focusable="true"
             android:fontFamily="sans"
             android:gravity="center"
@@ -152,6 +154,6 @@
             android:paddingEnd="10dp"
             android:textColor="@color/readtrace_ink"
             android:textSize="12sp"
-            tools:text="💬 28" />
+            tools:text="28" />
     </LinearLayout>
 </LinearLayout>

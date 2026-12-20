@@ -82,7 +82,7 @@
                 android:gravity="center"
                 android:paddingHorizontal="10dp"
                 android:text="磁带"
-                android:textColor="#4DEEEA"
+                android:textColor="@color/player_gold_start"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -306,7 +306,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="16dp"
                     android:text="我的歌单"
-                    android:textColor="#4DEEEA"
+                    android:textColor="@color/player_gold_start"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -319,7 +319,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="16dp"
                     android:text="去网易云搜索"
-                    android:textColor="#4DEEEA"
+                    android:textColor="@color/player_gold_start"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>

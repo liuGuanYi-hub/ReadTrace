@@ -42,9 +42,9 @@ class ScrambleTextView @JvmOverloads constructor(
 
     private val shimmerColors = intArrayOf(
         currentTextColor,
-        Color.parseColor("#4DEEEA"), // 极光青
-        Color.parseColor("#FFE700"), // 金曜黄
-        Color.parseColor("#FF2A85"), // 霓虹粉
+        Color.parseColor("#5E9E71"), // 苔绿
+        Color.parseColor("#E5C07B"), // 古铜雅金
+        Color.parseColor("#C48364"), // 陶土赭
         currentTextColor,
     )
 

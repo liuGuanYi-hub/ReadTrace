@@ -55,10 +55,10 @@ class AudioVisualizerParticleView @JvmOverloads constructor(
     private fun initParticles() {
         particles.clear()
         val colors = intArrayOf(
-            Color.parseColor("#4DEEEA"), // 冰蓝
-            Color.parseColor("#74EE15"), // 极光绿
-            Color.parseColor("#FFE700"), // 琥珀金
-            Color.parseColor("#F000FF"), // 霓虹紫
+            Color.parseColor("#7FB28C"), // 苔绿
+            Color.parseColor("#A3B899"), // 雾绿
+            Color.parseColor("#E5C07B"), // 雅金
+            Color.parseColor("#A48BA6"), // 暮紫灰
             Color.parseColor("#FFFFFF"),
         )
         for (i in 0 until 36) {

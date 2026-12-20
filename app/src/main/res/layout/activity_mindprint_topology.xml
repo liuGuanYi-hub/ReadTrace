@@ -49,7 +49,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="心智大陆 · 1024 km² · 单指俯仰旋转"
-                    android:textColor="#4DEEEA"
+                    android:textColor="#E5C07B"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -70,7 +70,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
                     android:text="3D 等高线"
-                    android:textColor="#FFE700"
+                    android:textColor="#E5C07B"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -124,7 +124,7 @@
                 android:gravity="center"
                 android:paddingHorizontal="8dp"
                 android:text="复位"
-                android:textColor="#4DEEEA"
+                android:textColor="#E5C07B"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -158,7 +158,7 @@
                         android:fontFamily="serif"
                         android:maxLines="1"
                         android:text="8848m"
-                        android:textColor="#FFE700"
+                        android:textColor="#E5C07B"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -189,7 +189,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="16 座"
-                        android:textColor="#74EE15"
+                        android:textColor="#7FB28C"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -220,7 +220,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="浪漫与哲思"
-                        android:textColor="#4DEEEA"
+                        android:textColor="#C49A6C"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 

@@ -125,7 +125,7 @@ object PersonalizedDiscoveryBottomSheet {
                         val ratingView = TextView(activity).apply {
                             text = "★ ${work.rating}"
                             textSize = 12.5f
-                            setTextColor(Color.parseColor("#F4A261"))
+                            setTextColor(Color.parseColor("#9E7638"))
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             setBackgroundResource(R.drawable.bg_status_chip)
                             setPadding(dp(8), dp(3), dp(8), dp(3))

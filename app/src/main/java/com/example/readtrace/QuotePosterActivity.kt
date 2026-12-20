@@ -174,7 +174,7 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterCardContainer.setBackgroundColor(Color.parseColor("#0F172A"))
                 posterBookTitle.setTextColor(Color.parseColor("#F8FAFC"))
                 posterBookAuthor.setTextColor(Color.parseColor("#94A3B8"))
-                posterQuoteSymbol.setTextColor(Color.parseColor("#38BDF8"))
+                posterQuoteSymbol.setTextColor(Color.parseColor("#9E7638"))
                 posterQuoteText.setTextColor(Color.parseColor("#F8FAFC"))
                 posterQuoteSource.setTextColor(Color.parseColor("#94A3B8"))
                 posterDivider.setBackgroundColor(Color.parseColor("#1E293B"))

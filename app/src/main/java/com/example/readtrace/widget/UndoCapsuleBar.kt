@@ -73,13 +73,13 @@ class UndoCapsuleBar @JvmOverloads constructor(
         btnUndo = TextView(context).apply {
             text = "撤销"
             textSize = 13f
-            setTextColor(Color.parseColor("#F4A261")) // 先锋琥珀金
+            setTextColor(Color.parseColor("#E5C07B")) // 古铜雅金
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             val padH = dpToPx(12)
             val padV = dpToPx(5)
             setPadding(padH, padV, padH, padV)
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#26F4A261"))
+                setColor(Color.parseColor("#26E5C07B"))
                 cornerRadius = dpToPx(14).toFloat()
             }
             setOnClickListener {
@@ -97,7 +97,7 @@ class UndoCapsuleBar @JvmOverloads constructor(
             max = 1000
             progress = 1000
             progressDrawable = GradientDrawable().apply {
-                setColor(Color.parseColor("#80F4A261"))
+                setColor(Color.parseColor("#80E5C07B"))
                 cornerRadius = dpToPx(1).toFloat()
             }
             val lp = LayoutParams(LayoutParams.MATCH_PARENT, dpToPx(2)).apply {

@@ -1,7 +1,24 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.Readtrace" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">@color/readtrace_accent</item>
+        <item name="colorOnPrimary">@color/readtrace_background</item>
+        <item name="colorPrimaryContainer">@color/readtrace_chip</item>
+        <item name="colorOnPrimaryContainer">@color/readtrace_ink</item>
+        <item name="colorSecondary">@color/readtrace_gold_accent</item>
+        <item name="colorOnSecondary">@color/readtrace_background</item>
+        <item name="colorSecondaryContainer">@color/readtrace_gold_soft</item>
+        <item name="colorOnSecondaryContainer">@color/readtrace_ink</item>
+        <item name="colorSurface">@color/readtrace_glass</item>
+        <item name="colorOnSurface">@color/readtrace_ink</item>
+        <item name="colorOnSurfaceVariant">@color/readtrace_muted</item>
+        <item name="colorOutline">@color/readtrace_glass_stroke</item>
+        <item name="colorError">@color/readtrace_danger</item>
+        <item name="android:colorBackground">@color/readtrace_background</item>
+        <item name="colorControlActivated">@color/readtrace_accent</item>
+
+        <item name="android:windowActivityTransitions">true</item>
+        <item name="android:windowAllowEnterTransitionOverlap">true</item>
+        <item name="android:windowAllowReturnTransitionOverlap">true</item>
     </style>
 </resources>

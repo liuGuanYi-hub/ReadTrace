@@ -258,7 +258,7 @@ class CuratorPassCardView @JvmOverloads constructor(
         }
         val syncColor = when (status) {
             AuthStatus.AUTHENTICATED -> Color.parseColor("#48C78E")
-            AuthStatus.SYNCING -> Color.parseColor("#FFD700")
+            AuthStatus.SYNCING -> Color.parseColor("#E5C07B")
             AuthStatus.GUEST -> Color.parseColor("#A0A0A0")
         }
         tvSyncStatus.setTextColor(syncColor)

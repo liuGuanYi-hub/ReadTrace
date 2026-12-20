@@ -67,7 +67,7 @@
                 android:id="@+id/pickerBookRating"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#D97706"
+                android:textColor="@color/readtrace_gold_accent"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
                 tools:text="★ 9.4" />

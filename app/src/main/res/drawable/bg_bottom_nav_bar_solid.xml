@@ -9,12 +9,12 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#EAE5DC" />
+            <solid android:color="@color/readtrace_nav_bar_divider" />
         </shape>
     </item>
     <item android:top="1dp">
         <shape android:shape="rectangle">
-            <solid android:color="#FBFAF6" />
+            <solid android:color="@color/readtrace_nav_bar_bg" />
         </shape>
     </item>
 </layer-list>

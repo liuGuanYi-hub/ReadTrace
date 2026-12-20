@@ -357,7 +357,7 @@
             android:layout_marginTop="28dp"
             android:text="危险区"
             android:textSize="16sp"
-            android:textColor="#C62828" />
+            android:textColor="@color/readtrace_danger" />
 
         <LinearLayout
             android:id="@+id/wipeDataCard"
@@ -377,7 +377,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="清空账号数据"
-                android:textColor="#C62828"
+                android:textColor="@color/readtrace_danger"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 

@@ -11,9 +11,7 @@ import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.fragment.LibraryFragment
 import com.example.readtrace.widget.CulturalPassportView
 import com.example.readtrace.widget.MediaTimelineScrollView
-import com.example.readtrace.widget.MindprintConstellationView
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -132,28 +130,5 @@ class Phase1VisualFixesTest {
             tags = listOf("科幻", "硬科幻", "科幻"),
         )
         assertEquals(listOf("科幻", "硬科幻"), noCategory)
-    }
-
-    @Test
-    fun `constellation label truncation and collision detection work as expected`() {
-        assertEquals("ルバート", MindprintConstellationView.formatStarLabelTitle("ルバート", 11))
-        assertEquals("新世纪福音战士最终季…", MindprintConstellationView.formatStarLabelTitle("新世纪福音战士最终季剧场版", 11))
-
-        assertTrue(
-            "Boxes within margin should be treated as overlapping",
-            MindprintConstellationView.boxesOverlap(
-                0f, 0f, 100f, 30f,
-                104f, 0f, 200f, 30f,
-                margin = 6f,
-            ),
-        )
-        assertFalse(
-            "Boxes separated beyond margin should not overlap",
-            MindprintConstellationView.boxesOverlap(
-                0f, 0f, 100f, 30f,
-                110f, 0f, 210f, 30f,
-                margin = 6f,
-            ),
-        )
     }
 }

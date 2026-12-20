@@ -66,7 +66,7 @@ class HapticTickSlider @JvmOverloads constructor(
     private val majorTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3f
-        color = Color.parseColor("#804DEEEA")
+        color = Color.parseColor("#805E9E71")
     }
 
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -77,7 +77,7 @@ class HapticTickSlider @JvmOverloads constructor(
     private val thumbRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3f
-        color = Color.parseColor("#4DEEEA")
+        color = Color.parseColor("#E5C07B")
     }
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -99,7 +99,7 @@ class HapticTickSlider @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         activeTrackPaint.shader = LinearGradient(
             0f, 0f, w.toFloat(), 0f,
-            intArrayOf(Color.parseColor("#4DEEEA"), Color.parseColor("#FFE700")),
+            intArrayOf(Color.parseColor("#5E9E71"), Color.parseColor("#E5C07B")),
             null,
             Shader.TileMode.CLAMP,
         )

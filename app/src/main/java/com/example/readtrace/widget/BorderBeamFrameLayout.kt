@@ -33,14 +33,14 @@ class BorderBeamFrameLayout @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
-    var beamColor: Int = Color.parseColor("#4DEEEA")
+    var beamColor: Int = Color.parseColor("#5E9E71")
         set(value) {
             field = value
             updateShader()
             invalidate()
         }
 
-    var beamSecondaryColor: Int = Color.parseColor("#FFE700")
+    var beamSecondaryColor: Int = Color.parseColor("#E5C07B")
         set(value) {
             field = value
             updateShader()

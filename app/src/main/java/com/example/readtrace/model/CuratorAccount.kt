@@ -12,7 +12,7 @@ enum class CuratorCardTheme(
     val surfaceGradientEnd: String,
     val accentColorHex: String,
 ) {
-    OBSIDIAN_GOLD("曜石黑金", "#FFD700", "#1A1A1E", "#0D0D11", "#C9A050"),
+    OBSIDIAN_GOLD("曜石黑金", "#E5C07B", "#1A1D1A", "#0E100E", "#C9A050"),
     AURORA_EMERALD("极光翡绿", "#48C78E", "#11241C", "#08140E", "#3A6348"),
     COSMIC_SAPPHIRE("深空星蓝", "#5E81AC", "#101B2B", "#080E18", "#88C0D0"),
     PARCHMENT_WOOD("羊皮和纸", "#8C6E4A", "#F6F1E8", "#ECE2D0", "#9E7638"),
@@ -55,7 +55,7 @@ data class CuratorAccount(
     val bio: String = "在书海与光影中，雕刻精神的永恒轮廓。",
     val avatarKey: String = "statue_david",
     val curatorTitle: String = "特约星河馆长",
-    val cardTheme: CuratorCardTheme = CuratorCardTheme.OBSIDIAN_GOLD,
+    val cardTheme: CuratorCardTheme = CuratorCardTheme.PARCHMENT_WOOD,
     val joinedDate: String = "2026-09-01",
     val lastSyncTime: Long = 0L,
     val isBiometricEnabled: Boolean = false,

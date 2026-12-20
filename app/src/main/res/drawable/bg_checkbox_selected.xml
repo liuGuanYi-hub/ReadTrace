@@ -3,6 +3,6 @@
     android:shape="oval">
     <gradient
         android:angle="135"
-        android:startColor="#FFE700"
-        android:endColor="#F4A261" />
+        android:startColor="@color/readtrace_accent"
+        android:endColor="@color/readtrace_accent_pressed" />
 </shape>

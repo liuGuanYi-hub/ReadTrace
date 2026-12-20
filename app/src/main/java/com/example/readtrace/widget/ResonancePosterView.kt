@@ -65,13 +65,13 @@ class ResonancePosterView @JvmOverloads constructor(
             Color.parseColor("#201A26"),
             Color.parseColor("#FFFFFF"),
             Color.parseColor("#B0A99E"),
-            Color.parseColor("#F4A261"), // 琥珀金
+            Color.parseColor("#D9B878"), // 古铜雅金
             Color.parseColor("#A855F7"), // 幻夜紫
             Color.parseColor("#131017"),
-            Color.parseColor("#55F4A261"),
+            Color.parseColor("#55D9B878"),
             Color.parseColor("#33FFFFFF"),
             Color.parseColor("#2C2236"),
-            Color.parseColor("#4DF4A261"),
+            Color.parseColor("#4DD9B878"),
         ),
         RICE_PAPER(
             "📜 宣纸朱砂",

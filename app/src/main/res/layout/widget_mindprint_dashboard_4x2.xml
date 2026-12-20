@@ -101,21 +101,6 @@
                 tools:text="⏱️ 今日 60 min" />
 
             <TextView
-                android:id="@+id/widgetActionConstellation"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_secondary_button"
-                android:paddingStart="6dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="6dp"
-                android:paddingBottom="2dp"
-                android:text="星系"
-                android:textColor="@color/readtrace_ink"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/widgetActionResonance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

@@ -23,9 +23,9 @@
             android:paddingBottom="12dp">
 
             <LinearLayout
+                android:id="@+id/communityHeaderTextContainer"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="48dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -47,17 +47,16 @@
                     android:textSize="11sp" />
             </LinearLayout>
 
-            <TextView
+            <ImageView
                 android:id="@+id/communityRefreshBtn"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:background="@drawable/bg_secondary_button"
                 android:clickable="true"
+                android:contentDescription="刷新展览广场"
                 android:focusable="true"
-                android:fontFamily="sans"
-                android:gravity="center"
-                android:text="🔄"
-                android:textSize="15sp" />
+                android:padding="9dp"
+                android:src="@drawable/ic_refresh_line" />
         </LinearLayout>
 
         <!-- 即时搜索栏 -->

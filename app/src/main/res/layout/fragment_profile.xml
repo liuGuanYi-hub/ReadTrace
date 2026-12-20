@@ -155,14 +155,14 @@
             <com.example.readtrace.widget.MindprintRadarView
                 android:id="@+id/annualMindprintRadar"
                 android:layout_width="match_parent"
-                android:layout_height="180dp"
+                android:layout_height="212dp"
                 android:layout_marginTop="10dp" />
         </LinearLayout>
 
         <TextView
             style="@style/ReadTraceFieldLabel"
             android:layout_marginTop="20dp"
-            android:text="虚拟空间与展览广场"
+            android:text="个人展厅与成就"
             android:textSize="16.5sp" />
 
         <!-- ❤️ 我的最爱 (P28) -->
@@ -227,38 +227,6 @@
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
                 android:text="年度精神画册：足迹、心智雷达与金句，一键导出印刷级长图"
-                android:textColor="@color/readtrace_muted"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- 云端展览广场 -->
-        <LinearLayout
-            android:id="@+id/profileCommunityPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_panel"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:text="阅痕云端展览广场"
-                android:textColor="@color/readtrace_ink"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:text="漫游探访同频策展人的 3D 虚拟展厅与长评"
                 android:textColor="@color/readtrace_muted"
                 android:textSize="12.5sp" />
         </LinearLayout>

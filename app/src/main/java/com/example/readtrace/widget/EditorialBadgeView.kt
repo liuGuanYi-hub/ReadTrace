@@ -25,7 +25,7 @@ class EditorialBadgeView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var badgeContent: String = "[ARCHIVE_ID: #RT-0924 // STATUS: CURATED]"
-    private var accentColor: Int = Color.parseColor("#4DEEEA") // 极光青
+    private var accentColor: Int = Color.parseColor("#3A6348") // 苔绿
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -86,7 +86,7 @@ class EditorialBadgeView @JvmOverloads constructor(
         }
         val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        return if (isDark) Color.parseColor("#4DEEEA") else Color.parseColor("#2F5D52")
+        return if (isDark) Color.parseColor("#E5C07B") else Color.parseColor("#3A6348")
     }
 
     private fun updateColors() {

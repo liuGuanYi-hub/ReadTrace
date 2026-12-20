@@ -98,7 +98,7 @@
             android:id="@+id/itemDiscoverSelectOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#33FFE700"
+            android:background="@color/readtrace_gold_soft"
             android:visibility="gone" />
 
         <!-- 批量模式复选框（未选中为空环，选中为高光金色对勾徽章） -->

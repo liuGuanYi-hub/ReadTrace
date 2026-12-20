@@ -11,7 +11,6 @@ import com.example.readtrace.BackupActivity
 import com.example.readtrace.BadgesActivity
 import com.example.readtrace.R
 import com.example.readtrace.TrashActivity
-import com.example.readtrace.community.ui.CommunityActivity
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.util.MilestoneBadgeHelper
 import com.example.readtrace.util.QuietMode
@@ -35,7 +34,6 @@ class ProfileFragment : Fragment() {
     private lateinit var annualPersonaDesc: TextView
     private lateinit var annualMindprintRadar: MindprintRadarView
 
-    private lateinit var profileCommunityPanel: View
     private lateinit var profileBadgePanel: View
     private lateinit var profileBadgeSummary: TextView
     private lateinit var profileBackupPanel: View
@@ -126,7 +124,6 @@ class ProfileFragment : Fragment() {
         annualPersonaDesc = view.findViewById(R.id.annualPersonaDesc)
         annualMindprintRadar = view.findViewById(R.id.annualMindprintRadar)
 
-        profileCommunityPanel = view.findViewById(R.id.profileCommunityPanel)
         profileBadgePanel = view.findViewById(R.id.profileBadgePanel)
         profileBadgeSummary = view.findViewById(R.id.profileBadgeSummary)
         profileBackupPanel = view.findViewById(R.id.profileBackupPanel)
@@ -207,10 +204,6 @@ class ProfileFragment : Fragment() {
             startActivity(Intent(requireContext(), com.example.readtrace.AnnualChronicleStudioActivity::class.java))
         }
 
-        profileCommunityPanel.setOnClickListener {
-            startActivity(CommunityActivity.createIntent(requireContext()))
-        }
-
         profileBadgePanel.setOnClickListener {
             startActivity(BadgesActivity.createIntent(requireContext()))
         }
@@ -242,7 +235,6 @@ class ProfileFragment : Fragment() {
         }
 
         listOfNotNull<View>(
-            profileCommunityPanel,
             profileBadgePanel, profileBackupPanel, profileTrashPanel,
             profileChangelogPanel, profileVersionPanel
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }

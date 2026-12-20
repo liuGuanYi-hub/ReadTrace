@@ -27,7 +27,7 @@ import kotlin.math.sin
  * P39 Phase 2 核心交互组件：
  * 1. 5 星 / 10.0 分制高精手势横向滑动：支持 0.1 连续平滑填充与 0.5 刻度档位；
  * 2. 机械棘轮微震触觉（Ratchet Haptic Tick）：手指滑越 0.5 刻度时触发细腻马达微震；
- * 3. 动态光感五角星渲染：未点亮炭墨底色、点亮金曜渐变高光（#FFE700 ~ #F4A261）与微米级裁剪；
+ * 3. 动态光感五角星渲染：未点亮炭墨底色、点亮雅金渐变高光（#D9B878 ~ #9E7638）与微米级裁剪；
  * 4. 实时数字与品阶标签联动（如：8.8 分 · 破圈神作）；
  * 5. 防误触与滑动拦截：精确接管横滑手势，松手即持久化定格。
  */
@@ -93,11 +93,11 @@ class HapticSwipeRatingBar @JvmOverloads constructor(
 
     // 渐变着色器
     private var activeStarShader: LinearGradient? = null
-    private val activeColorStart = Color.parseColor("#FFE700") // 金曜黄
-    private val activeColorEnd = Color.parseColor("#F4A261")   // 暖曜铜
+    private val activeColorStart = Color.parseColor("#D9B878") // 香槟雅金
+    private val activeColorEnd = Color.parseColor("#9E7638")   // 古铜金
     private val emptyStarColor = Color.parseColor("#2D2924")   // 暖暗炭墨
     private val emptyBorderColor = Color.parseColor("#5A5248") // 幽暗轮廓
-    private val tierBgColor = Color.parseColor("#22FFE700")    // 品阶微光胶囊底色
+    private val tierBgColor = Color.parseColor("#229E7638")    // 品阶微光胶囊底色
 
     // 手势与滑动跟踪
     private var startTouchX = 0f
@@ -109,7 +109,7 @@ class HapticSwipeRatingBar @JvmOverloads constructor(
         @Suppress("DEPRECATION")
         val scaledDensity = resources.displayMetrics.scaledDensity
         scoreTextPaint.textSize = 15f * scaledDensity
-        scoreTextPaint.color = Color.parseColor("#FFE700")
+        scoreTextPaint.color = Color.parseColor("#D9B878")
 
         tierTextPaint.textSize = 10.5f * scaledDensity
         tierTextPaint.color = Color.parseColor("#E0A96D")

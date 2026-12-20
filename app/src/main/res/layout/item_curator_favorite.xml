@@ -23,7 +23,7 @@
             android:background="@drawable/bg_gold_badge"
             android:gravity="center"
             android:paddingHorizontal="10dp"
-            android:textColor="#92400E"
+            android:textColor="@color/readtrace_gold_accent"
             android:textSize="11.5sp"
             android:textStyle="bold"
             tools:text="No.1 最爱" />
@@ -102,7 +102,7 @@
                     android:id="@+id/favRating"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#D97706"
+                    android:textColor="@color/readtrace_gold_accent"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="★ 9.4 分" />

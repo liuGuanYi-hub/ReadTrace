@@ -207,7 +207,7 @@ class ExLibrisStudioActivity : AppCompatActivity() {
 
         val isMidnight = current == ExLibrisStampView.Theme.MIDNIGHT
         btnMidnight?.setBackgroundResource(if (isMidnight) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
-        btnMidnight?.setTextColor(if (isMidnight) Color.WHITE else Color.parseColor("#4DEEEA"))
+        btnMidnight?.setTextColor(if (isMidnight) Color.WHITE else Color.parseColor("#E5C07B"))
 
         val isWoodcut = current == ExLibrisStampView.Theme.WOODCUT
         btnWoodcut?.setBackgroundResource(if (isWoodcut) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
