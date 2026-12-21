@@ -1,5 +1,6 @@
 package com.example.readtrace.util
 
+import android.app.Application
 import android.content.Context
 import android.os.VibratorManager
 import com.example.readtrace.data.UserPreferencesManager
@@ -27,7 +28,7 @@ import org.robolectric.annotation.Config
  * 故 `@Before` 里统一用 `init` 从（Robolectric 每个用例全新的）偏好重读，保证起点确定。
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class QuietModeTest {
 
     private lateinit var context: Context

@@ -187,7 +187,7 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="6dp"
                     android:text="登录"
-                    android:textColor="@color/white"
+                    android:textColor="@color/readtrace_on_accent"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -247,7 +247,7 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="6dp"
                     android:text="快速验证"
-                    android:textColor="@color/white"
+                    android:textColor="@color/readtrace_on_accent"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -374,7 +374,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="正式领取策展人通行证"
-                    android:textColor="@color/white"
+                    android:textColor="@color/readtrace_on_accent"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
 

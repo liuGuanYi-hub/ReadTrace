@@ -69,7 +69,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="@string/action_restore"
-            android:textColor="@color/white"
+            android:textColor="@color/readtrace_on_accent"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="@string/action_hard_delete"
-            android:textColor="@color/white"
+            android:textColor="@color/readtrace_on_danger"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

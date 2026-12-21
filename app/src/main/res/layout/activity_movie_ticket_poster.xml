@@ -54,7 +54,7 @@
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="7dp"
                 android:text="导出"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/readtrace_on_accent"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -166,7 +166,7 @@
                 android:gravity="center"
                 android:paddingVertical="12dp"
                 android:text="分享票根"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/readtrace_on_accent"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

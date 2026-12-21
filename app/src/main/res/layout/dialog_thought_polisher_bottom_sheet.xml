@@ -55,7 +55,7 @@
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:text="AI 实时深度润色"
-                    android:textColor="@color/readtrace_gold_accent"
+                    android:textColor="@color/readtrace_gold_text"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -233,7 +233,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_dark_chip"
+                android:background="@drawable/bg_status_chip"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="14dp"
@@ -243,7 +243,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="❝"
-                    android:textColor="@color/readtrace_gold_accent"
+                    android:textColor="@color/readtrace_gold_text"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -337,7 +337,7 @@
             android:layout_weight="1.2"
             android:background="@drawable/bg_primary_button"
             android:text="采纳并替换"
-            android:textColor="@android:color/white"
+            android:textColor="@color/readtrace_on_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
 

@@ -69,7 +69,7 @@
                         android:paddingStart="13dp"
                         android:paddingEnd="13dp"
                         android:text="+ 记录"
-                        android:textColor="@color/white"
+                        android:textColor="@color/readtrace_on_accent"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -141,7 +141,7 @@
                                 android:paddingStart="13dp"
                                 android:paddingEnd="13dp"
                                 android:text="全部"
-                                android:textColor="@color/white"
+                                android:textColor="@color/readtrace_on_accent"
                                 android:textSize="12sp" />
 
                             <TextView
@@ -238,7 +238,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="全部"
-                            android:textColor="@color/white"
+                            android:textColor="@color/readtrace_on_accent"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
 
@@ -307,7 +307,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="全部"
-                            android:textColor="@color/white"
+                            android:textColor="@color/readtrace_on_accent"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 

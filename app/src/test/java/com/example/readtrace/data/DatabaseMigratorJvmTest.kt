@@ -1,5 +1,6 @@
 package com.example.readtrace.data
 
+import android.app.Application
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.example.readtrace.data.migrator.DatabaseMigrator
@@ -22,7 +23,7 @@ import org.robolectric.annotation.Config
  * 语义约定：source_type 为空 = 预置/手动条目；非空（如 'netease'）= 外部导入条目。
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class DatabaseMigratorJvmTest {
 
     private lateinit var db: SQLiteDatabase

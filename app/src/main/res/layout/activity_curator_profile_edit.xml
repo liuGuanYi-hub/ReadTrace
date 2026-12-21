@@ -56,7 +56,7 @@
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
                     android:text="保存"
-                    android:textColor="@color/white"
+                    android:textColor="@color/readtrace_on_accent"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -237,7 +237,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="退出登录（恢复自由漫游模式）"
-                    android:textColor="@color/white"
+                    android:textColor="@color/readtrace_on_danger"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>

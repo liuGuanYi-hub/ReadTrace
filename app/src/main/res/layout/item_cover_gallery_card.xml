@@ -60,7 +60,7 @@
             android:background="@drawable/bg_status_chip_selected"
             android:paddingHorizontal="10dp"
             android:paddingVertical="4dp"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/readtrace_on_accent"
             android:textSize="11.5sp"
             android:textStyle="bold"
             tools:text="番剧" />

@@ -167,7 +167,7 @@ class BookDetailActivity : AppCompatActivity() {
             listOf(navOverview, navTimeline, navCharacters, navNotes).forEach {
                 val isSelected = it == activeTab
                 it.setBackgroundResource(if (isSelected) R.drawable.bg_detail_tab_selected else R.drawable.bg_status_chip)
-                it.setTextColor(getColor(if (isSelected) R.color.white else R.color.readtrace_ink))
+                it.setTextColor(getColor(if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
                 if (isSelected) ViewAnimationHelper.playCardBounce(it)
             }
         }
@@ -219,7 +219,7 @@ class BookDetailActivity : AppCompatActivity() {
             map.forEach { (view, type) ->
                 val isSel = type == filter
                 view.setBackgroundResource(if (isSel) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-                view.setTextColor(getColor(if (isSel) R.color.white else R.color.readtrace_ink))
+                view.setTextColor(getColor(if (isSel) R.color.readtrace_on_accent else R.color.readtrace_ink))
             }
             currentBook?.let { refreshTimelineOnly(it) }
         }
@@ -1777,8 +1777,8 @@ class BookDetailActivity : AppCompatActivity() {
                         text = "$prefix$countSuffix"
                         textSize = 12f
                         setPadding(22, 10, 22, 10)
-                        background = getDrawable(R.drawable.bg_dark_chip)
-                        setTextColor(android.graphics.Color.parseColor("#CCFFFFFF"))
+                        background = getDrawable(R.drawable.bg_status_chip)
+                        setTextColor(getColor(R.color.readtrace_ink))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -1796,8 +1796,8 @@ class BookDetailActivity : AppCompatActivity() {
                     text = "🧪 思想碰撞 ➔"
                     textSize = 12f
                     setPadding(22, 10, 22, 10)
-                    background = getDrawable(R.drawable.bg_dark_chip_selected)
-                    setTextColor(android.graphics.Color.WHITE)
+                    background = getDrawable(R.drawable.bg_status_chip_selected)
+                    setTextColor(getColor(R.color.readtrace_on_accent))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT,

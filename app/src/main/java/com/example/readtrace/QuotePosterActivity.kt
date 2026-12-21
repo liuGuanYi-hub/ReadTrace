@@ -162,13 +162,13 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterBookAuthor.setTextColor(Color.parseColor("#7A7067"))
                 posterQuoteSymbol.setTextColor(Color.parseColor("#C47D5C"))
                 posterQuoteText.setTextColor(Color.parseColor("#2D2824"))
-                posterQuoteSource.setTextColor(Color.parseColor("#9E9284"))
+                posterQuoteSource.setTextColor(Color.parseColor("#6B5F51"))
                 posterDivider.setBackgroundColor(Color.parseColor("#E8E2D9"))
                 posterBottomDivider.setBackgroundColor(Color.parseColor("#E8E2D9"))
-                posterWatermark.setTextColor(Color.parseColor("#B0A69A"))
-                posterDateText.setTextColor(Color.parseColor("#B0A69A"))
+                posterWatermark.setTextColor(Color.parseColor("#6E6254"))
+                posterDateText.setTextColor(Color.parseColor("#6E6254"))
                 posterSealStamp.setBackgroundResource(R.drawable.bg_status_chip_selected)
-                posterSealStamp.setTextColor(Color.WHITE)
+                posterSealStamp.setTextColor(getColor(R.color.readtrace_on_accent))
             }
             PosterTheme.COSMOS -> {
                 posterCardContainer.setBackgroundColor(Color.parseColor("#0F172A"))
@@ -179,10 +179,10 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterQuoteSource.setTextColor(Color.parseColor("#94A3B8"))
                 posterDivider.setBackgroundColor(Color.parseColor("#1E293B"))
                 posterBottomDivider.setBackgroundColor(Color.parseColor("#1E293B"))
-                posterWatermark.setTextColor(Color.parseColor("#64748B"))
-                posterDateText.setTextColor(Color.parseColor("#64748B"))
+                posterWatermark.setTextColor(Color.parseColor("#94A3B8"))
+                posterDateText.setTextColor(Color.parseColor("#94A3B8"))
                 posterSealStamp.setBackgroundResource(R.drawable.bg_primary_button)
-                posterSealStamp.setTextColor(Color.WHITE)
+                posterSealStamp.setTextColor(getColor(R.color.readtrace_on_accent))
             }
             PosterTheme.JADE -> {
                 posterCardContainer.setBackgroundColor(Color.parseColor("#F0FDF4"))
@@ -193,10 +193,10 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterQuoteSource.setTextColor(Color.parseColor("#15803D"))
                 posterDivider.setBackgroundColor(Color.parseColor("#DCFCE7"))
                 posterBottomDivider.setBackgroundColor(Color.parseColor("#DCFCE7"))
-                posterWatermark.setTextColor(Color.parseColor("#86EFAC"))
-                posterDateText.setTextColor(Color.parseColor("#86EFAC"))
-                posterSealStamp.setBackgroundResource(R.drawable.bg_status_pill)
-                posterSealStamp.setTextColor(Color.parseColor("#14532D"))
+                posterWatermark.setTextColor(Color.parseColor("#4B7A5A"))
+                posterDateText.setTextColor(Color.parseColor("#4B7A5A"))
+                posterSealStamp.setBackgroundResource(R.drawable.bg_status_chip_selected)
+                posterSealStamp.setTextColor(getColor(R.color.readtrace_on_accent))
             }
             PosterTheme.GRAPHITE -> {
                 posterCardContainer.setBackgroundColor(Color.parseColor("#18181B"))
@@ -207,9 +207,9 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterQuoteSource.setTextColor(Color.parseColor("#A1A1AA"))
                 posterDivider.setBackgroundColor(Color.parseColor("#27272A"))
                 posterBottomDivider.setBackgroundColor(Color.parseColor("#27272A"))
-                posterWatermark.setTextColor(Color.parseColor("#71717A"))
-                posterDateText.setTextColor(Color.parseColor("#71717A"))
-                posterSealStamp.setBackgroundResource(R.drawable.bg_secondary_button)
+                posterWatermark.setTextColor(Color.parseColor("#A1A1AA"))
+                posterDateText.setTextColor(Color.parseColor("#A1A1AA"))
+                posterSealStamp.setBackgroundResource(R.drawable.bg_book_card)
                 posterSealStamp.setTextColor(Color.parseColor("#F59E0B"))
             }
         }
@@ -225,7 +225,7 @@ class QuotePosterActivity : AppCompatActivity() {
         buttons.forEach { (btn, theme) ->
             val isSelected = currentTheme == theme
             btn.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            btn.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.white else R.color.readtrace_ink))
+            btn.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
         }
     }
 

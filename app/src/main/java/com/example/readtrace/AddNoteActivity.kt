@@ -92,7 +92,7 @@ class AddNoteActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.white else R.color.readtrace_ink),
+                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink),
             )
         }
     }

@@ -243,7 +243,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
         NoteDao.getAllFullWorkBackups(readableDatabase)
 
     fun importFullBackup(items: List<com.example.readtrace.util.BackupHelper.WorkBackup>): Pair<Int, Int> =
-        NoteDao.importFullBackup(writableDatabase, items)
+        NoteDao.importFullBackup(writableDatabase, items).also { invalidateBookCache() }
 
     // ---------------------------------------------------------------- 心智 / 时长 DAO 委托
 

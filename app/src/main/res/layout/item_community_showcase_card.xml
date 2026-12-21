@@ -103,7 +103,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.16"
                     android:text="CURATED EDITION"
-                    android:textColor="#8CE0A96D"
+                    android:textColor="#B8E0A96D"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 

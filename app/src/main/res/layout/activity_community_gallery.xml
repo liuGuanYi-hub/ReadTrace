@@ -204,7 +204,7 @@
                 android:fontFamily="sans"
                 android:gravity="center"
                 android:text="收入我的藏库"
-                android:textColor="@color/white"
+                android:textColor="@color/readtrace_on_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>

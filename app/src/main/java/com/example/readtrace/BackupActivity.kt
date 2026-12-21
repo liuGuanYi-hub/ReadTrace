@@ -165,7 +165,7 @@ class BackupActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             textSize = 14f
             isAllCaps = false
-            setTextColor(getColor(R.color.white))
+            setTextColor(getColor(R.color.readtrace_on_accent))
             setBackgroundResource(R.drawable.bg_primary_button)
             isEnabled = false
             alpha = 0.35f

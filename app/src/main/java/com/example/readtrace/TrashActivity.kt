@@ -79,14 +79,14 @@ class TrashActivity : AppCompatActivity() {
             if (currentTabIsBooks) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
         )
         tabBooks.setTextColor(
-            ContextCompat.getColor(this, if (currentTabIsBooks) R.color.white else R.color.readtrace_ink),
+            ContextCompat.getColor(this, if (currentTabIsBooks) R.color.readtrace_on_accent else R.color.readtrace_ink),
         )
 
         tabNotes.setBackgroundResource(
             if (!currentTabIsBooks) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
         )
         tabNotes.setTextColor(
-            ContextCompat.getColor(this, if (!currentTabIsBooks) R.color.white else R.color.readtrace_ink),
+            ContextCompat.getColor(this, if (!currentTabIsBooks) R.color.readtrace_on_accent else R.color.readtrace_ink),
         )
     }
 

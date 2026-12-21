@@ -82,7 +82,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="VOL. I"
-                    android:textColor="@color/readtrace_gold_accent"
+                    android:textColor="@color/readtrace_gold_text"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -295,7 +295,7 @@
                 android:gravity="center"
                 android:letterSpacing="0.06"
                 android:text="＋ 添加新作"
-                android:textColor="@color/white"
+                android:textColor="@color/readtrace_on_accent"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -468,7 +468,7 @@
                             android:elevation="10dp"
                             android:gravity="center"
                             android:padding="6dp"
-                            android:textColor="@color/readtrace_ink"
+                            android:textColor="@color/readtrace_on_dark_surface"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             tools:text="小王子" />
@@ -515,7 +515,7 @@
                             android:paddingTop="2dp"
                             android:paddingEnd="8dp"
                             android:paddingBottom="2dp"
-                            android:textColor="@color/readtrace_gold_accent"
+                            android:textColor="@color/readtrace_gold_text"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             tools:text="★ 9.8 · 精神珍藏" />
@@ -543,7 +543,7 @@
                         android:fontFamily="sans"
                         android:gravity="center"
                         android:text="回看阅读痕迹"
-                        android:textColor="@color/white"
+                        android:textColor="@color/readtrace_on_accent"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
 
@@ -838,7 +838,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="那年今日 · 时光回溯"
-                android:textColor="#3D2E1E"
+                android:textColor="@color/readtrace_parchment_title"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -848,7 +848,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingExtra="3dp"
-                android:textColor="#2A2016"
+                android:textColor="@color/readtrace_parchment_body"
                 android:textSize="13.5sp" />
 
             <TextView
@@ -858,8 +858,68 @@
                 android:layout_marginTop="4dp"
                 android:gravity="end"
                 android:text="轻触唤醒那段记忆"
-                android:textColor="#7A6852"
+                android:textColor="@color/readtrace_parchment_hint"
                 android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <!-- 4.5 近期收藏 · 最近添加横滑带 -->
+        <LinearLayout
+            android:id="@+id/recentShowcaseSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:drawableStart="@drawable/ic_clock_line"
+                    android:drawablePadding="6dp"
+                    android:fontFamily="serif"
+                    android:text="近期收藏 · 最近添加"
+                    android:textColor="@color/readtrace_ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnRecentSeeAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_secondary_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp"
+                    android:text="全部"
+                    android:textColor="@color/readtrace_ink"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/recentStripContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingEnd="4dp" />
+            </HorizontalScrollView>
         </LinearLayout>
 
         <!-- 4.6 💖 我的最爱 · 心选展厅横滑带 (P28 → P35 加入主页第二页) -->
@@ -1154,7 +1214,7 @@
                         android:elevation="6dp"
                         android:gravity="center"
                         android:padding="4dp"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="@color/readtrace_on_dark_surface"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
                         tools:text="EVA" />

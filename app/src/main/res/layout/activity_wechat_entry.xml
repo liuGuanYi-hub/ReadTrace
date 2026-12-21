@@ -45,7 +45,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="4dp"
             android:text="沙盒模拟授权"
-            android:textColor="#FA9D3B"
+            android:textColor="#A85808"
             android:textSize="11sp" />
 
         <!-- 授权信息预览 -->
@@ -88,7 +88,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="微信昵称与头像"
-                    android:textColor="#B2B2B2"
+                    android:textColor="#666666"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
@@ -99,7 +99,7 @@
             android:layout_marginTop="14dp"
             android:lineSpacingExtra="3dp"
             android:text="将用于生成你的策展人通行证，仅保存在本机，不会上传至任何服务器。"
-            android:textColor="#7F7F7F"
+            android:textColor="#666666"
             android:textSize="11.5sp" />
 
         <!-- 操作按钮 -->
@@ -136,7 +136,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="12dp"
             android:text="阅痕 · 记录看过的作品，也记录当时的自己"
-            android:textColor="#C8C8C8"
+            android:textColor="#737373"
             android:textSize="10sp" />
     </LinearLayout>
 </FrameLayout>

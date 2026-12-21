@@ -54,7 +54,7 @@
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
                     android:text="策展人入驻"
-                    android:textColor="@color/white"
+                    android:textColor="@color/readtrace_on_accent"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -164,6 +164,40 @@
             android:layout_marginTop="20dp"
             android:text="个人展厅与成就"
             android:textSize="16.5sp" />
+
+        <!-- 近期收藏 -->
+        <LinearLayout
+            android:id="@+id/profileRecentPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_glass_panel"
+            android:clickable="true"
+            android:elevation="4dp"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableStart="@drawable/ic_clock_line"
+                android:drawablePadding="6dp"
+                android:fontFamily="sans"
+                android:text="近期收藏 · 最近添加"
+                android:textColor="@color/readtrace_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans"
+                android:text="按添加时间倒序分组，快速回看最近收录的书籍、番剧、影视、游戏与音乐"
+                android:textColor="@color/readtrace_muted"
+                android:textSize="12.5sp" />
+        </LinearLayout>
 
         <!-- ❤️ 我的最爱 (P28) -->
         <LinearLayout
@@ -488,7 +522,7 @@
                         android:paddingTop="2dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="2dp"
-                        android:textColor="@color/readtrace_accent"
+                        android:textColor="@color/readtrace_on_accent"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="v1.0.11" />

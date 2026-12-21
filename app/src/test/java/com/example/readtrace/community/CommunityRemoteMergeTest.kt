@@ -1,5 +1,6 @@
 package com.example.readtrace.community
 
+import android.app.Application
 import android.content.Context
 import com.example.readtrace.community.repository.CommunityRepository
 import org.json.JSONArray
@@ -28,7 +29,7 @@ import org.robolectric.annotation.Config
  * 因此每个用例只断言自己关心的切片，不假设列表的初始形态。
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class CommunityRemoteMergeTest {
 
     private lateinit var context: Context

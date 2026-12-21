@@ -342,7 +342,7 @@ class AddBookActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.white else R.color.readtrace_ink),
+                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink),
             )
         }
     }
@@ -564,7 +564,7 @@ class AddBookActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.white else R.color.readtrace_ink),
+                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink),
             )
         }
     }
@@ -797,7 +797,7 @@ class AddBookActivity : AppCompatActivity() {
                 setTextColor(
                     ContextCompat.getColor(
                         this@AddBookActivity,
-                        if (isSelected) R.color.white else R.color.readtrace_ink,
+                        if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink,
                     ),
                 )
             }
@@ -913,15 +913,16 @@ class AddBookActivity : AppCompatActivity() {
                 text = "+ $tag"
                 textSize = 12f
                 setPadding(22, 10, 22, 10)
-                background = getDrawable(R.drawable.bg_dark_chip)
-                setTextColor(android.graphics.Color.parseColor("#CCFFFFFF"))
+                background = getDrawable(R.drawable.bg_status_chip)
+                setTextColor(ContextCompat.getColor(this@AddBookActivity, R.color.readtrace_ink))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                 ).apply { marginEnd = 8 }
                 setOnClickListener {
                     HapticFeedbackEngine.lightClick(this@AddBookActivity)
-                    background = getDrawable(R.drawable.bg_dark_chip_selected)
+                    background = getDrawable(R.drawable.bg_status_chip_selected)
+                    setTextColor(ContextCompat.getColor(this@AddBookActivity, R.color.readtrace_on_accent))
                     appendTagToInput(tag)
                     isEnabled = false
                     alpha = 0.5f

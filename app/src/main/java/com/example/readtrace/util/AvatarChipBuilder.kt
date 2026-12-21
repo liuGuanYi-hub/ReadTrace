@@ -70,7 +70,7 @@ object AvatarChipBuilder {
                 setTextColor(
                     ContextCompat.getColor(
                         context,
-                        if (isSelected) R.color.white else R.color.readtrace_muted,
+                        if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_muted,
                     )
                 )
                 gravity = Gravity.CENTER

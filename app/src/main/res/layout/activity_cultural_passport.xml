@@ -34,7 +34,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="7dp"
             android:text="导出长图"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/readtrace_on_accent"
             android:textSize="13.5sp"
             android:textStyle="bold" />
     </RelativeLayout>
@@ -58,7 +58,7 @@
             android:gravity="center"
             android:paddingVertical="8dp"
             android:text="追番入境签证 (71部)"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/readtrace_on_accent"
             android:textSize="13sp"
             android:textStyle="bold" />
 

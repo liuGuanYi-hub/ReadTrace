@@ -31,6 +31,12 @@ object PresetSeedManager {
     private var seedChecked = false
     private val seedLock = Any()
 
+    internal fun resetSeedCheckForTest() {
+        synchronized(seedLock) {
+            seedChecked = false
+        }
+    }
+
     private fun currentTimestamp(): String = BookDatabaseHelper.currentTimestamp()
 
     /** 将当前数据库文件复制为 readtrace.db.bak_v{version} 快照（已存在则跳过，失败不阻塞开库） */

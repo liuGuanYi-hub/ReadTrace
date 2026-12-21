@@ -158,7 +158,7 @@
                 android:background="@drawable/bg_status_chip_selected"
                 android:clickable="true"
                 android:focusable="true"
-                android:textColor="@color/white" />
+                android:textColor="@color/readtrace_on_accent" />
 
             <TextView
                 android:id="@+id/previewStatusReading"
@@ -199,7 +199,7 @@
         android:gravity="center"
         android:padding="14dp"
         android:text="@string/discover_add_button"
-        android:textColor="@color/white"
+        android:textColor="@color/readtrace_on_accent"
         android:textSize="15sp"
         android:textStyle="bold" />
 </LinearLayout>

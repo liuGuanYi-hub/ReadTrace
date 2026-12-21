@@ -295,7 +295,7 @@ class MediaHubActivity : AppCompatActivity() {
         )
         chips.forEach { (chip, isSelected) ->
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.white else R.color.readtrace_ink))
+            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
         }
     }
 
@@ -373,14 +373,14 @@ class MediaHubActivity : AppCompatActivity() {
 
     private fun updateTagChips() {
         hubTagAll.setBackgroundResource(if (selectedTag == null) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-        hubTagAll.setTextColor(ContextCompat.getColor(this, if (selectedTag == null) R.color.white else R.color.readtrace_ink))
+        hubTagAll.setTextColor(ContextCompat.getColor(this, if (selectedTag == null) R.color.readtrace_on_accent else R.color.readtrace_ink))
 
         for (i in 1 until hubTagGroup.childCount) {
             val chip = hubTagGroup.getChildAt(i) as? TextView ?: continue
             val tagText = chip.text.toString().substringBeforeLast(" (")
             val isSelected = selectedTag == tagText
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.white else R.color.readtrace_ink))
+            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
         }
     }
 

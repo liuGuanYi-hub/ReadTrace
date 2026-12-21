@@ -193,6 +193,13 @@ class ProfileFragment : Fragment() {
             true
         }
 
+        // 近期收藏入口
+        val profileRecentPanel = view?.findViewById<View>(R.id.profileRecentPanel)
+        profileRecentPanel?.setOnClickListener {
+            com.example.readtrace.util.HapticFeedbackEngine.lightClick(requireContext())
+            startActivity(com.example.readtrace.RecentCollectionsActivity.createIntent(requireContext()))
+        }
+
         // P28 我的最爱跨媒介心选展厅
         view?.findViewById<View>(R.id.profileFavoritesPanel)?.setOnClickListener {
             com.example.readtrace.util.HapticFeedbackEngine.lightClick(requireContext())
@@ -235,6 +242,7 @@ class ProfileFragment : Fragment() {
         }
 
         listOfNotNull<View>(
+            profileRecentPanel,
             profileBadgePanel, profileBackupPanel, profileTrashPanel,
             profileChangelogPanel, profileVersionPanel
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }

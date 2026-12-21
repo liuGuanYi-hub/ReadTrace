@@ -182,7 +182,7 @@
                 android:lineSpacingMultiplier="1.25"
                 android:maxLines="3"
                 android:text="“向着蔚蓝的晴空挥手作别，那滴落在手心的泪水，终会化为滋润大地的春雨。”"
-                android:textColor="#3D3020"
+                android:textColor="@color/readtrace_parchment_body"
                 android:textSize="14sp"
                 android:textStyle="italic" />
 
@@ -195,7 +195,7 @@
                 android:gravity="end"
                 android:maxLines="2"
                 android:text="—— ヨルシカ 《晴る》"
-                android:textColor="#8C6E40"
+                android:textColor="@color/readtrace_parchment_hint"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -82,7 +82,7 @@ object AiStoryAssistantBottomSheet {
                     analysis.characters.forEach { char ->
                         val charCard = LinearLayout(activity).apply {
                             orientation = LinearLayout.VERTICAL
-                            setBackgroundResource(R.drawable.bg_dark_chip)
+                            setBackgroundResource(R.drawable.bg_status_chip)
                             setPadding(dp(12), dp(10), dp(12), dp(10))
                             val lp = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -130,7 +130,7 @@ object AiStoryAssistantBottomSheet {
                     analysis.outline.forEach { item ->
                         val outlineCard = LinearLayout(activity).apply {
                             orientation = LinearLayout.VERTICAL
-                            setBackgroundResource(R.drawable.bg_dark_chip)
+                            setBackgroundResource(R.drawable.bg_status_chip)
                             setPadding(dp(12), dp(10), dp(12), dp(10))
                             val lp = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.MATCH_PARENT,

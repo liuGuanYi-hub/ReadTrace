@@ -58,7 +58,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="保存相册"
-            android:textColor="@color/white"
+            android:textColor="@color/readtrace_on_accent"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -86,7 +86,7 @@
             android:fontFamily="sans"
             android:gravity="center"
             android:text="宣纸"
-            android:textColor="@color/white"
+            android:textColor="@color/readtrace_on_accent"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -240,7 +240,7 @@
                         android:fontFamily="serif"
                         android:gravity="center"
                         android:text="阅\n痕"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/readtrace_on_accent"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -284,7 +284,7 @@
                     android:layout_gravity="end"
                     android:layout_marginTop="16dp"
                     android:fontFamily="sans"
-                    android:textColor="#9E9284"
+                    android:textColor="#6B5F51"
                     android:textSize="12sp"
                     tools:text="— 第 21 章 · P.85" />
 
@@ -310,7 +310,7 @@
                         android:layout_weight="1"
                         android:fontFamily="sans"
                         android:text="阅痕 ReadTrace · 个人精神印记"
-                        android:textColor="#B0A69A"
+                        android:textColor="#6E6254"
                         android:textSize="11sp" />
 
                     <TextView
@@ -318,7 +318,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
-                        android:textColor="#B0A69A"
+                        android:textColor="#6E6254"
                         android:textSize="11sp"
                         tools:text="2026.08.24" />
                 </LinearLayout>

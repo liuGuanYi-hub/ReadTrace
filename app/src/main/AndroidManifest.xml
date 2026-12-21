@@ -47,6 +47,9 @@
         <activity
             android:name=".CuratorFavoritesActivity"
             android:exported="false" />
+        <activity
+            android:name=".RecentCollectionsActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

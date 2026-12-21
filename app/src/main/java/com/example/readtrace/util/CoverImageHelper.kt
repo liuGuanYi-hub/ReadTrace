@@ -351,13 +351,14 @@ object CoverImageHelper {
         }
 
         val appContext = imageView.context.applicationContext
-        // 预置封面键在此解析为国内图源 URL；磁盘缓存键始终取存储键，更换图源后缓存依然命中
+        // 离线优先：APK 已内置该封面资产（assets/covers/*.webp）时直接本地解码，不排队等待网络
+        val bundledAssetUri = resolveBundledAssetUri(appContext, trimmed)
         val networkUrl = when {
+            bundledAssetUri != null -> null
             trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true) -> trimmed
             isLanCoverKey(trimmed) -> resolveLanCoverUrl(appContext, trimmed)
             else -> null
         }
-        val bundledAssetUri = if (networkUrl == null) resolveBundledAssetUri(appContext, trimmed) else null
 
         // 4. 将所有磁盘检查、哈希计算与解码操作完全推入后台线程池
         imageExecutor.execute {
@@ -366,17 +367,10 @@ object CoverImageHelper {
 
             var bitmap: Bitmap? = null
 
-            if (networkUrl != null) {
-                bitmap = downloadRemoteCover(appContext, networkUrl, THUMB_WIDTH, THUMB_HEIGHT, cacheKeyFor = trimmed)
-                // 弱网/图源不可达时，预置封面键回退 APK 内置兜底资产，避免裸占位图
-                if (bitmap == null) {
-                    bitmap = resolveBundledAssetUri(appContext, trimmed)?.let {
-                        decodeSampledBitmapFromAsset(appContext, it, THUMB_WIDTH, THUMB_HEIGHT)
-                    }
-                }
-            } else if (bundledAssetUri != null) {
-                // 映射未收录的键回退 APK 内置兜底封面
+            if (bundledAssetUri != null) {
                 bitmap = decodeSampledBitmapFromAsset(appContext, bundledAssetUri, THUMB_WIDTH, THUMB_HEIGHT)
+            } else if (networkUrl != null) {
+                bitmap = downloadRemoteCover(appContext, networkUrl, THUMB_WIDTH, THUMB_HEIGHT, cacheKeyFor = trimmed)
             } else {
                 val file = File(trimmed)
                 if (file.exists() && file.isFile) {

@@ -75,6 +75,7 @@ class SeedSnapshotTest {
         val db = SQLiteDatabase.create(null)
         var failure: Throwable? = null
         try {
+            PresetSeedManager.resetSeedCheckForTest()
             DatabaseMigrator.onCreate(db)
             PresetSeedManager.runPresetSeedsOnce(context, db) {}
         } catch (t: Throwable) {

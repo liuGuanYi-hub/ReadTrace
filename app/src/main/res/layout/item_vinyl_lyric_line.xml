@@ -7,7 +7,7 @@
     android:fontFamily="serif"
     android:paddingVertical="10dp"
     android:paddingHorizontal="16dp"
-    android:textColor="#80C0A87A"
+    android:textColor="#B8A47E"
     android:textSize="14sp"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"

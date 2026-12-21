@@ -168,7 +168,7 @@ class GameCartridgePosterActivity : AppCompatActivity() {
                 textSize = 13f
                 setPadding(dpToPx(12f), dpToPx(6f), dpToPx(12f), dpToPx(6f))
                 setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
-                setTextColor(if (isSelected) Color.WHITE else Color.parseColor("#E2E8F0"))
+                setTextColor(if (isSelected) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E2E8F0"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,

@@ -203,15 +203,15 @@ class ExLibrisStudioActivity : AppCompatActivity() {
 
         val isParchment = current == ExLibrisStampView.Theme.PARCHMENT
         btnParchment?.setBackgroundResource(if (isParchment) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
-        btnParchment?.setTextColor(if (isParchment) Color.WHITE else Color.parseColor("#FFE6AA"))
+        btnParchment?.setTextColor(if (isParchment) getColor(R.color.readtrace_on_accent) else Color.parseColor("#FFE6AA"))
 
         val isMidnight = current == ExLibrisStampView.Theme.MIDNIGHT
         btnMidnight?.setBackgroundResource(if (isMidnight) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
-        btnMidnight?.setTextColor(if (isMidnight) Color.WHITE else Color.parseColor("#E5C07B"))
+        btnMidnight?.setTextColor(if (isMidnight) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E5C07B"))
 
         val isWoodcut = current == ExLibrisStampView.Theme.WOODCUT
         btnWoodcut?.setBackgroundResource(if (isWoodcut) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
-        btnWoodcut?.setTextColor(if (isWoodcut) Color.WHITE else Color.parseColor("#EAE2D5"))
+        btnWoodcut?.setTextColor(if (isWoodcut) getColor(R.color.readtrace_on_accent) else Color.parseColor("#EAE2D5"))
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package com.example.readtrace.util
 
+import android.app.Application
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -29,7 +30,7 @@ import org.robolectric.annotation.Config
  * 与 [QuietModeTest] 出于同一原因的既有做法一致。
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class CoverImageCacheKeyTest {
 
     private val cover = "https://lain.bgm.tv/pic/cover/l/ab/cd/12345.jpg"

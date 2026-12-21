@@ -30,7 +30,7 @@
             android:background="@drawable/bg_book_card"
             android:gravity="center"
             android:padding="4dp"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="@color/readtrace_on_dark_surface"
             android:textSize="12sp"
             android:textStyle="bold"
             tools:text="小王子" />
@@ -125,7 +125,7 @@
                 android:background="@drawable/bg_primary_button"
                 android:gravity="center"
                 android:text="沉浸品读"
-                android:textColor="@color/white"
+                android:textColor="@color/readtrace_on_accent"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>

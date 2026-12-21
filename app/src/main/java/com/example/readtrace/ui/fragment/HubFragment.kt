@@ -60,6 +60,9 @@ class HubFragment : Fragment() {
     private lateinit var arcCountMovie: TextView
     private lateinit var arcCountGame: TextView
     private lateinit var arcCountMusic: TextView
+    private lateinit var recentShowcaseSection: View
+    private lateinit var recentStripContainer: android.widget.LinearLayout
+    private lateinit var btnRecentSeeAll: View
     private lateinit var favShowcaseSection: View
     private lateinit var favStripContainer: android.widget.LinearLayout
     private lateinit var btnFavSeeAll: View
@@ -308,6 +311,9 @@ class HubFragment : Fragment() {
         arcCountMovie = view.findViewById(R.id.arcCountMovie)
         arcCountGame = view.findViewById(R.id.arcCountGame)
         arcCountMusic = view.findViewById(R.id.arcCountMusic)
+        recentShowcaseSection = view.findViewById(R.id.recentShowcaseSection)
+        recentStripContainer = view.findViewById(R.id.recentStripContainer)
+        btnRecentSeeAll = view.findViewById(R.id.btnRecentSeeAll)
         favShowcaseSection = view.findViewById(R.id.favShowcaseSection)
         favStripContainer = view.findViewById(R.id.favStripContainer)
         btnFavSeeAll = view.findViewById(R.id.btnFavSeeAll)
@@ -373,6 +379,12 @@ class HubFragment : Fragment() {
         importPresetBtn.setOnClickListener { showImportCsvDialog() }
         trashBtn.setOnClickListener { startActivity(TrashActivity.createIntent(requireContext())) }
         backupBtn.setOnClickListener { startActivity(Intent(requireContext(), BackupActivity::class.java)) }
+
+        // 近期收藏「全部」入口
+        btnRecentSeeAll.setOnClickListener {
+            startActivity(com.example.readtrace.RecentCollectionsActivity.createIntent(requireContext()))
+        }
+        ViewAnimationHelper.attachSpringTouch(btnRecentSeeAll)
 
         // 💖 P28→P35：第二页「我的最爱」区块「全部」入口
         btnFavSeeAll.setOnClickListener {
@@ -510,7 +522,49 @@ class HubFragment : Fragment() {
         loadDailyQuoteAsync()
 
         renderMemoryCard()
+        renderRecentStrip(allBooks)
         renderFavoriteStrip()
+    }
+
+    /** 近期收藏横滑带：仅按添加时间倒序展示近 30 天内新增的作品（最多 10 部），无近期新增时整块隐藏 */
+    private fun renderRecentStrip(allBooks: List<Book>) {
+        if (!::recentStripContainer.isInitialized) return
+        val recent = com.example.readtrace.util.RecentCollectionHelper.sortRecent(
+            allBooks,
+            windowDays = com.example.readtrace.util.RecentCollectionHelper.DEFAULT_RECENT_DAYS,
+            limit = 10,
+        )
+        if (recent.isEmpty()) {
+            recentShowcaseSection.visibility = View.GONE
+            return
+        }
+        recentShowcaseSection.visibility = View.VISIBLE
+        recentStripContainer.removeAllViews()
+        val inflater = layoutInflater
+        val cardGap = (6 * resources.displayMetrics.density).toInt()
+        recent.forEach { book ->
+            val card = inflater.inflate(R.layout.item_hub_favorite_card, recentStripContainer, false)
+            val lp = card.layoutParams as? ViewGroup.MarginLayoutParams
+            if (lp != null) {
+                lp.marginEnd = cardGap
+                card.layoutParams = lp
+            }
+            val cover = card.findViewById<ImageView>(R.id.favCardCover)
+            val placeholder = card.findViewById<TextView>(R.id.favCardPlaceholder)
+            val badge = card.findViewById<TextView>(R.id.favCardRank)
+            val title = card.findViewById<TextView>(R.id.favCardTitle)
+            placeholder.text = "${book.mediaType.emoji}\n${book.title.take(4)}"
+            com.example.readtrace.util.CoverImageHelper.loadCover(cover, book.coverUrl, placeholder)
+            title.text = book.title
+            badge.setBackgroundResource(R.drawable.bg_recent_date_pill)
+            badge.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.readtrace_ink))
+            badge.text = com.example.readtrace.util.RecentCollectionHelper.formatShortTag(book.createdAt)
+            card.setOnClickListener {
+                startActivity(BookDetailActivity.createIntent(requireContext(), book.id))
+            }
+            ViewAnimationHelper.attachSpringTouch(card)
+            recentStripContainer.addView(card)
+        }
     }
 
     /** 💖 P28→P35：主页第二页「我的最爱 · 心选展厅」横滑带（无收藏时整块隐藏） */

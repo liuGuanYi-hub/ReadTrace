@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="5dp"
+    android:layout_marginEnd="16dp"
+    android:layout_marginBottom="5dp"
+    android:background="@drawable/bg_glass_panel_soft"
+    android:clickable="true"
+    android:elevation="2dp"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <FrameLayout
+        android:layout_width="52dp"
+        android:layout_height="76dp"
+        android:clipToOutline="true">
+
+        <ImageView
+            android:id="@+id/recentCover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_book_card"
+            android:clipToOutline="true"
+            android:contentDescription="作品封面"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/recentCoverPlaceholder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_book_placeholder"
+            android:fontFamily="serif"
+            android:gravity="center"
+            android:padding="4dp"
+            android:textColor="@color/readtrace_muted"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/recentTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans"
+                android:maxLines="1"
+                android:textColor="@color/readtrace_ink"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="影之刃零" />
+
+            <TextView
+                android:id="@+id/recentAddedBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_status_pill"
+                android:fontFamily="sans"
+                android:paddingStart="7dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="7dp"
+                android:paddingBottom="2dp"
+                android:textColor="@color/readtrace_accent"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                tools:text="今天 18:35" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/recentMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="sans"
+            android:maxLines="1"
+            android:textColor="@color/readtrace_muted"
+            android:textSize="12sp"
+            tools:text="游戏 · 灵游坊 (S-GAME)" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/recentRating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans"
+                android:textColor="@color/readtrace_gold_text"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="★ 9.0" />
+
+            <TextView
+                android:id="@+id/recentStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:fontFamily="sans"
+                android:textColor="@color/readtrace_muted"
+                android:textSize="11.5sp"
+                tools:text="已通关" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

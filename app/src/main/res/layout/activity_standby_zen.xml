@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="—"
-            android:textColor="#66FFFFFF"
+            android:textColor="#A6FFFFFF"
             android:textSize="14sp" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="26dp"
             android:text="放下手机，与书共处 · 屏幕保持常亮"
-            android:textColor="#44FFFFFF"
+            android:textColor="#99FFFFFF"
             android:textSize="12sp" />
     </LinearLayout>
 

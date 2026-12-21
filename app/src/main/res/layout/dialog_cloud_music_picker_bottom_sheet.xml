@@ -59,10 +59,10 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:layout_marginStart="10dp"
-            android:background="@drawable/bg_close_glass"
+            android:background="@drawable/bg_close_glass_dark"
             android:gravity="center"
             android:text="✕"
-            android:textColor="@color/close_glass_text"
+            android:textColor="@color/player_text_primary"
             android:textSize="13sp" />
     </RelativeLayout>
 

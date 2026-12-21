@@ -66,7 +66,7 @@ object PersonalizedDiscoveryBottomSheet {
                 text = "#$tag ($count)"
                 textSize = 11.5f
                 setTextColor(activity.getColor(R.color.readtrace_ink))
-                setBackgroundResource(R.drawable.bg_dark_chip)
+                setBackgroundResource(R.drawable.bg_status_chip)
                 setPadding(dp(10), dp(4), dp(10), dp(4))
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -93,7 +93,7 @@ object PersonalizedDiscoveryBottomSheet {
             works.forEach { work ->
                 val card = LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL
-                    setBackgroundResource(R.drawable.bg_dark_chip)
+                    setBackgroundResource(R.drawable.bg_status_chip)
                     setPadding(dp(14), dp(12), dp(14), dp(12))
                     val lp = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -125,9 +125,9 @@ object PersonalizedDiscoveryBottomSheet {
                         val ratingView = TextView(activity).apply {
                             text = "★ ${work.rating}"
                             textSize = 12.5f
-                            setTextColor(Color.parseColor("#9E7638"))
+                            setTextColor(activity.getColor(R.color.readtrace_gold_text))
                             setTypeface(null, android.graphics.Typeface.BOLD)
-                            setBackgroundResource(R.drawable.bg_status_chip)
+                            setBackgroundResource(R.drawable.bg_gold_badge)
                             setPadding(dp(8), dp(3), dp(8), dp(3))
                         }
                         addView(titleCol)
