@@ -83,13 +83,21 @@ object ThemeTransitionPlayer {
             return
         }
 
-        // 新 Activity 就绪后接续扩散动画；超时兜底防状态卡死
+        // 新 Activity 就绪后接续扩散动画；仅匹配同一 Activity 类的新实例，防止跨页错盖快照
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        lateinit var timeoutRunnable: Runnable
         val callback = object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(resumed: android.app.Activity) {
-                // 旧实例在冻结瞬间的 resume 不处理；等待 recreate 产出的新实例
-                if (resumed === activity) return
+                // 旧实例在冻结瞬间的 resume 不处理；且仅接管同类型的新实例
+                if (resumed === activity || resumed.javaClass != activity.javaClass) return
+                if (resumed.isFinishing || resumed.isDestroyed) return
+                mainHandler.removeCallbacks(timeoutRunnable)
                 activity.application.unregisterActivityLifecycleCallbacks(this)
-                val bitmap = pendingSnapshot ?: return
+                val bitmap = pendingSnapshot
+                if (bitmap == null) {
+                    releaseTransition()
+                    return
+                }
                 startCenterOutReveal(resumed, bitmap)
             }
 
@@ -100,7 +108,13 @@ object ThemeTransitionPlayer {
             override fun onActivitySaveInstanceState(p0: android.app.Activity, p1: Bundle) = Unit
             override fun onActivityDestroyed(p0: android.app.Activity) = Unit
         }
+        timeoutRunnable = Runnable {
+            activity.application.unregisterActivityLifecycleCallbacks(callback)
+            (freeze.parent as? ViewGroup)?.removeView(freeze)
+            releaseTransition()
+        }
         activity.application.registerActivityLifecycleCallbacks(callback)
+        mainHandler.postDelayed(timeoutRunnable, PENDING_TIMEOUT_MS)
 
         mutateTheme()
     }
@@ -114,19 +128,44 @@ object ThemeTransitionPlayer {
         }
 
         val reveal = HoleRevealView(activity, snapshot, holeRadius = 0f)
+        var cleanedUp = false
+        var animator: android.animation.ValueAnimator? = null
+        fun cleanupReveal(removeFromParent: Boolean = true) {
+            if (cleanedUp) return
+            cleanedUp = true
+            animator?.cancel()
+            animator = null
+            releaseTransition()
+            if (removeFromParent) {
+                (reveal.parent as? ViewGroup)?.removeView(reveal)
+            }
+        }
+
+        reveal.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                reveal.removeOnAttachStateChangeListener(this)
+                cleanupReveal(removeFromParent = false)
+            }
+        })
+
         runCatching {
             decor.addView(
                 reveal,
                 ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
             )
         }.onFailure {
-            releaseTransition()
+            cleanupReveal()
             return
         }
 
         reveal.post {
+            if (cleanedUp || !reveal.isAttachedToWindow) {
+                cleanupReveal()
+                return@post
+            }
             val maxRadius = hypot(reveal.width.toDouble(), reveal.height.toDouble()).toFloat() * 0.72f
-            val animator = android.animation.ValueAnimator.ofFloat(0f, maxRadius).apply {
+            animator = android.animation.ValueAnimator.ofFloat(0f, maxRadius).apply {
                 duration = HOLE_EXPAND_DURATION_MS
                 interpolator = DecelerateInterpolator(0.8f)
                 addUpdateListener { anim ->
@@ -134,23 +173,17 @@ object ThemeTransitionPlayer {
                     reveal.invalidate()
                 }
                 addListener(
-                    onEnd = {
-                        releaseTransition()
-                        (reveal.parent as? ViewGroup)?.removeView(reveal)
-                    },
+                    onEnd = { cleanupReveal() },
+                    onCancel = { cleanupReveal() },
                 )
             }
-            animator.start()
+            animator?.start()
         }
 
-        // 若界面重建链路异常导致新界面迟迟未接管，超时强制释放冻结态
+        // 若界面重建链路异常导致扩散动画未能启动或结束，超时强制释放冻结态
         reveal.postDelayed({
-            if (reveal.parent != null && transitionBusy) {
-                val current = reveal.holeRadius
-                if (current <= 0f) {
-                    releaseTransition()
-                    (reveal.parent as? ViewGroup)?.removeView(reveal)
-                }
+            if (!cleanedUp) {
+                cleanupReveal()
             }
         }, PENDING_TIMEOUT_MS + HOLE_EXPAND_DURATION_MS)
     }

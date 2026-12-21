@@ -156,17 +156,26 @@ class HubFragment : Fragment() {
         setupListeners()
         setupGyroscopeParallax()
 
-        // 卡片滚动进场：进入视口渐入上浮
-        scrollRevealAttachment = com.example.readtrace.util.ScrollReveal.attach(
-            view.findViewById(R.id.hubScroll),
-            listOf(
-                view.findViewById(R.id.heroCuratorialContainer),
-                view.findViewById(R.id.parchmentQuoteRibbon),
-                view.findViewById(R.id.memoryFlashbackRibbon),
-                view.findViewById(R.id.insightPanel),
-                view.findViewById(R.id.memoryPanel),
-            ),
+        // 卡片滚动进场：仅首次创建时播放；切换主题等重建恢复场景直接保持可见，避免切回展馆出现空白延迟
+        val revealTargets = listOf<View>(
+            view.findViewById(R.id.heroCuratorialContainer),
+            view.findViewById(R.id.parchmentQuoteRibbon),
+            view.findViewById(R.id.memoryFlashbackRibbon),
+            view.findViewById(R.id.insightPanel),
+            view.findViewById(R.id.memoryPanel),
         )
+        if (savedInstanceState == null) {
+            scrollRevealAttachment = com.example.readtrace.util.ScrollReveal.attach(
+                view.findViewById(R.id.hubScroll),
+                revealTargets,
+            )
+        } else {
+            scrollRevealAttachment = null
+            revealTargets.forEach {
+                it.alpha = 1f
+                it.translationY = 0f
+            }
+        }
 
         // 🗂️ P35 第一页「清爽记录台」：记录面板呈正方形（宽=高）并在首屏内垂直水平居中；
         // 策展主位等自然下沉到第二页及以后。
@@ -181,18 +190,24 @@ class HubFragment : Fragment() {
             headerPanel.minimumHeight = headerPanel.width
         }
 
-        // 🗂️ 记录台进场：轻微缩放 + 淡入（杂志封面翻开感）
-        headerPanel.alpha = 0f
-        headerPanel.scaleX = 0.96f
-        headerPanel.scaleY = 0.96f
-        headerPanel.animate()
-            .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setStartDelay(80L)
-            .setDuration(MotionTokens.Duration.CINEMATIC)
-            .setInterpolator(MotionTokens.Easing.ENTER)
-            .start()
+        // 🗂️ 记录台进场：轻微缩放 + 淡入（仅首次创建播放，重建恢复直接可见）
+        if (savedInstanceState == null) {
+            headerPanel.alpha = 0f
+            headerPanel.scaleX = 0.96f
+            headerPanel.scaleY = 0.96f
+            headerPanel.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setStartDelay(80L)
+                .setDuration(MotionTokens.Duration.CINEMATIC)
+                .setInterpolator(MotionTokens.Easing.ENTER)
+                .start()
+        } else {
+            headerPanel.alpha = 1f
+            headerPanel.scaleX = 1f
+            headerPanel.scaleY = 1f
+        }
     }
 
     private fun setupGyroscopeParallax() {
@@ -231,6 +246,7 @@ class HubFragment : Fragment() {
         if (hidden) {
             pauseHubVisualEffects()
         } else if (isResumed) {
+            scrollRevealAttachment?.recheck(animate = false)
             if (::gyroscopeHelper.isInitialized) gyroscopeHelper.start()
             if (!isHubScrolling) {
                 auroraBackgroundView.startAnimation()
