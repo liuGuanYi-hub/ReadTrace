@@ -112,12 +112,12 @@ object MindprintDao {
         val maxDim = dims.maxByOrNull { it.second }?.first ?: "depth"
 
         val (title, desc, dominant) = when (maxDim) {
-            "depth" -> Triple("🧠 深邃哲思探索者", "沉醉于对世界本质与生命哲理的深度审视，在思想高原上自由漫步。", "思想深度")
-            "artistry" -> Triple("🖋️ 唯美文学审美家", "对文字的韵律美、诗性意境与修辞质感具有极高的审美敏锐度。", "文笔意境")
-            "emotion" -> Triple("❤️ 细腻共鸣共情家", "在字里行间捕获最真挚的人性温热，以心感应万千生灵的喜怒哀乐。", "情感共鸣")
-            "logic" -> Triple("📐 严密理性格局派", "追求严丝合缝的因果规律与宏大世界构建，崇尚清晰有力的理性推演。", "逻辑构架")
-            "difficulty" -> Triple("⛰️ 硬核学术攀登者", "敢于直面深奥晦涩的经典大作与思想峻岭，在攀登中享受智识蜕变。", "思想门槛")
-            else -> Triple("🌿 纯粹心灵疗愈者", "在静谧的书海中寻找安顿与精神绿洲，温和而坚定地被文字抚慰。", "心灵治愈")
+            "depth" -> Triple("深邃哲思型", "偏好追问世界本质与生命哲理的深度作品。", "思想深度")
+            "artistry" -> Triple("文学审美型", "偏好文字韵律、诗性意境与细腻质感的作品。", "文笔意境")
+            "emotion" -> Triple("细腻共鸣型", "善于捕捉人物情绪与人性温度，容易与故事产生共鸣。", "情感共鸣")
+            "logic" -> Triple("理性结构型", "偏好因果严密、世界观扎实、推演清晰的作品。", "逻辑构架")
+            "difficulty" -> Triple("硬核攻坚型", "乐于挑战高门槛经典与复杂结构，享受深入解读的过程。", "思想门槛")
+            else -> Triple("温和疗愈型", "偏好安静松弛、能带来情绪安顿与余韵的作品。", "心灵治愈")
         }
 
         return com.example.readtrace.model.ReadingPersona(
@@ -227,7 +227,7 @@ object MindprintDao {
         if (randomCommentBook != null) {
             val quote = randomCommentBook.shortComment?.takeIf { it.isNotBlank() }
                 ?: randomCommentBook.review?.takeIf { it.isNotBlank() }
-                ?: "每一道心智印记，都是与文字的永恒交汇。"
+                ?: "记录看过的作品，也记录当时的自己。"
             return randomCommentBook to quote
         }
 

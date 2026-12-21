@@ -3,13 +3,14 @@ package com.example.readtrace.util
 import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.Window
-
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import com.example.readtrace.R
 
 /**
@@ -27,6 +28,7 @@ object ElegantConfirmDialog {
         cancelText: String = "取消",
         isDanger: Boolean = false,
         showCancel: Boolean = true,
+        posterTheme: PaletteExtractorHelper.DetailPosterTheme? = null,
         onConfirm: () -> Unit,
         onCancel: (() -> Unit)? = null,
     ) {
@@ -34,20 +36,32 @@ object ElegantConfirmDialog {
         fun dp(v: Int) = (v * density).toInt()
 
         val isDark = ThemeHelper.isDarkMode(activity)
+        val pt = posterTheme
         var dialog: Dialog? = null
 
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(20), dp(22), dp(20))
-            setBackgroundResource(R.drawable.bg_elegant_dialog)
+            if (pt != null) {
+                val bg = if (pt.isLightCanvas) ColorUtils.blendARGB(pt.canvasColor, Color.WHITE, 0.36f)
+                else ColorUtils.blendARGB(pt.canvasColor, Color.WHITE, 0.08f)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(22).toFloat()
+                    setColor(bg)
+                    setStroke(dp(1), pt.dividerColor)
+                }
+            } else {
+                setBackgroundResource(R.drawable.bg_elegant_dialog)
+            }
         }
 
         // 1. 标题
         val titleView = TextView(activity).apply {
             text = title
             textSize = 17f
-            setTextColor(activity.getColor(R.color.readtrace_ink))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(pt?.inkPrimary ?: ThemeHelper.resolveColor(activity, R.attr.rtInk))
+            setTypeface(typeface, Typeface.BOLD)
             letterSpacing = 0.02f
         }
         container.addView(titleView)
@@ -57,7 +71,7 @@ object ElegantConfirmDialog {
             val messageView = TextView(activity).apply {
                 text = message
                 textSize = 13.5f
-                setTextColor(activity.getColor(R.color.readtrace_muted))
+                setTextColor(pt?.inkSecondary ?: ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                 setLineSpacing(dp(4).toFloat(), 1f)
                 setPadding(0, dp(10), 0, 0)
             }
@@ -76,9 +90,18 @@ object ElegantConfirmDialog {
             val btnCancel = TextView(activity).apply {
                 text = cancelText
                 textSize = 14f
-                setTextColor(activity.getColor(R.color.readtrace_muted))
+                setTextColor(pt?.inkSecondary ?: ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                 setPadding(dp(16), dp(10), dp(16), dp(10))
-                setBackgroundResource(R.drawable.bg_status_chip)
+                if (pt != null) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(999).toFloat()
+                        setColor(Color.TRANSPARENT)
+                        setStroke(dp(1), pt.chipStrokeColor)
+                    }
+                } else {
+                    setBackgroundResource(R.drawable.bg_status_chip)
+                }
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -95,8 +118,14 @@ object ElegantConfirmDialog {
         val btnConfirm = TextView(activity).apply {
             text = confirmText
             textSize = 14f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(
+                when {
+                    isDanger -> Color.WHITE
+                    pt != null -> pt.primaryButtonText
+                    else -> Color.WHITE
+                }
+            )
             setPadding(dp(20), dp(10), dp(20), dp(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -106,16 +135,14 @@ object ElegantConfirmDialog {
             }
 
             if (isDanger) {
-                // 朱砂红危险按钮
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#C62828"))
-                    cornerRadius = dp(16).toFloat()
+                    setColor(pt?.dangerColor ?: Color.parseColor("#C62828"))
+                    cornerRadius = dp(999).toFloat()
                 }
             } else {
-                // 雅金高光按钮
                 background = GradientDrawable().apply {
-                    setColor(if (isDark) Color.parseColor("#996515") else Color.parseColor("#8C6D46"))
-                    cornerRadius = dp(16).toFloat()
+                    setColor(pt?.primaryButtonBg ?: if (isDark) Color.parseColor("#996515") else Color.parseColor("#8C6D46"))
+                    cornerRadius = dp(999).toFloat()
                 }
             }
 

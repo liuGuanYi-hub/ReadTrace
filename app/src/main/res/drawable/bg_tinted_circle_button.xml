@@ -2,12 +2,12 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="oval">
-            <solid android:color="@color/readtrace_accent_tint_pressed" />
+            <solid android:color="?attr/rtAccentTintPressed" />
         </shape>
     </item>
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/readtrace_accent_tint_bg" />
+            <solid android:color="?attr/rtAccentTintBg" />
         </shape>
     </item>
 </selector>

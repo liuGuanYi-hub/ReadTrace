@@ -64,7 +64,7 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
             chipMusic,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         // 解析传入的目标媒介类型；未指定时默认书籍
         val initialMediaVal = intent.getStringExtra(EXTRA_MEDIA_TYPE)
@@ -122,7 +122,7 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
 
         chipPairs.forEach { (chip, isSelected) ->
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
         }
     }
 
@@ -142,7 +142,7 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
                 // 更新顶部标题
                 scrollMainTitle.text = when (requestedType) {
                     MediaType.BOOK -> "阅历编年史 · 文学画卷"
-                    MediaType.ANIME -> "追番编年史 · 心智画卷"
+                    MediaType.ANIME -> "追番时间线"
                     MediaType.MOVIE -> "光影编年史 · 影画长卷"
                     MediaType.GAME -> "游戏编年史 · 征程画卷"
                     MediaType.MUSIC -> "乐音编年史 · 旋律画卷"
@@ -156,7 +156,7 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
                 val unitName = when (requestedType) {
                     MediaType.BOOK -> "本藏书"
                     MediaType.MOVIE -> "部光影"
-                    MediaType.GAME -> "款神作"
+                    MediaType.GAME -> "款游戏"
                     MediaType.MUSIC -> "首曲目"
                     MediaType.ANIME -> "部番剧"
                 }
@@ -215,7 +215,7 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
                     }
                     val shareSubject = when (selectedMediaType) {
                         MediaType.BOOK -> "文学阅历画卷"
-                        MediaType.ANIME -> "追番心智画卷"
+                        MediaType.ANIME -> "追番时间线"
                         MediaType.MOVIE -> "光影视听长卷"
                         MediaType.GAME -> "游戏征程卷轴"
                         MediaType.MUSIC -> "音乐旋律长卷"
@@ -225,7 +225,7 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
                         putExtra(Intent.EXTRA_STREAM, uri)
                         putExtra(
                             Intent.EXTRA_TEXT,
-                            "✨ 这是我在《阅痕》生成的「${shareSubject}」，记录了${shareSpan}的精神共鸣与 ${books.size} 部作品坐标。",
+                            "《阅痕》${shareSubject} · ${shareSpan} · 共 ${books.size} 部作品。",
                         )
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }

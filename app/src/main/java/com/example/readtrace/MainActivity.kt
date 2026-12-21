@@ -16,6 +16,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import com.example.readtrace.community.ui.CommunityFragment
+import com.example.readtrace.model.BookStatus
+import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.fragment.HubFragment
 import com.example.readtrace.ui.fragment.LibraryFragment
 import com.example.readtrace.ui.fragment.MemoirFragment
@@ -189,6 +191,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
+    /** 从主页等入口切换到「藏库」Tab 并预选指定媒介分类 */
+    fun openLibraryWithMedia(mediaType: MediaType) {
+        selectTab(TAB_LIBRARY)
+        val libraryFragment = fragments[TAB_LIBRARY] as? LibraryFragment
+        libraryFragment?.applyMediaFilter(mediaType)
+    }
+
+    /** 从主页「数据总览」等入口切换到「藏库」Tab 并按状态重置筛选（可选展开筛选抽屉） */
+    fun openLibraryWithOverviewFilter(status: BookStatus? = null, expandFilterDrawer: Boolean = false) {
+        selectTab(TAB_LIBRARY)
+        val libraryFragment = fragments[TAB_LIBRARY] as? LibraryFragment
+        libraryFragment?.applyOverviewFilter(status, expandFilterDrawer)
+    }
+
     private fun selectTab(index: Int) {
         val transaction = supportFragmentManager.beginTransaction()
 
@@ -272,8 +288,8 @@ class MainActivity : AppCompatActivity() {
             TabItem(tabProfile, tabProfileIcon, tabProfileLabel, TAB_PROFILE),
         )
 
-        val activeColor = ContextCompat.getColor(this, R.color.readtrace_accent_text)
-        val mutedColor = ContextCompat.getColor(this, R.color.readtrace_muted)
+        val activeColor = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText)
+        val mutedColor = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtMuted)
 
         tabViews.forEach { tab ->
             val isSelected = tab.index == selectedIndex

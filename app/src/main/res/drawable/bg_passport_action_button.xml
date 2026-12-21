@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 作品护照页顶部导出按钮：跟随全局 1/2/3/4 主题的轻盈透底胶囊 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape>
+            <solid android:color="?attr/rtAccentTintPressed" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <solid android:color="?attr/rtAccentTintBg" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+</selector>

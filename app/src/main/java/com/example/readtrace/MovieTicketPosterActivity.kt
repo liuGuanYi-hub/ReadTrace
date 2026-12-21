@@ -167,7 +167,7 @@ class MovieTicketPosterActivity : AppCompatActivity() {
                 textSize = 13f
                 setPadding(dpToPx(12f), dpToPx(6f), dpToPx(12f), dpToPx(6f))
                 setBackgroundResource(if (isSelected) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-                setTextColor(if (isSelected) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E0D8C8"))
+                setTextColor(if (isSelected) com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtOnAccent) else Color.parseColor("#D1D1D6"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -199,7 +199,7 @@ class MovieTicketPosterActivity : AppCompatActivity() {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(Intent.EXTRA_SUBJECT, "《阅痕》复古电影票根")
-                putExtra(Intent.EXTRA_TEXT, "🎟️ 《${currentMovie?.title}》光影印记 · 阅痕影院典藏票根")
+                putExtra(Intent.EXTRA_TEXT, "《${currentMovie?.title}》电影票根 · 阅痕")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(shareIntent, "分享电影票根"))

@@ -11,9 +11,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
 import com.example.readtrace.auth.BiometricAuthHelper
 import com.example.readtrace.auth.CuratorAccountManager
@@ -22,6 +25,7 @@ import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.model.CuratorCardTheme
 import com.example.readtrace.model.LoginType
+import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.CuratorPassCardView
@@ -36,13 +40,12 @@ class CuratorAuthActivity : AppCompatActivity() {
     private lateinit var layoutBiometricQuickLogin: View
     private lateinit var btnConfirmAuth: TextView
     private lateinit var btnContinueAsGuest: TextView
-    private lateinit var btnAuthBack: View
     private lateinit var layoutWeChatLogin: View
     private lateinit var layoutPhoneLogin: View
     private lateinit var tvWeChatLoginHint: TextView
 
-    private var selectedAvatarKey: String = "statue_david"
-    private var selectedTheme: CuratorCardTheme = CuratorCardTheme.OBSIDIAN_GOLD
+    private var selectedAvatarKey: String = "default_yue"
+    private var selectedTheme: CuratorCardTheme = CuratorCardTheme.PARCHMENT_WOOD
     private lateinit var accountManager: CuratorAccountManager
 
     /**
@@ -85,11 +88,19 @@ class CuratorAuthActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_curator_auth)
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.curatorAuthRoot)) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         accountManager = CuratorAccountManager.getInstance(this)
 
         initViews()
+        FloatingBack.install(this, lightInDayMode = true)
         setupAvatarSelector()
         setupListeners()
         updatePreview()
@@ -105,7 +116,6 @@ class CuratorAuthActivity : AppCompatActivity() {
         layoutBiometricQuickLogin = findViewById(R.id.layoutBiometricQuickLogin)
         btnConfirmAuth = findViewById(R.id.btnConfirmAuth)
         btnContinueAsGuest = findViewById(R.id.btnContinueAsGuest)
-        btnAuthBack = findViewById(R.id.btnAuthBack)
         layoutWeChatLogin = findViewById(R.id.layoutWeChatLogin)
         layoutPhoneLogin = findViewById(R.id.layoutPhoneLogin)
         tvWeChatLoginHint = findViewById(R.id.tvWeChatLoginHint)
@@ -115,7 +125,7 @@ class CuratorAuthActivity : AppCompatActivity() {
         }
 
         listOfNotNull(
-            btnConfirmAuth, btnContinueAsGuest, btnAuthBack,
+            btnConfirmAuth, btnContinueAsGuest,
             layoutBiometricQuickLogin, layoutWeChatLogin, layoutPhoneLogin,
         ).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
@@ -150,7 +160,6 @@ class CuratorAuthActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        btnAuthBack.setOnClickListener { finish() }
         btnContinueAsGuest.setOnClickListener { finish() }
 
         val textWatcher = object : TextWatcher {
@@ -171,19 +180,19 @@ class CuratorAuthActivity : AppCompatActivity() {
             val bio = etCuratorBio.text.toString().trim()
 
             if (nickname.isEmpty()) {
-                Toast.makeText(this, "请输入您的策展人昵称", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "请输入昵称", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             accountManager.login(
-                email = if (email.isEmpty()) "curator@readtrace.space" else email,
+                email = if (email.isEmpty()) "local@readtrace.space" else email,
                 nickname = nickname,
                 avatarKey = selectedAvatarKey,
                 onSuccess = { account ->
                     val updated = account.copy(bio = if (bio.isEmpty()) account.bio else bio, cardTheme = selectedTheme)
                     accountManager.updateAccount(updated)
                     HapticFeedbackEngine.stampImpact(this@CuratorAuthActivity)
-                    Toast.makeText(this, "✦ 欢迎入驻！策展人通行证已激活", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "账号已保存", Toast.LENGTH_SHORT).show()
                     finish()
                 }
             )
@@ -198,10 +207,10 @@ class CuratorAuthActivity : AppCompatActivity() {
         layoutBiometricQuickLogin.setOnClickListener {
             BiometricAuthHelper.authenticate(
                 activity = this,
-                title = "策展人快捷认证",
-                subtitle = "验证指纹或面容以解锁您的专属藏馆",
+                title = "快捷身份验证",
+                subtitle = "验证指纹或面容以解锁个人档案",
                 onSuccess = {
-                    Toast.makeText(this, "✦ 快捷验证通过，已解锁藏馆", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "验证通过", Toast.LENGTH_SHORT).show()
                     finish()
                 },
                 onError = { _, err ->
@@ -222,11 +231,11 @@ class CuratorAuthActivity : AppCompatActivity() {
 
         val previewAccount = CuratorAccount(
             userId = accountManager.currentAccount?.userId ?: "RT-8848-2026",
-            email = if (email.isEmpty()) "curator@readtrace.space" else email,
-            nickname = if (nickname.isEmpty()) "阅读策展人" else nickname,
-            bio = if (bio.isEmpty()) "在书海与光影中，雕刻精神的永恒轮廓。" else bio,
+            email = if (email.isEmpty()) "local@readtrace.space" else email,
+            nickname = if (nickname.isEmpty()) "阅痕用户" else nickname,
+            bio = if (bio.isEmpty()) "记录看过的作品，也记录当时的自己。" else bio,
             avatarKey = selectedAvatarKey,
-            curatorTitle = bound?.curatorTitle ?: "特约星河馆长",
+            curatorTitle = bound?.curatorTitle ?: "个人档案",
             cardTheme = selectedTheme,
             joinedDate = "2026-09-01",
             lastSyncTime = System.currentTimeMillis(),
@@ -274,19 +283,19 @@ class CuratorAuthActivity : AppCompatActivity() {
         accountManager.login(
             email = "wechat@readtrace.space",
             nickname = profile.nickname,
-            avatarKey = "cosmic_star",
+            avatarKey = "default_yue",
             loginType = LoginType.WECHAT,
             wechatOpenId = profile.openId,
             thirdPartyAvatarEmoji = profile.avatarEmoji,
-            curatorTitle = "星河互联馆长",
+            curatorTitle = "已绑定微信",
             onSuccess = { account ->
                 accountManager.updateAccount(
                     account.copy(
-                        bio = "微信互联 #${WeChatAuthManager.maskOpenId(profile.openId)} · 在书海与光影中雕刻精神的轮廓。"
+                        bio = "微信 ${WeChatAuthManager.maskOpenId(profile.openId)} · 仅保存在本机。"
                     )
                 )
                 HapticFeedbackEngine.stampImpact(this)
-                Toast.makeText(this, "✦ 微信授权成功，通行证已激活", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "微信授权成功", Toast.LENGTH_SHORT).show()
                 refreshFromAccount()
                 finish()
             }
@@ -297,7 +306,7 @@ class CuratorAuthActivity : AppCompatActivity() {
     private fun updateWeChatEntryHint() {
         tvWeChatLoginHint.text = when (WeChatAuthManager.currentMode()) {
             WeChatAuthManager.Mode.SANDBOX -> "沙盒模拟授权 · 未配置微信 AppID"
-            WeChatAuthManager.Mode.OFFICIAL -> "用微信昵称与头像生成通行证"
+            WeChatAuthManager.Mode.OFFICIAL -> "使用微信昵称与头像"
         }
     }
 

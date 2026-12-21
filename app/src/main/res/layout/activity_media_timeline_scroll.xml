@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/readtrace_background"
+    android:background="?attr/rtBackground"
     android:orientation="vertical">
 
     <!-- 顶部操作导航栏（整体下移给悬浮返回键让位，避免与标题/按钮挤在一起） -->
@@ -27,7 +27,7 @@
                 android:id="@+id/scrollMainTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="全景编年史 · 心智画卷"
+                android:text="时间线长图"
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="16.5sp"
                 android:textStyle="bold" />
@@ -36,7 +36,7 @@
                 android:id="@+id/scrollSubTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="全景时光 · 沉淀精神坐标"
+                android:text="按年份排列的作品时间线"
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -49,7 +49,7 @@
             android:gravity="center"
             android:paddingHorizontal="14dp"
             android:text="导出分享"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtAccentText"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -82,7 +82,7 @@
                 android:background="@drawable/bg_status_chip"
                 android:paddingHorizontal="12dp"
                 android:text="书籍"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="12sp" />
 
             <TextView
@@ -94,7 +94,7 @@
                 android:background="@drawable/bg_status_chip"
                 android:paddingHorizontal="12dp"
                 android:text="番剧"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="12sp" />
 
             <TextView
@@ -106,7 +106,7 @@
                 android:background="@drawable/bg_status_chip"
                 android:paddingHorizontal="12dp"
                 android:text="影视"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="12sp" />
 
             <TextView
@@ -118,7 +118,7 @@
                 android:background="@drawable/bg_status_chip"
                 android:paddingHorizontal="12dp"
                 android:text="游戏"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="12sp" />
 
             <TextView
@@ -130,7 +130,7 @@
                 android:background="@drawable/bg_status_chip"
                 android:paddingHorizontal="12dp"
                 android:text="音乐"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="12sp" />
         </LinearLayout>
     </HorizontalScrollView>

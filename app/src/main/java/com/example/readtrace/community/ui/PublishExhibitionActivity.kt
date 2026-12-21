@@ -59,7 +59,7 @@ class PublishExhibitionActivity : AppCompatActivity() {
         booksContainer = findViewById(R.id.publishBooksContainer)
         submitBtn = findViewById(R.id.publishSubmitBtn)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         avatarSelect.setOnClickListener {
             avatarIndex = (avatarIndex + 1) % avatars.size
@@ -81,7 +81,7 @@ class PublishExhibitionActivity : AppCompatActivity() {
             val empty = TextView(this).apply {
                 text = "你的书架暂无书籍，先去添加或导入一些作品吧！"
                 textSize = 13f
-                setTextColor(getColor(R.color.readtrace_muted))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
                 setPadding(10, 20, 10, 20)
             }
             booksContainer.addView(empty)
@@ -116,14 +116,14 @@ class PublishExhibitionActivity : AppCompatActivity() {
                 text = "${book.mediaType.emoji} ${book.title}"
                 textSize = 14f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(getColor(R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
 
             val metaView = TextView(this).apply {
                 text = "${book.category ?: "精选"} · ★${book.rating?.div(2.0) ?: "-"}"
                 textSize = 12f
-                setTextColor(getColor(R.color.readtrace_muted))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
             }
 
             row.addView(checkBox)
@@ -145,18 +145,18 @@ class PublishExhibitionActivity : AppCompatActivity() {
     private fun submitExhibition() {
         val title = titleInput.text.toString().trim()
         if (title.isEmpty()) {
-            titleInput.error = "请输入展厅主题名称"
+            titleInput.error = "请输入书单标题"
             titleInput.requestFocus()
             return
         }
 
         if (selectedBooks.isEmpty()) {
-            Toast.makeText(this, "请至少勾选 1 本参展作品", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "请至少选择 1 部作品", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val authorName = authorInput.text.toString().trim().ifBlank { "深居漫步者" }
-        val desc = descInput.text.toString().trim().ifBlank { "在静谧时光中与诸君分享这些滋养心灵的佳作。" }
+        val authorName = authorInput.text.toString().trim().ifBlank { "本地访客" }
+        val desc = descInput.text.toString().trim().ifBlank { "整理了一组喜欢的作品。" }
         val tags = selectedBooks.mapNotNull { it.category?.trim() }.filter { it.isNotEmpty() }.distinct()
 
         CommunityRepository.publishExhibition(
@@ -170,7 +170,7 @@ class PublishExhibitionActivity : AppCompatActivity() {
             context = this,
         )
 
-        Toast.makeText(this, "🎉 展厅发布成功！已在阅痕广场展示", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "已发布到广场", Toast.LENGTH_LONG).show()
         finish()
     }
 

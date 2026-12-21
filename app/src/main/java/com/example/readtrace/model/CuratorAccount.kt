@@ -12,10 +12,10 @@ enum class CuratorCardTheme(
     val surfaceGradientEnd: String,
     val accentColorHex: String,
 ) {
-    OBSIDIAN_GOLD("曜石黑金", "#E5C07B", "#1A1D1A", "#0E100E", "#C9A050"),
-    AURORA_EMERALD("极光翡绿", "#48C78E", "#11241C", "#08140E", "#3A6348"),
-    COSMIC_SAPPHIRE("深空星蓝", "#5E81AC", "#101B2B", "#080E18", "#88C0D0"),
-    PARCHMENT_WOOD("羊皮和纸", "#8C6E4A", "#F6F1E8", "#ECE2D0", "#9E7638"),
+    OBSIDIAN_GOLD("深灰", "#8E9AAF", "#202227", "#111216", "#64B5FF"),
+    AURORA_EMERALD("雾绿", "#34C759", "#162621", "#0C1513", "#30D158"),
+    COSMIC_SAPPHIRE("深蓝", "#0A84FF", "#162235", "#0C131F", "#64B5FF"),
+    PARCHMENT_WOOD("浅蓝", "#007AFF", "#F7FAFF", "#E8F0FC", "#007AFF"),
 }
 
 /**
@@ -40,9 +40,9 @@ enum class LoginType(
     val badge: String,
     val isBound: Boolean,
 ) {
-    MANUAL("手写入驻", "✍️", false),
-    WECHAT("微信互联", "💬", true),
-    PHONE("手机快捷登录", "📱", true),
+    MANUAL("本地使用", "", false),
+    WECHAT("微信登录", "", true),
+    PHONE("手机号登录", "", true),
 }
 
 /**
@@ -51,10 +51,10 @@ enum class LoginType(
 data class CuratorAccount(
     val userId: String = "RT-${(1000..9999).random()}-2026",
     val email: String = "",
-    val nickname: String = "阅读策展人",
-    val bio: String = "在书海与光影中，雕刻精神的永恒轮廓。",
-    val avatarKey: String = "statue_david",
-    val curatorTitle: String = "特约星河馆长",
+    val nickname: String = "本地访客",
+    val bio: String = "仅保存在本机，未绑定账号",
+    val avatarKey: String = "default_yue",
+    val curatorTitle: String = "个人档案",
     val cardTheme: CuratorCardTheme = CuratorCardTheme.PARCHMENT_WOOD,
     val joinedDate: String = "2026-09-01",
     val lastSyncTime: Long = 0L,
@@ -83,29 +83,29 @@ data class CuratorAccount(
     fun bindingBadge(): String {
         return when (loginType) {
             LoginType.WECHAT -> if (wechatOpenId.length > 10) {
-                "💬 微信 ${wechatOpenId.take(4)}****${wechatOpenId.takeLast(4)}"
+                "微信 ${wechatOpenId.take(4)}****${wechatOpenId.takeLast(4)}"
             } else {
-                "💬 微信互联"
+                "已绑微信"
             }
-            LoginType.PHONE -> "📱 ${phoneMasked.ifBlank { "已绑手机号" }}"
+            LoginType.PHONE -> "手机 ${phoneMasked.ifBlank { "已绑定" }}"
             LoginType.MANUAL -> ""
         }
     }
 
     companion object {
         val PRESET_AVATARS = listOf(
-            AvatarOption("statue_david", "大卫雕像", "🏛️", "古典理性与不朽美学"),
-            AvatarOption("cosmic_star", "星云漫游", "🌌", "深空探索与无垠思维"),
-            AvatarOption("cyber_monolith", "黑客方尖碑", "💎", "极客精神与数字解密"),
-            AvatarOption("vintage_turntable", "复古黑胶", "💽", "模拟黑胶与模拟质感"),
-            AvatarOption("film_director", "胶片导演", "🎬", "光影构图与叙事艺术"),
-            AvatarOption("scroll_scholar", "卷轴学者", "📜", "沉思默想与字句漫游"),
-            AvatarOption("sakura_otaku", "落樱馆长", "🌸", "二次元与物哀美学"),
-            AvatarOption("pixel_knight", "像素游侠", "🕹️", "第十艺术与游戏探索"),
-            AvatarOption("philosophy_owl", "密涅瓦之鸮", "🦉", "黄昏起飞的智慧印记"),
-            AvatarOption("aurora_prism", "极光棱镜", "✨", "光谱色散与四时光感"),
-            AvatarOption("origami_bird", "和纸千纸鹤", "🕊️", "纸张触感与手作温度"),
-            AvatarOption("time_capsule", "时空胶囊", "⏳", "时光印记与记忆沉淀"),
+            AvatarOption("default_yue", "默认", "阅", "简约单字"),
+            AvatarOption("book_reader", "书页", "📖", "阅读记录"),
+            AvatarOption("film_director", "胶片", "🎬", "电影观影"),
+            AvatarOption("vintage_turntable", "黑胶", "💽", "音乐专辑"),
+            AvatarOption("pixel_knight", "手柄", "🕹️", "游戏记录"),
+            AvatarOption("scroll_scholar", "笔记", "📝", "摘录随想"),
+            AvatarOption("sakura_otaku", "樱花", "🌸", "动画番剧"),
+            AvatarOption("philosophy_owl", "猫头鹰", "🦉", "夜间阅读"),
+            AvatarOption("aurora_prism", "微光", "✨", "日常心情"),
+            AvatarOption("origami_bird", "飞鸟", "🕊️", "轻松阅读"),
+            AvatarOption("time_capsule", "沙漏", "⏳", "时间记录"),
+            AvatarOption("coffee_cup", "咖啡", "☕", "静心片刻"),
         )
 
         fun getAvatarOption(key: String): AvatarOption {

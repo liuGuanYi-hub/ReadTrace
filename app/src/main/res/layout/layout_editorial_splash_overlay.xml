@@ -3,7 +3,7 @@
     android:id="@+id/editorialSplashOverlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/readtrace_background"
+    android:background="?attr/rtBackground"
     android:clickable="true"
     android:elevation="30dp"
     android:focusable="true">
@@ -31,7 +31,7 @@
             android:paddingEnd="14dp"
             android:paddingBottom="5dp"
             android:text="M U S E U M · O F · T R A C E S"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="9sp" />
 
         <!-- 核心画刊大字标：R E A D T R A C E（动态舒展 letterSpacing: 0.15 -> 0.42） -->
@@ -44,7 +44,7 @@
             android:gravity="center"
             android:letterSpacing="0.15"
             android:text="READTRACE"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="32sp"
             android:textStyle="bold" />
 
@@ -56,7 +56,7 @@
             android:layout_marginTop="6dp"
             android:letterSpacing="0.16"
             android:text="数字策展 · 痕迹档案"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12sp" />
 
         <!-- 黄金比例极细微光分割线（宽度动态展开 0dp -> 44dp） -->
@@ -66,7 +66,7 @@
             android:layout_height="1.2dp"
             android:layout_marginTop="22dp"
             android:layout_marginBottom="22dp"
-            android:background="@color/readtrace_gold_accent" />
+            android:background="?attr/rtGoldAccent" />
 
         <!-- 人文金句箴言容器（带 Y 轴位移上浮渐显） -->
         <LinearLayout
@@ -85,7 +85,7 @@
                 android:lineSpacingExtra="7dp"
                 android:maxWidth="280dp"
                 android:text="“我心里一直在暗暗设想，天堂应该是图书馆的模样。”"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="14sp" />
 
             <TextView
@@ -95,7 +95,7 @@
                 android:layout_marginTop="10dp"
                 android:letterSpacing="0.08"
                 android:text="—— 豪尔赫·路易斯·博尔赫斯"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
@@ -109,7 +109,7 @@
         android:layout_marginBottom="40dp"
         android:letterSpacing="0.12"
         android:text="轻触任意位置开启展馆"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="11sp" />
 
 </FrameLayout>

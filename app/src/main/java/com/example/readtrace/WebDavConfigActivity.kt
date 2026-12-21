@@ -41,7 +41,7 @@ class WebDavConfigActivity : AppCompatActivity() {
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         val config = WebDavSyncEngine.loadConfig(this)
         serverInput = findViewById<EditText>(R.id.webdavServerInput).apply { setText(config.serverUrl) }

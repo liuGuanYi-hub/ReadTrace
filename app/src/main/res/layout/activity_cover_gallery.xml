@@ -4,7 +4,7 @@
     android:id="@+id/galleryRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#12100E">
+    android:background="#0E1015">
 
     <!-- 动态微光环境光晕层 -->
     <View
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0.4"
-        android:background="#331A14" />
+        android:background="#1A2233" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -106,7 +106,7 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:text="全部"
-                    android:textColor="@color/readtrace_on_accent"
+                    android:textColor="?attr/rtOnAccent"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
 
@@ -201,7 +201,7 @@
                 android:gravity="center"
                 android:paddingVertical="13dp"
                 android:text="查看作品档案"
-                android:textColor="@color/readtrace_on_accent"
+                android:textColor="?attr/rtOnAccent"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

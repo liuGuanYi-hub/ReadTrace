@@ -82,9 +82,9 @@ object WeChatAuthManager {
     }
 
     private val sandboxNicknames = listOf(
-        "星海拾荒者", "午夜飞行家", "纸页间的旅人", "第七号放映员",
-        "潮汐观测员", "雪国漫步者", "胶片修补匠", "深空通信员",
-        "旧书页收藏家", "雨声记录员", "长镜头漫游者", "灯塔守夜人",
+        "林间", "知夏", "阿川", "清浅",
+        "苏木", "晚风", "云舒", "闻溪",
+        "屿白", "安然", "青禾", "言午",
     )
 
     private val sandboxAvatars = listOf(

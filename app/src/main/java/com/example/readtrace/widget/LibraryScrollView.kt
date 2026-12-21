@@ -358,12 +358,12 @@ class LibraryScrollView @JvmOverloads constructor(
         textPaint.textSize = canvasWidth * 0.052f
         textPaint.color = primaryText
         canvas.drawText("「 全 息 藏 书 长 卷 」", canvasWidth / 2f, 100f, textPaint)
-        drawChinatownSeal(canvas, canvasWidth - 110f, 65f, "藏库", "典藏")
+        drawChinatownSeal(canvas, canvasWidth - 110f, 65f, "藏库", "记录")
 
         textPaint.isFakeBoldText = false
         textPaint.textSize = canvasWidth * 0.030f
         textPaint.color = secondaryText
-        val subtitle = "${filterSummary} · 共沉淀 ${bookList.size} 座精神坐标"
+        val subtitle = "${filterSummary} · 共 ${bookList.size} 部作品"
         val subtitleCs = TextUtils.ellipsize(subtitle, textPaint, canvasWidth - 180f, TextUtils.TruncateAt.END)
         canvas.drawText(subtitleCs.toString(), canvasWidth / 2f, 150f, textPaint)
 
@@ -552,7 +552,7 @@ class LibraryScrollView @JvmOverloads constructor(
                         .takeIf { it > 0 }
                         ?.let { "${media.emoji}$it" }
                 }
-            return "✨ 全量典藏 ${bookList.size} 部 · ${mediaParts.joinToString("  ")}"
+            return "共 ${bookList.size} 部 · ${mediaParts.joinToString("  ")}"
         }
 
         val media = distinctMedia.firstOrNull() ?: MediaType.BOOK
@@ -582,7 +582,7 @@ class LibraryScrollView @JvmOverloads constructor(
         MediaType.BOOK -> "本藏书"
         MediaType.ANIME -> "部番剧"
         MediaType.MOVIE -> "部光影"
-        MediaType.GAME -> "款神作"
+        MediaType.GAME -> "款游戏"
         MediaType.MUSIC -> "首曲目"
     }
 

@@ -498,7 +498,7 @@ class MindprintTopologyView @JvmOverloads constructor(
         textPaint.color = Color.parseColor("#E5C07B")
         textPaint.textSize = 22f
         textPaint.isFakeBoldText = false
-        canvas.drawText("心智等高线地貌 · 精神大陆三维拓扑图谱", cx, 132f, textPaint)
+        canvas.drawText("作品评分三维地形图", cx, 132f, textPaint)
 
         // 3. 底部图例
         textPaint.color = Color.parseColor("#8F9CAE")

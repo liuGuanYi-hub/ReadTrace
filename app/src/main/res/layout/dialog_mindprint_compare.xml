@@ -31,7 +31,7 @@
             android:fontFamily="sans"
             android:letterSpacing="0.18"
             android:text="MINDPRINT · COMPARISON"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="9.5sp" />
 
         <TextView
@@ -39,8 +39,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:fontFamily="sans"
-            android:text="心智雷达叠合对比"
-            android:textColor="@color/readtrace_ink"
+            android:text="作品雷达对比"
+            android:textColor="?attr/rtInk"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="12dp"
-            android:background="@color/readtrace_glass_stroke" />
+            android:background="?attr/rtGlassStroke" />
 
         <!-- 双作品标题 -->
         <LinearLayout
@@ -62,7 +62,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_gold_text"
+                android:textColor="?attr/rtGoldText"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 tools:text="A《进击的巨人 第三季 Part.2》" />
@@ -73,7 +73,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 tools:text="B《白夜行》" />
@@ -94,7 +94,7 @@
             android:fontFamily="sans"
             android:letterSpacing="0.12"
             android:text="六维取向差异"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="10sp" />
 
         <LinearLayout
@@ -116,7 +116,7 @@
             android:paddingTop="11dp"
             android:paddingBottom="11dp"
             android:text="收起对比"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

@@ -37,7 +37,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="6dp"
                 android:paddingBottom="2dp"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="9sp"
                 android:textStyle="bold"
                 tools:text="🏆 影史必看" />
@@ -65,7 +65,7 @@
             android:ellipsize="end"
             android:fontFamily="sans"
             android:maxLines="1"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp"
             android:textStyle="bold"
             tools:text="豆瓣电影 TOP 250" />
@@ -78,7 +78,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="10sp"
             tools:text="传世影史神作殿堂" />
     </LinearLayout>

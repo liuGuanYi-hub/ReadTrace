@@ -102,7 +102,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:letterSpacing="0.16"
-                    android:text="CURATED EDITION"
+                    android:text="精选收录"
                     android:textColor="#B8E0A96D"
                     android:textSize="11sp"
                     android:textStyle="bold" />

@@ -322,7 +322,7 @@ class HubFragment : Fragment() {
         heroCuratorialCard = view.findViewById(R.id.heroCuratorialCard)
         heroSpecularOverlay = view.findViewById(R.id.heroSpecularOverlay)
         heroCuratorialBadge = view.findViewById(R.id.heroCuratorialBadge)
-        heroCuratorialBadge.setBadgeContent("NO. 01", "CURATED")
+        heroCuratorialBadge.setBadgeContent("NO. 01", "精选")
         heroBadgeMedia = view.findViewById(R.id.heroBadgeMedia)
         heroBookCover = view.findViewById(R.id.heroBookCover)
         heroCoverPlaceholder = view.findViewById(R.id.heroCoverPlaceholder)
@@ -379,6 +379,44 @@ class HubFragment : Fragment() {
         importPresetBtn.setOnClickListener { showImportCsvDialog() }
         trashBtn.setOnClickListener { startActivity(TrashActivity.createIntent(requireContext())) }
         backupBtn.setOnClickListener { startActivity(Intent(requireContext(), BackupActivity::class.java)) }
+
+        // 数据总览指标与均分点击直达「藏库」对应筛选
+        val overviewTargets = listOf(
+            R.id.statTotalItem to (null to false),
+            R.id.statReadingItem to (BookStatus.READING to true),
+            R.id.statFinishedItem to (BookStatus.FINISHED to true),
+            R.id.statWishlistItem to (BookStatus.WISHLIST to true),
+            R.id.statAverageValue to (null to true),
+        )
+        overviewTargets.forEach { (viewId, config) ->
+            val (status, expandDrawer) = config
+            view?.findViewById<View>(viewId)?.apply {
+                setOnClickListener {
+                    HapticFeedbackEngine.lightClick(requireContext())
+                    (activity as? com.example.readtrace.MainActivity)
+                        ?.openLibraryWithOverviewFilter(status, expandDrawer)
+                }
+                ViewAnimationHelper.attachSpringTouch(this, 0.92f)
+            }
+        }
+
+        // 五媒介统计项点击直达「藏库」对应分类
+        val mediaStatTargets = listOf(
+            R.id.arcStatBook to MediaType.BOOK,
+            R.id.arcStatAnime to MediaType.ANIME,
+            R.id.arcStatMovie to MediaType.MOVIE,
+            R.id.arcStatGame to MediaType.GAME,
+            R.id.arcStatMusic to MediaType.MUSIC,
+        )
+        mediaStatTargets.forEach { (viewId, mediaType) ->
+            view?.findViewById<View>(viewId)?.apply {
+                setOnClickListener {
+                    HapticFeedbackEngine.lightClick(requireContext())
+                    (activity as? com.example.readtrace.MainActivity)?.openLibraryWithMedia(mediaType)
+                }
+                ViewAnimationHelper.attachSpringTouch(this, 0.92f)
+            }
+        }
 
         // 近期收藏「全部」入口
         btnRecentSeeAll.setOnClickListener {
@@ -507,7 +545,7 @@ class HubFragment : Fragment() {
 
         val phase = com.example.readtrace.util.CircadianLightingEngine.getCurrentPhase()
         if (::heroCuratorialBadge.isInitialized) {
-            heroCuratorialBadge.setBadgeContent("NO. 01 · ${phase.displayName}", "CURATED")
+            heroCuratorialBadge.setBadgeContent("NO. 01 · ${phase.displayName}", "精选")
         }
         if (::auroraBackgroundView.isInitialized) {
             val ctx = context
@@ -557,7 +595,7 @@ class HubFragment : Fragment() {
             com.example.readtrace.util.CoverImageHelper.loadCover(cover, book.coverUrl, placeholder)
             title.text = book.title
             badge.setBackgroundResource(R.drawable.bg_recent_date_pill)
-            badge.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.readtrace_ink))
+            badge.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), R.attr.rtInk))
             badge.text = com.example.readtrace.util.RecentCollectionHelper.formatShortTag(book.createdAt)
             card.setOnClickListener {
                 startActivity(BookDetailActivity.createIntent(requireContext(), book.id))
@@ -632,15 +670,15 @@ class HubFragment : Fragment() {
                 ?: run { heroBookTitle.text = "《${featuredBook.title}》" }
             heroBookAuthor.text = featuredBook.author?.ifBlank { "未知作者" } ?: "未知作者"
             heroBtnRead.text = when (featuredBook.mediaType) {
-                MediaType.BOOK -> "回看阅读痕迹"
-                MediaType.ANIME -> "追番入境签证"
-                MediaType.MOVIE -> "透光电影票根"
-                MediaType.GAME -> "白金典藏卡带"
-                MediaType.MUSIC -> "共鸣双生微卡"
+                MediaType.BOOK -> "阅读记录"
+                MediaType.ANIME -> "追番护照"
+                MediaType.MOVIE -> "电影票根"
+                MediaType.GAME -> "游戏卡带"
+                MediaType.MUSIC -> "对比卡片"
             }
 
             val rating = featuredBook.rating
-            heroBookRating.text = if (rating != null && rating > 0) "★ ${RATING_FORMAT.format(rating)} · 精神典藏" else "✦ 重点策展推荐"
+            heroBookRating.text = if (rating != null && rating > 0) "★ ${RATING_FORMAT.format(rating)}" else "推荐"
 
             // P35：长随想（heroBookQuote）已整段移除——首屏只保留封面/标题/评分/操作，长文本留在详情页
             if (!featuredBook.coverUrl.isNullOrBlank()) {
@@ -749,7 +787,7 @@ class HubFragment : Fragment() {
         memoryPanel.visibility = View.VISIBLE
 
         val isYearsAgo = memoryReason.contains("年前")
-        memoryTitle.text = if (isYearsAgo) "那年今日 · 时光印记" else "时光深处的印记"
+        memoryTitle.text = if (isYearsAgo) "那年今日" else "往日回顾"
         memoryMediaBadge.text = memoryBook.mediaType.displayName
 
         memoryBookTitle.text = "《${memoryBook.title}》"
@@ -817,16 +855,16 @@ class HubFragment : Fragment() {
             setBackgroundResource(R.drawable.bg_elegant_dialog)
         }
         val titleView = TextView(requireContext()).apply {
-            text = "📥 批量导入精神清单"
+            text = "批量导入作品"
             textSize = 16.5f
-            setTextColor(requireContext().getColor(R.color.readtrace_ink))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), R.attr.rtInk))
             letterSpacing = 0.02f
         }
         container.addView(titleView)
         container.addView(TextView(requireContext()).apply {
             text = "一键带回全部预设作品，或从本地文件恢复你的记录"
             textSize = 11.5f
-            setTextColor(requireContext().getColor(R.color.readtrace_muted))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), R.attr.rtMuted))
             setPadding(0, dp(4), 0, dp(6))
         })
 
@@ -835,7 +873,7 @@ class HubFragment : Fragment() {
             val row = TextView(requireContext()).apply {
                 text = label
                 textSize = 14f
-                setTextColor(requireContext().getColor(R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), R.attr.rtInk))
                 setBackgroundResource(R.drawable.bg_form_input)
                 setPadding(dp(14), dp(12), dp(14), dp(12))
                 layoutParams = android.widget.LinearLayout.LayoutParams(
@@ -863,7 +901,7 @@ class HubFragment : Fragment() {
             gravity = android.view.Gravity.CENTER
             textSize = 14f
             isAllCaps = false
-            setTextColor(requireContext().getColor(R.color.chip_idle_text))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), R.attr.rtChipIdleText))
             setBackgroundResource(R.drawable.bg_chip_picker_idle)
             layoutParams = android.widget.LinearLayout.LayoutParams(
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
@@ -923,7 +961,7 @@ class HubFragment : Fragment() {
             when {
                 works > 0 -> Toast.makeText(
                     requireContext(),
-                    "全量合入完成，共新增 $works 部作品（含心智档案）！",
+                    "导入完成，新增 $works 部作品",
                     Toast.LENGTH_LONG,
                 ).show()
                 works == 0 -> Toast.makeText(

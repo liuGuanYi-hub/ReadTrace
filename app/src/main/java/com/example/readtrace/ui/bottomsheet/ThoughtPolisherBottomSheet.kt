@@ -94,7 +94,7 @@ object ThoughtPolisherBottomSheet {
                     if (isSelected) R.drawable.bg_chip_picker_selected else R.drawable.bg_chip_picker_idle
                 )
                 chip.setTextColor(
-                    activity.getColor(if (isSelected) R.color.chip_selected_text else R.color.chip_idle_text)
+                    com.example.readtrace.util.ThemeHelper.resolveColor(activity, if (isSelected) R.attr.rtChipSelectedText else R.attr.rtChipIdleText)
                 )
             }
         }

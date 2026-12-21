@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/readtrace_glass_soft" />
+    <solid android:color="?attr/rtGlassSoft" />
     <stroke
         android:width="0.5dp"
-        android:color="@color/readtrace_glass_stroke" />
+        android:color="?attr/rtGlassStroke" />
     <corners android:radius="18dp" />
     <padding
         android:bottom="16dp"

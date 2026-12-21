@@ -98,13 +98,13 @@ class ResonancePosterActivity : AppCompatActivity() {
         // 且弹窗需在主线程即时呈现。
         val allWorks = databaseHelper.getBooksForList()
         if (allWorks.size < 2) {
-            Toast.makeText(this, "书库中至少需要 2 部作品才能生成双生共鸣微卡", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "至少需要 2 部作品才能生成对比卡片", Toast.LENGTH_SHORT).show()
             return
         }
 
         com.example.readtrace.ui.bottomsheet.WorkPickerBottomSheet.show(
             fragmentManager = supportFragmentManager,
-            title = "选择第 1 部共鸣作品",
+            title = "选择第 1 部作品",
             works = allWorks,
             selectedWorkId = bookAId,
             onSelected = { workA ->
@@ -118,7 +118,7 @@ class ResonancePosterActivity : AppCompatActivity() {
 
         com.example.readtrace.ui.bottomsheet.WorkPickerBottomSheet.show(
             fragmentManager = supportFragmentManager,
-            title = "选择第 2 部共鸣作品",
+            title = "选择第 2 部作品",
             works = availableWorksB,
             selectedWorkId = bookBId,
             onSelected = { workB ->
@@ -170,11 +170,11 @@ class ResonancePosterActivity : AppCompatActivity() {
             bookB.tags.any { tB -> tB.contains(tA, ignoreCase = true) || tA.contains(tB, ignoreCase = true) }
         }
         if (commonTag != null) {
-            return "跨媒介共鸣 · $commonTag"
+            return "相同标签 · $commonTag"
         }
-        val catA = bookA.category?.takeIf { it.isNotBlank() } ?: "精神"
-        val catB = bookB.category?.takeIf { it.isNotBlank() } ?: "心智"
-        return "$catA × $catB · 心智合璧"
+        val catA = bookA.category?.takeIf { it.isNotBlank() } ?: "作品"
+        val catB = bookB.category?.takeIf { it.isNotBlank() } ?: "作品"
+        return "$catA × $catB"
     }
 
     private fun setupThemeTabs() {
@@ -190,7 +190,7 @@ class ResonancePosterActivity : AppCompatActivity() {
                 themes.forEach { (t, th) ->
                     val isSelected = th == theme
                     t.setBackgroundResource(if (isSelected) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-                    t.setTextColor(if (isSelected) getColor(R.color.readtrace_on_accent) else Color.parseColor("#EAE2D5"))
+                    t.setTextColor(if (isSelected) com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent) else Color.parseColor("#E5E5EA"))
                 }
                 resonancePosterView.setTheme(theme)
             }
@@ -213,12 +213,12 @@ class ResonancePosterActivity : AppCompatActivity() {
             if (requestedA != bookAId || requestedB != bookBId) return@runOnIo
 
             if (data.allBooks.size < 2) {
-                Toast.makeText(this, "书库中作品不足 2 部，无法生成双生共鸣微卡", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "作品不足 2 部，无法生成对比卡片", Toast.LENGTH_SHORT).show()
                 finish()
                 return@runOnIo
             }
             if (data.bookA == null || data.bookB == null) {
-                Toast.makeText(this, "未找到双生共鸣作品数据", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "未找到作品数据", Toast.LENGTH_SHORT).show()
                 finish()
                 return@runOnIo
             }
@@ -347,7 +347,7 @@ class ResonancePosterActivity : AppCompatActivity() {
     }
 
     private fun exportAndSharePoster() {
-        Toast.makeText(this, "正在生成 1080P 双生共鸣超清微卡...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "正在生成对比卡片...", Toast.LENGTH_SHORT).show()
         val bitmap = try {
             resonancePosterView.exportUltraHdBitmap()
         } catch (e: Exception) {
@@ -371,11 +371,11 @@ class ResonancePosterActivity : AppCompatActivity() {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "image/png"
                         putExtra(Intent.EXTRA_STREAM, uri)
-                        putExtra(Intent.EXTRA_SUBJECT, "《阅痕》双生共鸣精神微卡")
+                        putExtra(Intent.EXTRA_SUBJECT, "《阅痕》作品对比卡")
                         putExtra(Intent.EXTRA_TEXT, "✨ 跨媒介关联：$resonanceTrait · $similarity% 契合度")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    startActivity(Intent.createChooser(shareIntent, "分享双生共鸣微卡"))
+                    startActivity(Intent.createChooser(shareIntent, "分享对比卡片"))
                 },
                 onFailure = {
                     Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()

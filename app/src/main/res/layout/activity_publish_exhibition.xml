@@ -24,8 +24,8 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:fontFamily="sans"
-            android:text="策展与发布我的主题展台"
-            android:textColor="@color/readtrace_ink"
+            android:text="发布主题书单"
+            android:textColor="?attr/rtInk"
             android:textSize="17sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -54,7 +54,7 @@
 
                 <TextView
                     style="@style/ReadTraceFieldLabel"
-                    android:text="策展人信息" />
+                    android:text="分享者信息" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -82,10 +82,10 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_input_glass"
                         android:fontFamily="sans"
-                        android:hint="输入你的读者名号（如：林栖书客）"
+                        android:hint="输入昵称（选填）"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -102,7 +102,7 @@
 
                 <TextView
                     style="@style/ReadTraceFieldLabel"
-                    android:text="展厅主题与寄语" />
+                    android:text="书单标题与简介" />
 
                 <EditText
                     android:id="@+id/publishTitleInput"
@@ -111,10 +111,10 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_input_glass"
                     android:fontFamily="sans"
-                    android:hint="展厅名称（如：存在主义的微光）"
+                    android:hint="书单标题"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="14sp" />
 
                 <EditText
@@ -125,9 +125,9 @@
                     android:background="@drawable/bg_input_glass"
                     android:fontFamily="sans"
                     android:gravity="top"
-                    android:hint="写下这个展厅的核心思考与策展寄语..."
+                    android:hint="写下这个书单的简介..."
                     android:padding="12dp"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -151,14 +151,14 @@
                         style="@style/ReadTraceFieldLabel"
                         android:layout_width="0dp"
                         android:layout_weight="1"
-                        android:text="选择参展作品 (建议 2~8 本)" />
+                        android:text="选择作品 (建议 2~8 部)" />
 
                     <TextView
                         android:id="@+id/publishSelectedCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
-                        android:textColor="@color/readtrace_accent"
+                        android:textColor="?attr/rtAccent"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         tools:text="已选 0 本" />
@@ -185,8 +185,8 @@
                 android:focusable="true"
                 android:fontFamily="sans"
                 android:gravity="center"
-                android:text="立即发布至阅痕广场"
-                android:textColor="@color/readtrace_accent_text"
+                android:text="发布到广场"
+                android:textColor="?attr/rtPrimaryBtnText"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>

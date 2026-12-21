@@ -91,7 +91,7 @@
             android:id="@+id/widgetReadingTimerBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_status_pill"
+            android:background="@drawable/bg_widget_status_pill"
             android:paddingStart="7dp"
             android:paddingTop="2dp"
             android:paddingEnd="7dp"
@@ -109,7 +109,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="查看印记"
+            android:text="查看详情"
             android:textColor="@color/readtrace_muted"
             android:textSize="10sp" />
     </LinearLayout>

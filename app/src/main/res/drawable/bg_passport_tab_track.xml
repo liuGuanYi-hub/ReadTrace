@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 作品护照页签证分类分段槽底：跟随全局 1/2/3/4 主题 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/rtChip" />
+    <stroke
+        android:width="0.5dp"
+        android:color="?attr/rtGlassStroke" />
+    <corners android:radius="999dp" />
+</shape>

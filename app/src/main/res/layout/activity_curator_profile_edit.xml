@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/curatorProfileEditRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/readtrace_background">
+    android:background="?attr/rtBackground">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -15,33 +16,27 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingStart="20dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="28dp">
 
-            <!-- 顶栏返回与保存 -->
+            <!-- 顶栏标题与保存（左侧留给悬浮返回键） -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="46dp"
                 android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/btnEditBack"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_glass_panel_soft"
-                    android:contentDescription="返回"
-                    android:padding="9dp"
-                    android:src="@android:drawable/ic_menu_revert"
-                    app:tint="@color/readtrace_ink" />
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="48dp"
                     android:layout_weight="1"
                     android:fontFamily="sans"
-                    android:text="档案与通行证定制"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="编辑档案"
+                    android:textColor="?attr/rtInk"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
@@ -56,7 +51,7 @@
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
                     android:text="保存"
-                    android:textColor="@color/readtrace_accent_text"
+                    android:textColor="?attr/rtPrimaryBtnText"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -81,8 +76,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="选择通行证卡面主题"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="卡面主题"
+                    android:textColor="?attr/rtInk"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
 
@@ -107,8 +102,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="艺术头像"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="头像"
+                    android:textColor="?attr/rtInk"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
 
@@ -116,12 +111,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:fadeScrollbars="false"
                     android:overScrollMode="never"
-                    android:scrollbarAlwaysDrawHorizontalTrack="false"
-                    android:scrollbarSize="3dp"
-                    android:scrollbarThumbHorizontal="@color/readtrace_accent"
-                    android:scrollbars="horizontal">
+                    android:scrollbars="none">
 
                     <LinearLayout
                         android:id="@+id/layoutEditAvatarList"
@@ -134,8 +125,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="策展人昵称"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="昵称"
+                    android:textColor="?attr/rtInk"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -149,15 +140,15 @@
                     android:inputType="text"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="13.5sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="精神座右铭 / 策展寄语"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="个人简介"
+                    android:textColor="?attr/rtInk"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -171,7 +162,7 @@
                     android:gravity="top|start"
                     android:inputType="textMultiLine"
                     android:padding="10dp"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -202,7 +193,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="指纹 / 面容生物识别速登"
-                            android:textColor="@color/readtrace_ink"
+                            android:textColor="?attr/rtInk"
                             android:textSize="13.5sp"
                             android:textStyle="bold" />
 
@@ -211,7 +202,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="启用硬件级加密与免密快速登入"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11.5sp" />
                     </LinearLayout>
 
@@ -235,18 +226,18 @@
                     android:layout_height="0.5dp"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="14dp"
-                    android:background="@color/readtrace_divider" />
+                    android:background="?attr/rtDivider" />
 
                 <TextView
                     android:id="@+id/btnLogout"
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
-                    android:background="@drawable/bg_danger_button"
+                    android:background="@drawable/bg_danger_tinted_button"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:text="退出登录（恢复自由漫游模式）"
-                    android:textColor="@color/readtrace_on_danger"
+                    android:text="退出登录（恢复本地访客模式）"
+                    android:textColor="@color/readtrace_danger_text"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>

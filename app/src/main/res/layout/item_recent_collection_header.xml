@@ -15,7 +15,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="sans"
-        android:textColor="@color/readtrace_ink"
+        android:textColor="?attr/rtInk"
         android:textSize="14sp"
         android:textStyle="bold"
         tools:text="今天" />
@@ -26,7 +26,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:fontFamily="sans"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="11.5sp"
         tools:text="4 部" />
 </LinearLayout>

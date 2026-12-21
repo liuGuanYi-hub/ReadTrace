@@ -2,14 +2,14 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <shape android:shape="oval">
-            <solid android:color="@color/readtrace_on_accent" />
+            <solid android:color="?attr/rtOnAccent" />
             <stroke android:width="4dp" android:color="@android:color/transparent" />
             <size android:width="28dp" android:height="28dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/readtrace_muted" />
+            <solid android:color="?attr/rtMuted" />
             <stroke android:width="5dp" android:color="@android:color/transparent" />
             <size android:width="28dp" android:height="28dp" />
         </shape>

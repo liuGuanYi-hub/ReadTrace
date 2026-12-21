@@ -138,7 +138,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="2dp"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
                     tools:text="书籍" />
@@ -152,7 +152,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans"
                     android:maxLines="1"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     tools:text="局外人" />
@@ -162,7 +162,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     tools:text="★ 9.5" />
@@ -176,7 +176,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp"
                 tools:text="阿尔贝·加缪 · 哲学" />
 
@@ -188,7 +188,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans"
                 android:maxLines="2"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="13sp"
                 android:textStyle="italic"
                 tools:text="“今天，妈妈死了。也许是昨天，我不知道。”" />
@@ -204,7 +204,7 @@
                 android:fontFamily="sans"
                 android:gravity="center"
                 android:text="收入我的藏库"
-                android:textColor="@color/readtrace_on_accent"
+                android:textColor="?attr/rtOnAccent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>

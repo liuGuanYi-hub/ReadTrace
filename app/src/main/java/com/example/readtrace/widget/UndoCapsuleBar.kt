@@ -70,16 +70,17 @@ class UndoCapsuleBar @JvmOverloads constructor(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
+        val undoAccent = com.example.readtrace.util.ThemeHelper.getThemeStyle(context).previewNightAccent
         btnUndo = TextView(context).apply {
             text = "撤销"
             textSize = 13f
-            setTextColor(Color.parseColor("#E5C07B")) // 古铜雅金
+            setTextColor(undoAccent)
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             val padH = dpToPx(12)
             val padV = dpToPx(5)
             setPadding(padH, padV, padH, padV)
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#26E5C07B"))
+                setColor(Color.argb(38, Color.red(undoAccent), Color.green(undoAccent), Color.blue(undoAccent)))
                 cornerRadius = dpToPx(14).toFloat()
             }
             setOnClickListener {

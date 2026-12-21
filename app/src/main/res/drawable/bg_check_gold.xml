@@ -4,8 +4,8 @@
         <shape android:shape="oval">
             <gradient
                 android:angle="270"
-                android:startColor="@color/chip_gold_start"
-                android:endColor="@color/chip_gold_end" />
+                android:startColor="?attr/rtChipGoldStart"
+                android:endColor="?attr/rtChipGoldEnd" />
         </shape>
     </item>
     <item

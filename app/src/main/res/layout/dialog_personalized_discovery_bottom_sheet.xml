@@ -36,8 +36,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="精神品味探索"
-                android:textColor="@color/readtrace_ink"
+                android:text="推荐发现"
+                android:textColor="?attr/rtInk"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:text="基于你的阅读偏好与评分智能推荐"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -61,7 +61,7 @@
             android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
             android:text="AI 深度探索"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/rtOnAccent"
             android:textSize="12sp"
             android:textStyle="bold" />
     </RelativeLayout>
@@ -95,14 +95,14 @@
         <ProgressBar
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:indeterminateTint="@color/readtrace_accent" />
+            android:indeterminateTint="?attr/rtAccent" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="正在根据你的品味画像寻找跨媒介作品…"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="13sp" />
     </LinearLayout>
 

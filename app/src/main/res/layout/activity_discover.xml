@@ -26,7 +26,7 @@
             android:layout_marginStart="44dp"
             android:fontFamily="sans"
             android:text="@string/discover_title"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="27sp"
             android:textStyle="bold" />
 
@@ -38,7 +38,7 @@
             android:layout_marginTop="5dp"
             android:fontFamily="sans"
             android:text="@string/discover_subtitle"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="13sp" />
 
         <!-- P39 精选策展画廊横滑 Banner -->
@@ -55,7 +55,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="精选高光策展 (Curated Shelves)"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -90,8 +90,8 @@
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_ink"
-                android:textColorHint="@color/readtrace_muted"
+                android:textColor="?attr/rtInk"
+                android:textColorHint="?attr/rtMuted"
                 android:textSize="14sp" />
 
             <TextView
@@ -101,7 +101,7 @@
                 android:paddingStart="8dp"
                 android:paddingEnd="4dp"
                 android:text="✕"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="15sp"
                 android:visibility="gone" />
 
@@ -115,7 +115,7 @@
                 android:paddingEnd="16dp"
                 android:paddingBottom="8dp"
                 android:text="@string/discover_search_button"
-                android:textColor="@color/readtrace_accent_text"
+                android:textColor="?attr/rtAccentText"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -142,7 +142,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:text="@string/media_type_book"
-                    android:textColor="@color/readtrace_accent_text" />
+                    android:textColor="?attr/rtAccentText" />
 
                 <TextView
                     android:id="@+id/discoverMediaTypeAnime"
@@ -191,7 +191,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/discover_mode_rank"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -203,7 +203,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/discover_source_note"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="10sp" />
 
             <!-- 批量纪念入口：进入多选模式 -->
@@ -215,7 +215,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:text="@string/discover_batch_button"
-                android:textColor="@color/readtrace_accent_text" />
+                android:textColor="?attr/rtAccentText" />
         </LinearLayout>
 
         <!-- P40 Phase 2 离线货架二级多维流派与年代筛选栏（当选中精选货架时动态展开） -->
@@ -288,7 +288,7 @@
         android:lineSpacingExtra="4dp"
         android:padding="24dp"
         android:text="@string/discover_empty"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="13sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
@@ -321,7 +321,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:text="@string/discover_batch_hint"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12sp" />
 
         <TextView
@@ -333,7 +333,7 @@
             android:focusable="true"
             android:padding="8dp"
             android:text="全选"
-            android:textColor="@color/readtrace_accent"
+            android:textColor="?attr/rtAccent"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -346,7 +346,7 @@
             android:focusable="true"
             android:padding="8dp"
             android:text="@string/discover_batch_cancel"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp" />
 
         <TextView
@@ -363,7 +363,7 @@
             android:paddingEnd="14dp"
             android:paddingBottom="8dp"
             android:text="@string/discover_batch_confirm"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtAccentText"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

@@ -29,7 +29,7 @@
         android:layout_marginTop="12dp"
         android:fontFamily="sans"
         android:text="@string/app_name"
-        android:textColor="@color/readtrace_ink"
+        android:textColor="?attr/rtInk"
         android:textSize="21sp"
         android:textStyle="bold" />
 
@@ -40,8 +40,8 @@
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="4dp"
         android:fontFamily="sans"
-        android:text="安静记录每一部作品留下的心智印记"
-        android:textColor="@color/readtrace_accent"
+        android:text="记录看过的作品，也记录当时的自己"
+        android:textColor="?attr/rtAccent"
         android:textSize="12.5sp" />
 
     <!-- 版本徽章 -->
@@ -57,7 +57,7 @@
         android:paddingTop="3dp"
         android:paddingEnd="12dp"
         android:paddingBottom="3dp"
-        android:textColor="@color/readtrace_accent_text"
+        android:textColor="?attr/rtAccentText"
         android:textSize="11.5sp"
         tools:text="v1.0.11 · 正式发布版" />
 
@@ -75,8 +75,8 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans"
             android:lineSpacingExtra="3.5dp"
-            android:text="“每一本书、每一部番剧、每一部电影与每一款游戏，都是一段当时的自己。阅痕坚守「纯本地数据掌控」与「离线优先」原则，守护属于您自己的精神心智年轮。”"
-            android:textColor="@color/readtrace_ink"
+            android:text="每一本书、每一部番剧、每一部电影与每一款游戏，都是一段当时的自己。阅痕坚持离线优先，数据保存在你的设备本地。"
+            android:textColor="?attr/rtInk"
             android:textSize="12.5sp" />
 
         <View
@@ -91,8 +91,8 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans"
             android:lineSpacingExtra="3dp"
-            android:text="离线优先：端侧 SQLite，数据永不上传中心服务器\n云端自持：支持坚果云 / WebDAV 增量同步\n拟真声学：微声学音效引擎 · 空间音频黑胶卡座\n数据致敬：Bangumi 番组计划 · 豆瓣公开页 · 网易云音乐"
-            android:textColor="@color/readtrace_muted"
+            android:text="离线优先：本地 SQLite 存储，不上传中心服务器\n云端同步：支持坚果云 / WebDAV 增量同步\n声音效果：内置音效与黑胶播放器\n数据来源：Bangumi 番组计划 · 豆瓣公开页 · 网易云音乐"
+            android:textColor="?attr/rtMuted"
             android:textSize="11.5sp" />
     </LinearLayout>
 
@@ -114,7 +114,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="版本纪要"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -129,7 +129,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="新版特性"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -145,7 +145,7 @@
         android:focusable="true"
         android:gravity="center"
         android:text="知道了"
-        android:textColor="@color/readtrace_accent_text"
+        android:textColor="?attr/rtPrimaryBtnText"
         android:textSize="14sp"
         android:textStyle="bold" />
 

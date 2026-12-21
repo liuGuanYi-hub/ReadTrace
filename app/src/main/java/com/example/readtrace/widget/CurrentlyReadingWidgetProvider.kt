@@ -49,7 +49,7 @@ class CurrentlyReadingWidgetProvider : AppWidgetProvider() {
                     },
                 )
 
-                val quote = book.shortComment?.takeIf { it.isNotBlank() } ?: "一本好书，是人类精神的纯粹印记。"
+                val quote = book.shortComment?.takeIf { it.isNotBlank() } ?: "记录看过的作品，也记录当时的自己。"
                 views.setTextViewText(R.id.widgetReadingQuote, "“$quote”")
 
                 // 封面加载 (支持本地图片与占位符)

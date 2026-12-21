@@ -65,9 +65,9 @@ object PersonalizedRecommendationEngine {
 
         val summary = if (topTags.isNotEmpty()) {
             val tagNames = topTags.take(3).joinToString("、") { "「${it.first}」" }
-            "基于你偏爱的 $tagNames 题材与 ${dominantMedia.displayName} 偏好，为你探索共鸣佳作："
+            "基于你偏爱的 $tagNames 与 ${dominantMedia.displayName} 分类，推荐以下作品："
         } else {
-            "探索跨媒介经典高分佳作，发现属于你的下一段精神共鸣："
+            "跨媒介高分作品推荐："
         }
 
         return TasteProfile(
@@ -132,7 +132,7 @@ object PersonalizedRecommendationEngine {
 
         Thread {
             val prompt = """
-                作为一位高品位的文化策展人，请根据用户的精神品味画像推荐 4 部精选佳作：
+                作为一位跨媒介编辑，请根据用户的偏好推荐 4 部作品：
                 - 用户核心偏好标签：${taste.topTags.joinToString(", ") { "${it.first}(频次:${it.second})" }.ifBlank { "经典文学与艺术" }}
                 - 优势媒介类型：${taste.dominantMediaType.displayName}
 
@@ -148,7 +148,7 @@ object PersonalizedRecommendationEngine {
                   }
                 ]
                 要求：
-                1. 严禁烂俗流量作品，优先推荐口碑极高、叙事深厚的小众神作或殿堂级经典；
+                1. 优先推荐口碑好、叙事扎实的作品；
                 2. 只返回纯 JSON 数组，不要附加 markdown 或解释说明。
             """.trimIndent()
 
@@ -156,7 +156,7 @@ object PersonalizedRecommendationEngine {
                 baseUrl = baseUrl,
                 apiKey = apiKey,
                 model = model,
-                systemPrompt = "你是一位精通跨媒介艺术的殿堂级策展人，只输出合法 JSON 数组。",
+                systemPrompt = "你是一位熟悉跨媒介作品的编辑，只输出合法 JSON 数组。",
                 userPrompt = prompt,
                 temperature = 0.7,
             )
@@ -199,7 +199,7 @@ object PersonalizedRecommendationEngine {
                         mediaType = mediaType,
                         tags = tagsList,
                         rating = obj.optDouble("rating", 9.0),
-                        matchReason = obj.optString("matchReason", "与你的精神品味高度共鸣。"),
+                        matchReason = obj.optString("matchReason", "与你的偏好相近。"),
                         isFromAi = true,
                     )
                 )

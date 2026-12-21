@@ -237,7 +237,7 @@ object AiAssistantEngine {
         return AiStoryAnalysis(
             premise = "《$t》围绕着主人公在特定时代与境遇下的抉择展开，通过波澜起伏的情节探索人性、信念与命运的深层命题。",
             characters = listOf(
-                CharacterItem("核心主角", "命运探索者", "在故事主线中经历重重考验，推动情节发展并完成心智蜕变。"),
+                CharacterItem("核心主角", "主角", "在故事主线中经历考验，推动情节发展并完成成长。"),
                 CharacterItem("引路者 / 关键伙伴", "智慧与支柱", "在主角迷茫时提供关键启示或行动支持的核心人物。"),
                 CharacterItem("对立者 / 宿命阻碍", "冲突对峙方", "代表阻碍主角前行的外界规则、宿命抉择或复杂人性面向。"),
             ),
@@ -368,7 +368,7 @@ object AiAssistantEngine {
                 baseUrl = baseUrl,
                 apiKey = apiKey,
                 model = model,
-                systemPrompt = "你是一位精通跨媒介艺术档案的专业策展人，只输出合法的纯 JSON 对象。",
+                systemPrompt = "你是一位熟悉跨媒介作品的编辑，只输出合法的纯 JSON 对象。",
                 userPrompt = prompt,
                 temperature = 0.3,
             )

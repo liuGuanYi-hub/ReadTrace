@@ -37,7 +37,7 @@ class CommunityActivity : AppCompatActivity() {
                 .commitNow()
         }
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
     }
 
     companion object {

@@ -342,7 +342,7 @@ class AddBookActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink),
+                com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk),
             )
         }
     }
@@ -427,7 +427,7 @@ class AddBookActivity : AppCompatActivity() {
             MediaType.ANIME -> "一句话记下这部番剧带给你的触动或经典名台词"
             MediaType.MOVIE -> "一句话记下这部电影的感动瞬间或高光台词"
             MediaType.GAME -> "一句话记下这款游戏的通关心得或世界观触动"
-            MediaType.MUSIC -> "一句话记下这首歌或这张专辑带给你的共鸣"
+            MediaType.MUSIC -> "一句话记下这首歌或这张专辑的感受"
         }
         reviewLabel.text = when (selectedMediaType) {
             MediaType.BOOK -> "读后感"
@@ -445,9 +445,9 @@ class AddBookActivity : AppCompatActivity() {
         }
         tagsInput.hint = when (selectedMediaType) {
             MediaType.BOOK -> "用逗号分隔，如：治愈，成长，经典"
-            MediaType.ANIME -> "用逗号分隔，如：神作，催泪，作画爆炸"
-            MediaType.MOVIE -> "用逗号分隔，如：反转，奥斯卡，视觉震撼"
-            MediaType.GAME -> "用逗号分隔，如：白金，剧情向，第九艺术"
+            MediaType.ANIME -> "用逗号分隔，如：科幻，治愈，剧情"
+            MediaType.MOVIE -> "用逗号分隔，如：反转，剧情，悬疑"
+            MediaType.GAME -> "用逗号分隔，如：通关，剧情向，独立游戏"
             MediaType.MUSIC -> "用逗号分隔，如：循环单曲，失眠必听，Live现场"
         }
 
@@ -480,7 +480,7 @@ class AddBookActivity : AppCompatActivity() {
                 MediaType.MUSIC -> "新增音乐"
             }
             formSubtitle.text = when (selectedMediaType) {
-                MediaType.BOOK -> "录入一本新书，开启一段心智旅程。"
+                MediaType.BOOK -> "记录一本书的阅读进度与感想。"
                 MediaType.ANIME -> "录入一部番剧，记录精彩名场面与声优。"
                 MediaType.MOVIE -> "录入一部光影作品，定格感动瞬间。"
                 MediaType.GAME -> "录入一款游戏，开启通关冒险之旅。"
@@ -564,7 +564,7 @@ class AddBookActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink),
+                com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk),
             )
         }
     }
@@ -588,7 +588,7 @@ class AddBookActivity : AppCompatActivity() {
             MediaType.BOOK -> "✅ 读完"
             MediaType.ANIME -> "🌸 补完"
             MediaType.MOVIE -> "🎬 已看"
-            MediaType.GAME -> "🏆 白金"
+            MediaType.GAME -> "已通关"
             MediaType.MUSIC -> "💿 听完"
         }
         chipStatusPaused.text = "⏸️ 搁置"
@@ -602,7 +602,7 @@ class AddBookActivity : AppCompatActivity() {
     }
 
     private fun configureActions() {
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         mediaTypeBook.setOnClickListener { selectMediaType(MediaType.BOOK) }
         mediaTypeAnime.setOnClickListener { selectMediaType(MediaType.ANIME) }
         mediaTypeMovie.setOnClickListener { selectMediaType(MediaType.MOVIE) }
@@ -669,13 +669,13 @@ class AddBookActivity : AppCompatActivity() {
 
     private fun showSelectedDate(view: TextView, date: LocalDate) {
         view.text = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
-        view.setTextColor(ContextCompat.getColor(this, R.color.readtrace_ink))
+        view.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtInk))
         view.error = null
     }
 
     private fun showEmptyDate(view: TextView) {
         view.setText(R.string.select_date)
-        view.setTextColor(ContextCompat.getColor(this, R.color.readtrace_muted))
+        view.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtMuted))
         view.error = null
     }
 
@@ -795,10 +795,7 @@ class AddBookActivity : AppCompatActivity() {
                     if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
                 )
                 setTextColor(
-                    ContextCompat.getColor(
-                        this@AddBookActivity,
-                        if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
-                    ),
+                    com.example.readtrace.util.ThemeHelper.resolveColor(this@AddBookActivity, if (isSelected) R.attr.rtAccentText else R.attr.rtInk),
                 )
             }
             if (categoryChipGroup.childCount > 0) {
@@ -854,7 +851,7 @@ class AddBookActivity : AppCompatActivity() {
             "温情纪录", "人文纪录",
         )
         MediaType.GAME -> listOf(
-            "魂系神作", "魂系经典", "硬核动作", "动作冒险", "动作角色扮演", "日系角色扮演",
+            "魂系游戏", "魂系经典", "硬核动作", "动作冒险", "动作角色扮演", "日系角色扮演",
             "欧美角色扮演", "日系动作共斗", "日系炼金RPG", "开放世界", "解谜探索",
             "平台跳跃", "策略模拟", "恐怖生存", "射击竞技", "唯美治愈", "治愈养生",
             "视觉小说", "像素独立", "剧情向",
@@ -877,7 +874,7 @@ class AddBookActivity : AppCompatActivity() {
                 com.example.readtrace.util.ElegantFormDialog.Field(
                     key = "category",
                     label = "分类名称",
-                    hint = "如：东亚文学、蒸汽朋克、城市漫游",
+                    hint = "如：东亚文学、科幻、随笔",
                     preset = selectedCategory.orEmpty(),
                     required = true,
                 ),
@@ -914,7 +911,7 @@ class AddBookActivity : AppCompatActivity() {
                 textSize = 12f
                 setPadding(22, 10, 22, 10)
                 background = getDrawable(R.drawable.bg_status_chip)
-                setTextColor(ContextCompat.getColor(this@AddBookActivity, R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@AddBookActivity, R.attr.rtInk))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -922,7 +919,7 @@ class AddBookActivity : AppCompatActivity() {
                 setOnClickListener {
                     HapticFeedbackEngine.lightClick(this@AddBookActivity)
                     background = getDrawable(R.drawable.bg_status_chip_selected)
-                    setTextColor(ContextCompat.getColor(this@AddBookActivity, R.color.readtrace_accent_text))
+                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@AddBookActivity, R.attr.rtAccentText))
                     appendTagToInput(tag)
                     isEnabled = false
                     alpha = 0.5f

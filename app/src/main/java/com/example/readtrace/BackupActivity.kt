@@ -71,7 +71,7 @@ class BackupActivity : AppCompatActivity() {
         databaseHelper = BookDatabaseHelper.getInstance(this)
         backupStatSummary = findViewById(R.id.backupStatSummary)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         findViewById<View>(R.id.exportJsonCard).setOnClickListener {
             val fileName = "readtrace_backup_${getTimestampForFile()}.json"
@@ -135,15 +135,15 @@ class BackupActivity : AppCompatActivity() {
             letterSpacing = 0.02f
         })
         container.addView(TextView(this).apply {
-            text = "即将物理删除全部作品、笔记、打卡、角色谱、大纲、心智模型与黑胶曲目，\n操作不可恢复，且不会自动重新播种预设。\n\n如确定继续，请输入下方文字："
+            text = "即将删除全部作品、笔记、打卡、人物、大纲、评分雷达与曲目，\n操作不可恢复，且不会自动恢复预设。\n\n如确定继续，请输入下方文字："
             textSize = 12.5f
-            setTextColor(getColor(R.color.readtrace_ink))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
             setPadding(0, dp(8), 0, dp(10))
         })
         container.addView(TextView(this).apply {
             text = "我确定删除账号数据"
             textSize = 13f
-            setTextColor(getColor(R.color.readtrace_accent))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtAccent))
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding(0, 0, 0, dp(10))
         })
@@ -154,7 +154,7 @@ class BackupActivity : AppCompatActivity() {
             maxLines = 1
             setSingleLine(true)
             setTextSize(14f)
-            setTextColor(getColor(R.color.readtrace_ink))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
             setBackgroundResource(R.drawable.bg_form_input)
             setPadding(dp(14), dp(12), dp(14), dp(12))
         }
@@ -165,7 +165,7 @@ class BackupActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             textSize = 14f
             isAllCaps = false
-            setTextColor(getColor(R.color.readtrace_accent_text))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtAccentText))
             setBackgroundResource(R.drawable.bg_primary_button)
             isEnabled = false
             alpha = 0.35f
@@ -191,7 +191,7 @@ class BackupActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             textSize = 14f
             isAllCaps = false
-            setTextColor(getColor(R.color.chip_idle_text))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtChipIdleText))
             setBackgroundResource(R.drawable.bg_chip_picker_idle)
             layoutParams = android.widget.LinearLayout.LayoutParams(
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
@@ -276,7 +276,7 @@ class BackupActivity : AppCompatActivity() {
                 it.sessions.size + it.characters.size + it.outlines.size + it.locations.size + it.audioTracks.size +
                     (if (it.mindprint != null) 1 else 0)
             }
-            val assetHint = if (highOrderCount > 0) "，以及 $highOrderCount 条打卡/人物/大纲/地标/心智/曲目高阶资产" else ""
+            val assetHint = if (highOrderCount > 0) "，以及 $highOrderCount 条关联记录" else ""
 
             ElegantConfirmDialog.show(
                 activity = this,
@@ -336,7 +336,7 @@ class BackupActivity : AppCompatActivity() {
             ElegantConfirmDialog.show(
                 activity = this,
                 title = "📑 确认导入 CSV 清单？",
-                message = "检测到 CSV 清单包含 ${records.size} 部作品记录（含评分、金句与心智模型）。\n\n导入将自动匹配合并现有作品，是否继续？",
+                message = "检测到 CSV 清单包含 ${records.size} 部作品记录（含评分、短评与六维评分）。\n\n导入将自动匹配合并现有作品，是否继续？",
                 confirmText = "立即导入",
                 isDanger = false,
                 onConfirm = {

@@ -128,7 +128,7 @@ class MediaHubActivity : AppCompatActivity() {
         hubEmptyTitle = findViewById(R.id.hubEmptyTitle)
         hubEmptyBody = findViewById(R.id.hubEmptyBody)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         btnHubAdd.setOnClickListener {
             val intent = Intent(this, AddBookActivity::class.java).apply {
@@ -156,39 +156,39 @@ class MediaHubActivity : AppCompatActivity() {
     private fun setupHeaderTheme() {
         when (targetMediaType) {
             MediaType.BOOK -> {
-                hubTitle.text = "📚 文学书房"
+                hubTitle.text = "书籍"
                 hubStatusReading.text = "在读"
                 hubStatusFinished.text = "读完"
                 hubStatusWishlist.text = "想读"
                 btnHubSpecialFeature.visibility = View.VISIBLE
-                btnHubSpecialFeature.text = "📜 阅历画卷"
+                btnHubSpecialFeature.text = "时间画卷"
                 btnHubSpecialFeature.setOnClickListener {
                     startActivity(MediaTimelineScrollActivity.createIntent(this, MediaType.BOOK))
                 }
                 btnHubPassport.visibility = View.GONE
             }
             MediaType.ANIME -> {
-                hubTitle.text = "🌸 追番殿堂"
+                hubTitle.text = "番剧"
                 hubStatusReading.text = "追番中"
                 hubStatusFinished.text = "已补完"
                 hubStatusWishlist.text = "想追"
                 btnHubSpecialFeature.visibility = View.VISIBLE
-                btnHubSpecialFeature.text = "📜 追番画卷"
+                btnHubSpecialFeature.text = "追番画卷"
                 btnHubSpecialFeature.setOnClickListener {
                     startActivity(MediaTimelineScrollActivity.createIntent(this, MediaType.ANIME))
                 }
-                btnHubPassport.text = "🛂 追番签证"
+                btnHubPassport.text = "番剧护照"
                 btnHubPassport.setOnClickListener {
                     startActivity(CulturalPassportActivity.createIntent(this, MediaType.ANIME))
                 }
             }
             MediaType.MOVIE -> {
-                hubTitle.text = "🎬 光影剧场"
+                hubTitle.text = "影视"
                 hubStatusReading.text = "在看"
                 hubStatusFinished.text = "已看"
                 hubStatusWishlist.text = "想看"
                 btnHubSpecialFeature.visibility = View.VISIBLE
-                btnHubSpecialFeature.text = "🎟️ 电影票根"
+                btnHubSpecialFeature.text = "电影票根"
                 btnHubSpecialFeature.setOnClickListener {
                     val firstMovie = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.MOVIE }
                     if (firstMovie != null) {
@@ -200,12 +200,12 @@ class MediaHubActivity : AppCompatActivity() {
                 btnHubPassport.visibility = View.GONE
             }
             MediaType.GAME -> {
-                hubTitle.text = "🎮 游戏宝库"
+                hubTitle.text = "游戏"
                 hubStatusReading.text = "游玩中"
-                hubStatusFinished.text = "白金通关"
+                hubStatusFinished.text = "已通关"
                 hubStatusWishlist.text = "想玩"
                 btnHubSpecialFeature.visibility = View.VISIBLE
-                btnHubSpecialFeature.text = "🕹️ 卡带"
+                btnHubSpecialFeature.text = "卡带"
                 btnHubSpecialFeature.setOnClickListener {
                     val firstGame = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.GAME }
                     if (firstGame != null) {
@@ -214,18 +214,18 @@ class MediaHubActivity : AppCompatActivity() {
                         Toast.makeText(this, "游戏库暂无作品", Toast.LENGTH_SHORT).show()
                     }
                 }
-                btnHubPassport.text = "🛂 通关签证"
+                btnHubPassport.text = "游戏护照"
                 btnHubPassport.setOnClickListener {
                     startActivity(CulturalPassportActivity.createIntent(this, MediaType.GAME))
                 }
             }
             MediaType.MUSIC -> {
-                hubTitle.text = "💿 音乐唱片馆"
+                hubTitle.text = "音乐"
                 hubStatusReading.text = "在听"
                 hubStatusFinished.text = "听完"
                 hubStatusWishlist.text = "想听"
                 btnHubSpecialFeature.visibility = View.VISIBLE
-                btnHubSpecialFeature.text = "💽 拟真黑胶唱机"
+                btnHubSpecialFeature.text = "黑胶唱机"
                 btnHubSpecialFeature.setOnClickListener {
                     val firstMusic = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.MUSIC }
                     if (firstMusic != null) {
@@ -236,7 +236,7 @@ class MediaHubActivity : AppCompatActivity() {
                     }
                 }
                 btnHubPassport.visibility = View.VISIBLE
-                btnHubPassport.text = "🎴 双生微卡"
+                btnHubPassport.text = "作品对比"
                 btnHubPassport.setOnClickListener {
                     startActivity(Intent(this, ResonancePosterActivity::class.java))
                 }
@@ -295,7 +295,7 @@ class MediaHubActivity : AppCompatActivity() {
         )
         chips.forEach { (chip, isSelected) ->
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
         }
     }
 
@@ -373,14 +373,14 @@ class MediaHubActivity : AppCompatActivity() {
 
     private fun updateTagChips() {
         hubTagAll.setBackgroundResource(if (selectedTag == null) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-        hubTagAll.setTextColor(ContextCompat.getColor(this, if (selectedTag == null) R.color.readtrace_accent_text else R.color.readtrace_ink))
+        hubTagAll.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, if (selectedTag == null) R.attr.rtAccentText else R.attr.rtInk))
 
         for (i in 1 until hubTagGroup.childCount) {
             val chip = hubTagGroup.getChildAt(i) as? TextView ?: continue
             val tagText = chip.text.toString().substringBeforeLast(" (")
             val isSelected = selectedTag == tagText
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
         }
     }
 

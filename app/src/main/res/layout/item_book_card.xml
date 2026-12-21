@@ -60,7 +60,7 @@
                 android:paddingEnd="5dp"
                 android:paddingBottom="2dp"
                 android:text="书"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -72,7 +72,7 @@
                 android:ellipsize="end"
                 android:fontFamily="serif"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 tools:text="海边的卡夫卡" />
@@ -86,7 +86,7 @@
                 android:paddingTop="1dp"
                 android:paddingEnd="2dp"
                 android:paddingBottom="1dp"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11.5sp"
                 android:textStyle="normal"
                 tools:text="读完" />
@@ -99,7 +99,7 @@
             android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12.5sp"
             tools:text="村上春树" />
 
@@ -108,7 +108,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="@color/readtrace_accent"
+            android:textColor="?attr/rtAccent"
             android:textSize="12sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -126,7 +126,7 @@
                 android:id="@+id/bookCardRating"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/readtrace_gold_text"
+                android:textColor="?attr/rtGoldText"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="★ 8.5" />
@@ -136,7 +136,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11.5sp"
                 tools:text="外国文学" />
 
@@ -149,7 +149,7 @@
                 android:ellipsize="end"
                 android:gravity="end"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11sp"
                 tools:text="成长 · 哲学" />
         </LinearLayout>
@@ -161,7 +161,7 @@
             android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12sp"
             tools:text="“像潮水一样缓慢地留下来。”" />
     </LinearLayout>

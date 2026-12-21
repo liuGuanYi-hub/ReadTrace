@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="200dp"
+    android:layout_width="196dp"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="12dp"
-    android:layout_marginBottom="4dp"
-    android:background="@drawable/bg_glass_panel_soft"
-    android:elevation="3dp"
+    android:layout_marginEnd="20dp"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingTop="4dp"
+    android:paddingBottom="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,15 +18,17 @@
             android:id="@+id/charAvatarEmoji"
             android:layout_width="34dp"
             android:layout_height="34dp"
-            android:background="@drawable/bg_status_pill"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:textSize="18sp"
-            tools:text="🦊" />
+            android:includeFontPadding="false"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            tools:text="李" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -39,10 +39,10 @@
                 android:ellipsize="end"
                 android:fontFamily="sans"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_ink"
-                android:textSize="14sp"
+                android:textColor="?attr/rtInk"
+                android:textSize="14.5sp"
                 android:textStyle="bold"
-                tools:text="小狐狸" />
+                tools:text="李火旺" />
 
             <TextView
                 android:id="@+id/charRoleTitle"
@@ -52,23 +52,22 @@
                 android:ellipsize="end"
                 android:fontFamily="sans"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_accent"
-                android:textSize="10.5sp"
-                android:textStyle="bold"
-                tools:text="导师 · 驯服之约" />
+                android:textColor="?attr/rtMuted"
+                android:textSize="11.5sp"
+                tools:text="主角" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/charDeleteBtn"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:background="@drawable/bg_secondary_button"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="✕"
-            android:textColor="@color/readtrace_muted"
-            android:textSize="11sp" />
+            android:text="×"
+            android:textColor="?attr/rtMuted"
+            android:textSize="15sp" />
     </LinearLayout>
 
     <TextView
@@ -78,26 +77,23 @@
         android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:fontFamily="sans"
-        android:lineSpacingExtra="2dp"
+        android:lineSpacingExtra="3dp"
         android:maxLines="3"
-        android:textColor="@color/readtrace_ink"
-        android:textSize="12sp"
+        android:textColor="?attr/rtMuted"
+        android:textSize="12.5sp"
         tools:text="生于麦田与荒原的智者，教会了小王子什么叫做责任与驯服。" />
 
     <TextView
         android:id="@+id/charRelationship"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:background="@drawable/bg_status_pill"
+        android:layout_marginTop="5dp"
         android:ellipsize="end"
         android:fontFamily="sans"
         android:maxLines="2"
-        android:paddingStart="8dp"
-        android:paddingTop="3dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="3dp"
-        android:textColor="@color/readtrace_ink"
-        android:textSize="10.5sp"
-        tools:text="🔗 核心羁绊：与小王子建立唯一纽带" />
+        android:textColor="?attr/rtMuted"
+        android:textSize="11.5sp"
+        android:visibility="gone"
+        tools:text="核心羁绊：与小王子建立唯一纽带"
+        tools:visibility="visible" />
 </LinearLayout>

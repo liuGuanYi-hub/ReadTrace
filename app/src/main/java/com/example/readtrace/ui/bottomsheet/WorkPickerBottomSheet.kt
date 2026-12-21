@@ -140,7 +140,7 @@ class WorkPickerBottomSheet : BottomSheetDialogFragment() {
                 chips.forEach { (c, m) ->
                     val isSelected = m == currentFilterMediaType
                     c.setBackgroundResource(if (isSelected) R.drawable.bg_chip_picker_selected else R.drawable.bg_chip_picker_idle)
-                    c.setTextColor(ContextCompat.getColor(requireContext(), if (isSelected) R.color.chip_selected_text else R.color.chip_idle_text))
+                    c.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), if (isSelected) R.attr.rtChipSelectedText else R.attr.rtChipIdleText))
                     c.paint.isFakeBoldText = isSelected
                 }
                 HapticFeedbackEngine.lightClick(requireContext())
@@ -259,7 +259,7 @@ class WorkPickerBottomSheet : BottomSheetDialogFragment() {
                 CoverImageHelper.loadCover(imgCover, book.coverUrl, layoutPlaceholder)
 
                 // 标签与状态
-                txtCategory.text = book.category ?: "典藏"
+                txtCategory.text = book.category ?: "未分类"
                 // 评分统一十分制口径：直接展示，不再折半
                 txtScore.text = "⭐ ${String.format(java.util.Locale.US, "%.1f", book.rating ?: 0.0)}"
                 // 音乐作品没有阅读状态语义：不显示「已读」状态签

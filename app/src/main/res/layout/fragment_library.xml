@@ -53,8 +53,8 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="sans"
-                        android:text="精神藏库"
-                        android:textColor="@color/readtrace_ink"
+                        android:text="藏库"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -70,7 +70,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="＋"
-                        android:textColor="@color/readtrace_accent_text"
+                        android:textColor="?attr/rtAccentText"
                         android:textSize="19sp" />
                 </LinearLayout>
 
@@ -95,8 +95,8 @@
                         android:inputType="text"
                         android:paddingStart="10dp"
                         android:paddingEnd="6dp"
-                        android:textColor="@color/readtrace_ink"
-                        android:textColorHint="@color/readtrace_muted"
+                        android:textColor="?attr/rtInk"
+                        android:textColorHint="?attr/rtMuted"
                         android:textSize="13sp" />
 
                     <ImageView
@@ -110,7 +110,7 @@
                         android:padding="7dp"
                         android:src="@android:drawable/ic_menu_close_clear_cancel"
                         android:visibility="gone"
-                        app:tint="@color/readtrace_muted" />
+                        app:tint="?attr/rtMuted" />
                 </RelativeLayout>
 
                 <!-- 一级：媒介类型纯文字 + 底部短指示线导航 + 高级筛选开关 -->
@@ -122,6 +122,7 @@
                     android:orientation="horizontal">
 
                     <HorizontalScrollView
+                        android:id="@+id/mediaChipScroll"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -148,7 +149,7 @@
                                 android:paddingBottom="6dp"
                                 android:singleLine="true"
                                 android:text="全部"
-                                android:textColor="@color/readtrace_ink"
+                                android:textColor="?attr/rtInk"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
 
@@ -167,7 +168,7 @@
                                 android:paddingBottom="6dp"
                                 android:singleLine="true"
                                 android:text="书籍"
-                                android:textColor="@color/readtrace_muted"
+                                android:textColor="?attr/rtMuted"
                                 android:textSize="13.5sp" />
 
                             <TextView
@@ -185,7 +186,7 @@
                                 android:paddingBottom="6dp"
                                 android:singleLine="true"
                                 android:text="番剧"
-                                android:textColor="@color/readtrace_muted"
+                                android:textColor="?attr/rtMuted"
                                 android:textSize="13.5sp" />
 
                             <TextView
@@ -203,7 +204,7 @@
                                 android:paddingBottom="6dp"
                                 android:singleLine="true"
                                 android:text="影视"
-                                android:textColor="@color/readtrace_muted"
+                                android:textColor="?attr/rtMuted"
                                 android:textSize="13.5sp" />
 
                             <TextView
@@ -221,7 +222,7 @@
                                 android:paddingBottom="6dp"
                                 android:singleLine="true"
                                 android:text="游戏"
-                                android:textColor="@color/readtrace_muted"
+                                android:textColor="?attr/rtMuted"
                                 android:textSize="13.5sp" />
 
                             <TextView
@@ -239,7 +240,7 @@
                                 android:paddingBottom="6dp"
                                 android:singleLine="true"
                                 android:text="音乐"
-                                android:textColor="@color/readtrace_muted"
+                                android:textColor="?attr/rtMuted"
                                 android:textSize="13.5sp" />
                         </LinearLayout>
                     </HorizontalScrollView>
@@ -259,14 +260,14 @@
                         android:paddingEnd="10dp"
                         android:singleLine="true"
                         android:text="筛选 ▾"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
-                    android:background="@color/readtrace_divider" />
+                    android:background="?attr/rtDivider" />
 
                 <!-- 可一键展开/收起的二级高级筛选折叠区（状态 / 评分区间 / 标签） -->
                 <LinearLayout
@@ -299,7 +300,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="全部"
-                            android:textColor="@color/readtrace_accent_text"
+                            android:textColor="?attr/rtAccentText"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
 
@@ -314,7 +315,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="进行中"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11.5sp" />
 
                         <TextView
@@ -328,7 +329,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="已完成"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11.5sp" />
 
                         <TextView
@@ -342,7 +343,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="愿望单"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11.5sp" />
                     </LinearLayout>
 
@@ -368,7 +369,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="全部"
-                            android:textColor="@color/readtrace_accent_text"
+                            android:textColor="?attr/rtAccentText"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -383,7 +384,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="7.0~7.5"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11sp" />
 
                         <TextView
@@ -397,7 +398,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="7.5~8.0"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11sp" />
 
                         <TextView
@@ -411,7 +412,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="8.0~9.0"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11sp" />
 
                         <TextView
@@ -425,7 +426,7 @@
                             android:gravity="center"
                             android:singleLine="true"
                             android:text="9.0以上"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -466,7 +467,7 @@
                             android:ellipsize="end"
                             android:fontFamily="sans"
                             android:maxLines="1"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="11.5sp"
                             tools:text="已选 2 项筛选" />
 
@@ -482,7 +483,7 @@
                             android:paddingEnd="4dp"
                             android:paddingBottom="4dp"
                             android:text="重置筛选"
-                            android:textColor="@color/readtrace_accent"
+                            android:textColor="?attr/rtAccent"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -503,7 +504,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="13.5sp"
                     tools:text="共 202 部藏品" />
 
@@ -518,7 +519,7 @@
                     android:paddingStart="8dp"
                     android:paddingEnd="8dp"
                     android:text="双列"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
@@ -534,7 +535,7 @@
                     android:paddingStart="8dp"
                     android:paddingEnd="4dp"
                     android:text="导出长卷"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -576,7 +577,7 @@
                     android:layout_marginTop="18dp"
                     android:fontFamily="sans"
                     android:text="暂无匹配藏品"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="19sp"
                     android:textStyle="bold" />
 
@@ -588,7 +589,7 @@
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:text="换个筛选条件看看，或点击右上角添加新作品"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -629,7 +630,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="‹ 上一页"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -643,7 +644,7 @@
             android:gravity="center"
             android:minWidth="52dp"
             android:text="1 / 12"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -660,7 +661,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="下一页 ›"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="12.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -690,7 +691,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans"
             android:text="↑"
-            android:textColor="@color/readtrace_accent"
+            android:textColor="?attr/rtAccent"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -700,7 +701,7 @@
             android:layout_marginStart="4dp"
             android:fontFamily="sans"
             android:text="顶部"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -751,7 +752,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="sans"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp"
             android:textStyle="bold"
             tools:text="已选 2 部" />
@@ -766,8 +767,8 @@
             android:paddingTop="8dp"
             android:paddingEnd="14dp"
             android:paddingBottom="8dp"
-            android:text="心智对比"
-            android:textColor="@color/readtrace_muted"
+            android:text="作品对比"
+            android:textColor="?attr/rtMuted"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -782,7 +783,7 @@
             android:paddingEnd="12dp"
             android:paddingBottom="8dp"
             android:text="取消"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12.5sp" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

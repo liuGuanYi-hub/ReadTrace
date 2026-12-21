@@ -76,7 +76,7 @@ object DimensionalScoringBottomSheet {
                     val nameTv = TextView(activity).apply {
                         text = "${dim.name} (${(dim.weight * 100).toInt()}%)"
                         textSize = 13f
-                        setTextColor(activity.getColor(R.color.readtrace_ink))
+                        setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     }
@@ -84,7 +84,7 @@ object DimensionalScoringBottomSheet {
                         id = android.view.View.generateViewId()
                         text = "${String.format(Locale.getDefault(), "%.1f", dim.score)} 分"
                         textSize = 13f
-                        setTextColor(activity.getColor(R.color.readtrace_accent))
+                        setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtAccent))
                         setTypeface(null, android.graphics.Typeface.BOLD)
                     }
                     addView(nameTv)

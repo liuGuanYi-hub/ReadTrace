@@ -6,6 +6,6 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="@color/readtrace_gold_accent"
+        android:fillColor="?attr/rtGoldAccent"
         android:pathData="M12,20.2C12,20.2 4.2,15.3 4.2,9.9C4.2,7.1 6.4,4.9 9.05,4.9C10.35,4.9 11.45,5.45 12,6.35C12.55,5.45 13.65,4.9 14.95,4.9C17.6,4.9 19.8,7.1 19.8,9.9C19.8,15.3 12,20.2 12,20.2Z" />
 </vector>

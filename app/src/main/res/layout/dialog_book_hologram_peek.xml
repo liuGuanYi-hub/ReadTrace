@@ -52,7 +52,7 @@
                     android:ellipsize="end"
                     android:fontFamily="serif"
                     android:maxLines="1"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     tools:text="小王子" />
@@ -63,7 +63,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp"
                 tools:text="圣埃克苏佩里" />
 
@@ -84,7 +84,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="6dp"
                     android:paddingBottom="2dp"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="11sp"
                     tools:text="读完" />
 
@@ -92,7 +92,7 @@
                     android:id="@+id/peekRating"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     tools:text="★ 5.0" />
@@ -112,8 +112,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
-        android:text="六维心智认知雷达"
-        android:textColor="@color/readtrace_ink"
+        android:text="六维评分雷达"
+        android:textColor="?attr/rtInk"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -139,7 +139,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:text="最近专注打卡"
-            android:textColor="@color/readtrace_accent"
+            android:textColor="?attr/rtAccent"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -150,7 +150,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="12sp"
             tools:text="专注 45 分钟 · 读至 P.45 · 初读前五章，看到箱子里的小羊，心瞬间安静了下来。" />
     </LinearLayout>
@@ -175,7 +175,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="金句海报"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -190,7 +190,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="作品档案"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtPrimaryBtnText"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

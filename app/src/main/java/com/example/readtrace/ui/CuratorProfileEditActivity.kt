@@ -10,14 +10,18 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
 import com.example.readtrace.auth.CuratorAccountManager
 import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.model.CuratorCardTheme
+import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.CuratorPassCardView
@@ -32,19 +36,26 @@ class CuratorProfileEditActivity : AppCompatActivity() {
     private lateinit var switchBiometric: SwitchCompat
     private lateinit var btnSaveProfile: TextView
     private lateinit var btnLogout: TextView
-    private lateinit var btnEditBack: View
 
-    private var selectedAvatarKey: String = "statue_david"
-    private var selectedTheme: CuratorCardTheme = CuratorCardTheme.OBSIDIAN_GOLD
+    private var selectedAvatarKey: String = "default_yue"
+    private var selectedTheme: CuratorCardTheme = CuratorCardTheme.PARCHMENT_WOOD
     private lateinit var accountManager: CuratorAccountManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_curator_profile_edit)
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.curatorProfileEditRoot)) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         accountManager = CuratorAccountManager.getInstance(this)
 
         initViews()
+        FloatingBack.install(this, lightInDayMode = true)
         setupThemePicker()
         setupAvatarSelector()
         setupListeners()
@@ -60,7 +71,6 @@ class CuratorProfileEditActivity : AppCompatActivity() {
         switchBiometric = findViewById(R.id.switchBiometric)
         btnSaveProfile = findViewById(R.id.btnSaveProfile)
         btnLogout = findViewById(R.id.btnLogout)
-        btnEditBack = findViewById(R.id.btnEditBack)
 
         val account = accountManager.currentAccount ?: CuratorAccount()
         selectedAvatarKey = account.avatarKey
@@ -69,7 +79,7 @@ class CuratorProfileEditActivity : AppCompatActivity() {
         etEditBio.setText(account.bio)
         switchBiometric.isChecked = account.isBiometricEnabled
 
-        listOfNotNull(btnSaveProfile, btnLogout, btnEditBack).forEach {
+        listOfNotNull(btnSaveProfile, btnLogout).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
         }
     }
@@ -90,7 +100,7 @@ class CuratorProfileEditActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_segmented_container)
-                setTextColor(ContextCompat.getColor(this@CuratorProfileEditActivity, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@CuratorProfileEditActivity, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
                 setOnClickListener {
                     selectedTheme = theme
                     setupThemePicker()
@@ -115,8 +125,6 @@ class CuratorProfileEditActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        btnEditBack.setOnClickListener { finish() }
-
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -145,13 +153,13 @@ class CuratorProfileEditActivity : AppCompatActivity() {
             )
             accountManager.updateAccount(updated)
             HapticFeedbackEngine.stampImpact(this@CuratorProfileEditActivity)
-            Toast.makeText(this, "✦ 通行证档案已保存", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "个人档案已保存", Toast.LENGTH_SHORT).show()
             finish()
         }
 
         btnLogout.setOnClickListener {
             accountManager.logout()
-            Toast.makeText(this, "已退出登录，恢复自由漫游模式", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "已退出登录，恢复本地访客模式", Toast.LENGTH_SHORT).show()
             finish()
         }
     }

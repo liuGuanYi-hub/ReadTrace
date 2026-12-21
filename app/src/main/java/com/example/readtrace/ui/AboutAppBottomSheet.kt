@@ -120,7 +120,7 @@ object AboutAppBottomSheet {
                     val tv = TextView(context).apply {
                         this.text = "✦ $text"
                         textSize = 13f
-                        setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.readtrace_ink))
+                        setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                         setLineSpacing(0f, 1.2f)
                         setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
                     }

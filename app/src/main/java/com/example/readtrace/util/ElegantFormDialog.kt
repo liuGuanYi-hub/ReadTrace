@@ -2,16 +2,18 @@ package com.example.readtrace.util
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.graphics.ColorUtils
 import com.example.readtrace.R
 
 /**
@@ -40,22 +42,36 @@ object ElegantFormDialog {
         title: String,
         confirmText: String = "保 存",
         fields: List<Field>,
+        posterTheme: PaletteExtractorHelper.DetailPosterTheme? = null,
         onConfirm: (values: Map<String, String>) -> Unit,
     ) {
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
+        val pt = posterTheme
 
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(18), dp(22), dp(20))
-            setBackgroundResource(R.drawable.bg_elegant_dialog)
+            if (pt != null) {
+                val bg = if (pt.isLightCanvas) ColorUtils.blendARGB(pt.canvasColor, Color.WHITE, 0.36f)
+                else ColorUtils.blendARGB(pt.canvasColor, Color.WHITE, 0.08f)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(22).toFloat()
+                    setColor(bg)
+                    setStroke(dp(1), pt.dividerColor)
+                }
+            } else {
+                setBackgroundResource(R.drawable.bg_elegant_dialog)
+            }
         }
 
         // 标题
         val titleView = TextView(activity).apply {
             text = title
             textSize = 16.5f
-            setTextColor(activity.getColor(R.color.readtrace_ink))
+            setTextColor(pt?.inkPrimary ?: ThemeHelper.resolveColor(activity, R.attr.rtInk))
+            setTypeface(typeface, Typeface.BOLD)
             letterSpacing = 0.02f
         }
         container.addView(titleView)
@@ -76,7 +92,7 @@ object ElegantFormDialog {
             val label = TextView(activity).apply {
                 text = field.label
                 textSize = 12.5f
-                setTextColor(activity.getColor(R.color.readtrace_muted))
+                setTextColor(pt?.inkSecondary ?: ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                 setPadding(2, if (index == 0) 0 else dp(12), 0, dp(5))
             }
             column.addView(label)
@@ -85,12 +101,21 @@ object ElegantFormDialog {
                 hint = field.hint
                 setText(field.preset)
                 setTextSize(14f)
-                setTextColor(activity.getColor(R.color.readtrace_ink))
-                setHintTextColor(activity.getColor(R.color.readtrace_muted))
+                setTextColor(pt?.inkPrimary ?: ThemeHelper.resolveColor(activity, R.attr.rtInk))
+                setHintTextColor(pt?.inkTertiary ?: ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                 inputType = field.inputType
                 minLines = field.minLines
                 gravity = Gravity.TOP or Gravity.START
-                setBackgroundResource(R.drawable.bg_form_input)
+                if (pt != null) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(12).toFloat()
+                        setColor(pt.chipFillColor)
+                        setStroke(dp(1), pt.dividerColor)
+                    }
+                } else {
+                    setBackgroundResource(R.drawable.bg_form_input)
+                }
                 setPadding(dp(13), dp(10), dp(13), dp(10))
             }
             inputs[field.key] = input
@@ -108,12 +133,31 @@ object ElegantFormDialog {
             textSize = 14f
             isAllCaps = false
             if (confirm) {
-                setBackgroundResource(R.drawable.bg_chip_picker_selected)
-                setTextColor(activity.getColor(R.color.chip_selected_text))
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                if (pt != null) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(999).toFloat()
+                        setColor(pt.primaryButtonBg)
+                    }
+                    setTextColor(pt.primaryButtonText)
+                } else {
+                    setBackgroundResource(R.drawable.bg_chip_picker_selected)
+                    setTextColor(ThemeHelper.resolveColor(activity, R.attr.rtChipSelectedText))
+                }
+                setTypeface(typeface, Typeface.BOLD)
             } else {
-                setBackgroundResource(R.drawable.bg_chip_picker_idle)
-                setTextColor(activity.getColor(R.color.chip_idle_text))
+                if (pt != null) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(999).toFloat()
+                        setColor(Color.TRANSPARENT)
+                        setStroke(dp(1), pt.chipStrokeColor)
+                    }
+                    setTextColor(pt.inkSecondary)
+                } else {
+                    setBackgroundResource(R.drawable.bg_chip_picker_idle)
+                    setTextColor(ThemeHelper.resolveColor(activity, R.attr.rtChipIdleText))
+                }
             }
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
                 marginEnd = if (confirm) 0 else dp(10)

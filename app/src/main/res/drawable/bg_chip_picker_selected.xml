@@ -2,7 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <gradient
         android:angle="0"
-        android:startColor="@color/chip_gold_start"
-        android:endColor="@color/chip_gold_end" />
+        android:startColor="?attr/rtChipGoldStart"
+        android:endColor="?attr/rtChipGoldEnd" />
     <corners android:radius="20dp" />
 </shape>

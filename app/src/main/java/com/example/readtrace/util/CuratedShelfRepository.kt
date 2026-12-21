@@ -52,8 +52,8 @@ object CuratedShelfRepository {
         CuratedShelf(
             id = "shelf_movie_douban250",
             title = "豆瓣电影 TOP 250",
-            subtitle = "传世影史神作殿堂",
-            badge = "🏆 影史必看",
+            subtitle = "豆瓣高分电影榜单",
+            badge = "影史精选",
             mediaType = MediaType.MOVIE,
             assetFileName = "curated/shelf_movie_douban250.json",
             gradientStartColor = 0xFF2A231C.toInt(), // 深黑褐金
@@ -63,8 +63,8 @@ object CuratedShelfRepository {
         CuratedShelf(
             id = "shelf_book_douban250",
             title = "豆瓣读书 TOP 250",
-            subtitle = "思想与文学传世经典",
-            badge = "📖 精神基石",
+            subtitle = "文学与社科经典书单",
+            badge = "阅读精选",
             mediaType = MediaType.BOOK,
             assetFileName = "curated/shelf_book_douban250.json",
             gradientStartColor = 0xFF1C2820.toInt(), // 墨绿羊皮
@@ -73,9 +73,9 @@ object CuratedShelfRepository {
         ),
         CuratedShelf(
             id = "shelf_game_steam_top",
-            title = "Steam 历史好评神作",
-            subtitle = "好评如潮第九艺术",
-            badge = "🕹️ 压倒性好评",
+            title = "Steam 好评精选",
+            subtitle = "高好评游戏榜单",
+            badge = "好评如潮",
             mediaType = MediaType.GAME,
             assetFileName = "curated/shelf_game_steam_top.json",
             gradientStartColor = 0xFF1A2130.toInt(), // 赛博曜蓝
@@ -84,9 +84,9 @@ object CuratedShelfRepository {
         ),
         CuratedShelf(
             id = "shelf_anime_bangumi_top",
-            title = "Bangumi 殿堂神作",
-            subtitle = "二次元核心评分最高",
-            badge = "🌸 动漫神作",
+            title = "Bangumi 高分番剧",
+            subtitle = "动画评分前列作品",
+            badge = "高分动画",
             mediaType = MediaType.ANIME,
             assetFileName = "curated/shelf_anime_bangumi_top.json",
             gradientStartColor = 0xFF2C1B26.toInt(), // 极光暮紫粉
@@ -96,8 +96,8 @@ object CuratedShelfRepository {
         CuratedShelf(
             id = "shelf_music_rolling_stone",
             title = "滚石 500 经典黑胶",
-            subtitle = "时代回响与概念专辑",
-            badge = "💽 经典唱片",
+            subtitle = "经典专辑榜单",
+            badge = "经典唱片",
             mediaType = MediaType.MUSIC,
             assetFileName = "curated/shelf_music_rolling_stone.json",
             gradientStartColor = 0xFF28201A.toInt(), // 唱片古铜
@@ -200,7 +200,7 @@ object CuratedShelfRepository {
         "shelf_anime_bangumi_top" -> listOf(
             ShelfFilter("all", "全部") { true },
             ShelfFilter("action_mecha", "热血/机战") { it.tags.any { t -> t.contains("热血") || t.contains("机战") || t.contains("动作") || t.contains("科幻") } },
-            ShelfFilter("suspense_god", "悬疑/神作") { it.tags.any { t -> t.contains("神作") || t.contains("悬疑") || t.contains("心理") || t.contains("智斗") } },
+            ShelfFilter("suspense_god", "悬疑/高分") { it.tags.any { t -> t.contains("神作") || t.contains("悬疑") || t.contains("心理") || t.contains("智斗") } },
             ShelfFilter("healing_daily", "治愈/日常") { it.tags.any { t -> t.contains("治愈") || t.contains("日常") || t.contains("校园") || t.contains("青春") } },
             ShelfFilter("fantasy_adventure", "奇幻/冒险") { it.tags.any { t -> t.contains("奇幻") || t.contains("冒险") || t.contains("魔法") } },
         )

@@ -119,7 +119,7 @@ class OtpInputView @JvmOverloads constructor(
                 textSize = 20f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                setTextColor(ContextCompat.getColor(context, R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                 background = ContextCompat.getDrawable(context, R.drawable.bg_otp_box_default)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                     if (i > 0) marginStart = gap

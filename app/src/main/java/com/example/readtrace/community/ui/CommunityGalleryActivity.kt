@@ -123,7 +123,7 @@ class CommunityGalleryActivity : AppCompatActivity() {
 
         val ex = exhibition!!
         galleryTitle.text = ex.title
-        galleryAuthor.text = "策展人：${ex.authorName}"
+        galleryAuthor.text = "分享者：${ex.authorName}"
         currentThemeIndex = themes.indexOfFirst { it.themeKey == ex.featuredTheme }.coerceAtLeast(0)
         applyShowcaseTheme(themes[currentThemeIndex])
 
@@ -266,7 +266,7 @@ class CommunityGalleryActivity : AppCompatActivity() {
 
         val commentText = book.shortComment?.trim()?.takeIf { it.isNotEmpty() }
             ?: book.review?.trim()?.takeIf { it.isNotEmpty() }
-            ?: "此作常驻心间，愿与诸君共鸣"
+            ?: "暂无短评"
         focusComment.text = "“$commentText”"
     }
 
@@ -319,7 +319,7 @@ class CommunityGalleryActivity : AppCompatActivity() {
                 }
 
                 placeholderTitle.text = "《${book.title}》"
-                placeholderAuthor.text = book.author?.takeIf { it.isNotBlank() } ?: "典藏精选"
+                placeholderAuthor.text = book.author?.takeIf { it.isNotBlank() } ?: "精选"
 
                 if (!coverUrl.isNullOrBlank()) {
                     CoverImageHelper.loadCover(coverImage, coverUrl, placeholderView = coverPlaceholder)

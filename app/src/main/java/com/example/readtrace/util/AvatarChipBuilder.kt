@@ -57,7 +57,11 @@ object AvatarChipBuilder {
 
             val tvEmoji = TextView(context).apply {
                 text = avatar.emoji
-                textSize = 22f
+                textSize = 20f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(
+                    com.example.readtrace.util.ThemeHelper.resolveColor(context, if (isSelected) R.attr.rtAccentText else R.attr.rtInk)
+                )
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(
@@ -68,10 +72,7 @@ object AvatarChipBuilder {
                 text = avatar.name
                 textSize = 10f
                 setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_muted,
-                    )
+                    com.example.readtrace.util.ThemeHelper.resolveColor(context, if (isSelected) R.attr.rtAccentText else R.attr.rtMuted)
                 )
                 gravity = Gravity.CENTER
                 setPadding(0, dp(NAME_TOP_MARGIN_DP), 0, 0)

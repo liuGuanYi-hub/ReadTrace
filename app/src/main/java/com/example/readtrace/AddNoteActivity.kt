@@ -92,7 +92,7 @@ class AddNoteActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink),
+                com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk),
             )
         }
     }
@@ -170,7 +170,7 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun configureActions() {
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         chipTypeNote.setOnClickListener { selectNoteType(NoteType.NOTE) }
         chipTypeQuote.setOnClickListener { selectNoteType(NoteType.QUOTE) }
         updateNoteTypeSelectionUI()

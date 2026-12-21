@@ -90,7 +90,7 @@ class RecentCollectionsActivity : AppCompatActivity() {
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         updateWindowTabs()
         renderFilterChips()
     }
@@ -102,8 +102,8 @@ class RecentCollectionsActivity : AppCompatActivity() {
     }
 
     private fun updateWindowTabs() {
-        val onAccent = ContextCompat.getColor(this, R.color.readtrace_accent_text)
-        val muted = ContextCompat.getColor(this, R.color.readtrace_muted)
+        val onAccent = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText)
+        val muted = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtMuted)
         listOf(
             btnWindow7d to 7,
             btnWindow30d to RecentCollectionHelper.DEFAULT_RECENT_DAYS,
@@ -132,10 +132,7 @@ class RecentCollectionsActivity : AppCompatActivity() {
                 setPadding((14 * density).toInt(), (7 * density).toInt(), (14 * density).toInt(), (7 * density).toInt())
                 setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_pill)
                 setTextColor(
-                    ContextCompat.getColor(
-                        this@RecentCollectionsActivity,
-                        if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
-                    ),
+                    com.example.readtrace.util.ThemeHelper.resolveColor(this@RecentCollectionsActivity, if (isSelected) R.attr.rtAccentText else R.attr.rtInk),
                 )
                 setOnClickListener {
                     selectedMedia = mediaType

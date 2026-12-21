@@ -34,7 +34,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="阅痕广场"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -42,8 +42,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
-                    android:text="漫游他人精神展厅，发现喜欢的作品"
-                    android:textColor="@color/readtrace_muted"
+                    android:text="浏览他人书单，发现喜欢的作品"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -60,7 +60,7 @@
                 android:paddingStart="13dp"
                 android:paddingEnd="13dp"
                 android:text="+ 发布"
-                android:textColor="@color/readtrace_accent_text"
+                android:textColor="?attr/rtPrimaryBtnText"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
 
@@ -90,13 +90,13 @@
                 android:layout_height="42dp"
                 android:background="@drawable/bg_search_glass"
                 android:fontFamily="sans"
-                android:hint="搜索展厅主题、书名、作者或名号..."
+                android:hint="搜索书单、书名、作者或昵称..."
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:textColor="@color/readtrace_ink"
-                android:textColorHint="@color/readtrace_muted"
+                android:textColor="?attr/rtInk"
+                android:textColorHint="?attr/rtMuted"
                 android:textSize="13sp" />
         </FrameLayout>
 
@@ -146,7 +146,7 @@
                         android:layout_marginBottom="8dp"
                         android:fontFamily="sans"
                         android:text="热门 2.5D 展台探访"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -175,7 +175,7 @@
                     android:layout_marginBottom="4dp"
                     android:fontFamily="sans"
                     android:text="展览探索"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -194,8 +194,8 @@
                     android:layout_marginTop="40dp"
                     android:fontFamily="sans"
                     android:gravity="center"
-                    android:text="暂无匹配的展览，点击右上角成为第一个策展人吧！"
-                    android:textColor="@color/readtrace_muted"
+                    android:text="暂无匹配的书单，点右上角发布第一个吧"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="13sp"
                     android:visibility="gone" />
             </LinearLayout>

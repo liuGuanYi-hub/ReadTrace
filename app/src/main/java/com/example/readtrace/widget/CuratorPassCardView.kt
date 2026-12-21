@@ -130,9 +130,9 @@ class CuratorPassCardView @JvmOverloads constructor(
             gravity = Gravity.CENTER_VERTICAL
         }
         tvHeader = TextView(context).apply {
-            text = "CURATOR PASS ✦ 策展人通行证"
+            text = "READTRACE · 个人档案"
             textSize = 10f
-            letterSpacing = 0.15f
+            letterSpacing = 0.14f
             setTextColor(Color.parseColor("#80FFFFFF"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -163,8 +163,9 @@ class CuratorPassCardView @JvmOverloads constructor(
             setPadding(0, topMargin, 0, 0)
         }
         tvAvatar = TextView(context).apply {
-            text = "🏛️"
-            textSize = 34f
+            text = "阅"
+            textSize = 22f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
             val size = dpToPx(52f).toInt()
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
                 marginEnd = dpToPx(14f).toInt()
@@ -185,13 +186,13 @@ class CuratorPassCardView @JvmOverloads constructor(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         tvNickname = TextView(context).apply {
-            text = "阅读策展人"
+            text = "本地访客"
             textSize = 18f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }
         tvTitle = TextView(context).apply {
-            text = "✦ 特约星河馆长"
+            text = "未绑定账号"
             textSize = 11.5f
             setTextColor(Color.parseColor("#E0C9A050"))
             val mTop = dpToPx(3f).toInt()
@@ -216,7 +217,7 @@ class CuratorPassCardView @JvmOverloads constructor(
 
         // 策展签名座右铭
         tvBio = TextView(context).apply {
-            text = "在书海与光影中，雕刻精神的永恒轮廓。"
+            text = "仅保存在本机，未绑定账号"
             textSize = 12f
             setTextColor(Color.parseColor("#B0FFFFFF"))
             maxLines = 2
@@ -233,7 +234,7 @@ class CuratorPassCardView @JvmOverloads constructor(
             setPadding(0, mTop, 0, 0)
         }
         tvSyncStatus = TextView(context).apply {
-            text = "● 纯本地就绪"
+            text = "○ 仅本地保存"
             textSize = 10.5f
             setTextColor(Color.parseColor("#80FFFFFF"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -256,27 +257,32 @@ class CuratorPassCardView @JvmOverloads constructor(
         currentAuthStatus = status
         applyTextPalette(account.cardTheme)
 
-        tvAvatar.text = account.displayAvatarEmoji()
+        val avatarText = account.displayAvatarEmoji()
+        tvAvatar.text = avatarText
+        val isMonogram = avatarText.length == 1 && avatarText[0].code > 0x2E80
+        tvAvatar.textSize = if (isMonogram) 22f else 28f
+        tvAvatar.typeface = if (isMonogram) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
         tvNickname.text = account.nickname
 
         // 绑定徽章只在第三方登录时出现，手写入驻时保持卡面干净
         val badge = account.bindingBadge()
         tvBindingBadge.visibility = if (badge.isBlank()) GONE else VISIBLE
         tvBindingBadge.text = badge
-        tvTitle.text = if (status == AuthStatus.AUTHENTICATED) "✦ ${account.curatorTitle}" else "✦ 未认证自由旅人"
+        tvTitle.text = if (status == AuthStatus.AUTHENTICATED) account.curatorTitle else "未绑定账号"
         tvPassId.text = "#${account.userId}"
         tvBio.text = account.bio
         tvJoinedDate.text = "SINCE ${account.joinedDate.replace("-", ".")}"
 
         tvSyncStatus.text = when (status) {
-            AuthStatus.AUTHENTICATED -> "● 云端已同步"
-            AuthStatus.SYNCING -> "✦ 正在云端同步..."
-            AuthStatus.GUEST -> "○ 纯本地漫游"
+            AuthStatus.AUTHENTICATED -> "● 已同步"
+            AuthStatus.SYNCING -> "● 正在同步..."
+            AuthStatus.GUEST -> "○ 仅本地保存"
         }
+        val light = useLightPalette(account.cardTheme)
         val syncColor = when (status) {
-            AuthStatus.AUTHENTICATED -> Color.parseColor("#48C78E")
-            AuthStatus.SYNCING -> Color.parseColor("#E5C07B")
-            AuthStatus.GUEST -> Color.parseColor("#A0A0A0")
+            AuthStatus.AUTHENTICATED -> Color.parseColor(if (light) "#248A3D" else "#30D158")
+            AuthStatus.SYNCING -> Color.parseColor(if (light) "#007AFF" else "#64B5FF")
+            AuthStatus.GUEST -> Color.parseColor(if (light) "#6E6E73" else "#98989D")
         }
         tvSyncStatus.setTextColor(syncColor)
 
@@ -289,23 +295,23 @@ class CuratorPassCardView @JvmOverloads constructor(
      */
     private fun applyTextPalette(theme: CuratorCardTheme) {
         val light = useLightPalette(theme)
-        val ink = { alpha: String -> Color.parseColor("#${alpha}1A1C19") }
-        tvHeader.setTextColor(if (light) ink("99") else Color.parseColor("#80FFFFFF"))
-        tvPassId.setTextColor(if (light) ink("C0") else Color.parseColor("#C0FFFFFF"))
-        // 分隔线与卡面边框同色系，保持票头两线视觉一致
+        tvHeader.setTextColor(Color.parseColor(if (light) "#8E8E93" else "#80FFFFFF"))
+        tvPassId.setTextColor(Color.parseColor(if (light) "#6E6E73" else "#B8FFFFFF"))
+        // 分隔线与卡面边框同色系，保持票头清爽发丝线质感
         headerDivider.background = android.graphics.drawable.ColorDrawable(
-            Color.parseColor(if (light) "#30000000" else "#26FFFFFF"),
+            Color.parseColor(if (light) "#14000000" else "#1FFFFFFF"),
         )
-        tvNickname.setTextColor(if (light) Color.parseColor("#FF1A1C19") else Color.WHITE)
-        tvTitle.setTextColor(if (light) Color.parseColor("#CC8A6D3B") else Color.parseColor("#E0C9A050"))
-        tvBindingBadge.setTextColor(if (light) ink("99") else Color.parseColor("#99FFFFFF"))
-        tvBio.setTextColor(if (light) ink("B0") else Color.parseColor("#B0FFFFFF"))
-        tvJoinedDate.setTextColor(if (light) ink("70") else Color.parseColor("#70FFFFFF"))
-        // 头像圆片底与描边同步反色
+        tvNickname.setTextColor(if (light) Color.parseColor("#111113") else Color.parseColor("#F5F5F7"))
+        tvTitle.setTextColor(Color.parseColor(if (light) "#0062CC" else "#64B5FF"))
+        tvBindingBadge.setTextColor(Color.parseColor(if (light) "#6E6E73" else "#98989D"))
+        tvBio.setTextColor(Color.parseColor(if (light) "#515156" else "#AEAEB2"))
+        tvJoinedDate.setTextColor(Color.parseColor(if (light) "#8E8E93" else "#8E8E93"))
+        tvAvatar.setTextColor(Color.parseColor(if (light) "#0062CC" else "#64B5FF"))
+        // 头像圆片底与描边同步对齐 iOS 柔雾蓝
         val avatarBg = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(Color.parseColor(if (light) "#1F000000" else "#20FFFFFF"))
-            setStroke(dpToPx(1f).toInt(), Color.parseColor(if (light) "#40000000" else "#40FFFFFF"))
+            setColor(Color.parseColor(if (light) "#14007AFF" else "#1FFFFFFF"))
+            setStroke(dpToPx(0.8f).toInt(), Color.parseColor(if (light) "#24007AFF" else "#26FFFFFF"))
         }
         tvAvatar.background = avatarBg
     }
@@ -354,10 +360,10 @@ class CuratorPassCardView @JvmOverloads constructor(
 
     companion object {
         // T2.9：onDraw 热路径描边色常量化（不再每帧 parseColor）
-        private val STROKE_DARK = Color.parseColor("#30000000")
-        private val STROKE_LIGHT = Color.parseColor("#26FFFFFF")
-        private val NIGHT_PARCHMENT_START = Color.parseColor("#262930")
-        private val NIGHT_PARCHMENT_END = Color.parseColor("#16181D")
+        private val STROKE_DARK = Color.parseColor("#1A007AFF")
+        private val STROKE_LIGHT = Color.parseColor("#1FFFFFFF")
+        private val NIGHT_PARCHMENT_START = Color.parseColor("#1F2530")
+        private val NIGHT_PARCHMENT_END = Color.parseColor("#141820")
         private val NIGHT_PARCHMENT_ACCENT = Color.parseColor("#64B5FF")
     }
 }

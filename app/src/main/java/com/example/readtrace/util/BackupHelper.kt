@@ -429,7 +429,7 @@ object BackupHelper {
         val sb = StringBuilder()
         val nowTime = OffsetDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 
-        sb.append("# 阅痕 ReadTrace · 个人精神印记文集\n\n")
+        sb.append("# 阅痕 ReadTrace · 作品导出\n\n")
         sb.append("> 导出时间：$nowTime  \n")
         sb.append("> 累计收藏作品：${items.size} 部 | 摘录随想：${items.sumOf { it.notes.size }} 条\n\n")
         sb.append("---\n\n")

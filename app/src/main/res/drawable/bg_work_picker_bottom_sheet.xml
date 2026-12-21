@@ -4,9 +4,9 @@
         <shape>
             <gradient
                 android:angle="270"
-                android:startColor="@color/picker_surface_start"
-                android:centerColor="@color/picker_surface_center"
-                android:endColor="@color/picker_surface_end" />
+                android:startColor="?attr/rtPickerSurfaceStart"
+                android:centerColor="?attr/rtPickerSurfaceCenter"
+                android:endColor="?attr/rtPickerSurfaceEnd" />
             <corners
                 android:topLeftRadius="26dp"
                 android:topRightRadius="26dp" />
@@ -19,7 +19,7 @@
                 android:topRightRadius="26dp" />
             <stroke
                 android:width="1dp"
-                android:color="@color/picker_surface_stroke" />
+                android:color="?attr/rtPickerSurfaceStroke" />
         </shape>
     </item>
 </layer-list>

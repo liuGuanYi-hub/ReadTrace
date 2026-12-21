@@ -23,7 +23,7 @@
             android:background="@drawable/bg_gold_badge"
             android:gravity="center"
             android:paddingHorizontal="10dp"
-            android:textColor="@color/readtrace_gold_text"
+            android:textColor="?attr/rtGoldText"
             android:textSize="11.5sp"
             android:textStyle="bold"
             tools:text="No.1 最爱" />
@@ -43,7 +43,7 @@
             android:focusable="true"
             android:padding="6dp"
             android:text="移除"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -75,7 +75,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 tools:text="夏目友人帐" />
@@ -87,7 +87,7 @@
                 android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp"
                 tools:text="绿川幸 · 奇幻 / 治愈" />
 
@@ -102,7 +102,7 @@
                     android:id="@+id/favRating"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/readtrace_gold_text"
+                    android:textColor="?attr/rtGoldText"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="★ 9.4 分" />
@@ -112,7 +112,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11.5sp"
                     tools:text="已读完" />
             </LinearLayout>

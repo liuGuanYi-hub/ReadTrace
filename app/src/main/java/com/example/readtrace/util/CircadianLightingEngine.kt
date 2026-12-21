@@ -23,10 +23,10 @@ object CircadianLightingEngine {
         val secondaryColorHex: String,
         val ambientGlowHex: String,
     ) {
-        DAWN("晨曦薄雾", "🌅", "#CFE4FF", "#E8EEFF", "#18007AFF"),
-        SOLAR("白昼正午", "☀️", "#DCEBFF", "#ECEFF5", "#14007AFF"),
-        TWILIGHT("落日紫霞", "🌆", "#D9E2FF", "#E6DCF5", "#185E5CE6"),
-        MIDNIGHT("子夜星河", "🌌", "#1D3557", "#1C2433", "#1A0A84FF"),
+        DAWN("清晨", "🌅", "#CFE4FF", "#E8EEFF", "#18007AFF"),
+        SOLAR("白天", "☀️", "#DCEBFF", "#ECEFF5", "#14007AFF"),
+        TWILIGHT("傍晚", "🌆", "#D9E2FF", "#E6DCF5", "#185E5CE6"),
+        MIDNIGHT("夜晚", "🌙", "#1D3557", "#1C2433", "#1A0A84FF"),
     }
 
     /**
@@ -52,12 +52,33 @@ object CircadianLightingEngine {
         val c1 = Color.parseColor(phase.primaryColorHex)
         val c2 = Color.parseColor(phase.secondaryColorHex)
         return if (isDark) {
-            intArrayOf(
-                c1,
-                c2,
-                Color.parseColor("#111622"),
-                Color.parseColor("#000000"),
-            )
+            // 夜间模式使用独立的低饱和深色色板，禁止复用白昼高亮度冰蓝/灰白
+            when (phase) {
+                CircadianPhase.DAWN -> intArrayOf(
+                    Color.parseColor("#182132"),
+                    Color.parseColor("#141926"),
+                    Color.parseColor("#0D111A"),
+                    Color.parseColor("#000000"),
+                )
+                CircadianPhase.SOLAR -> intArrayOf(
+                    Color.parseColor("#141C29"),
+                    Color.parseColor("#121722"),
+                    Color.parseColor("#0C0F16"),
+                    Color.parseColor("#000000"),
+                )
+                CircadianPhase.TWILIGHT -> intArrayOf(
+                    Color.parseColor("#1A192D"),
+                    Color.parseColor("#161524"),
+                    Color.parseColor("#0E0E18"),
+                    Color.parseColor("#000000"),
+                )
+                CircadianPhase.MIDNIGHT -> intArrayOf(
+                    Color.parseColor("#132035"),
+                    Color.parseColor("#121926"),
+                    Color.parseColor("#0B0F17"),
+                    Color.parseColor("#000000"),
+                )
+            }
         } else {
             intArrayOf(
                 c1,
@@ -77,6 +98,6 @@ object CircadianLightingEngine {
         val minute = Calendar.getInstance().get(Calendar.MINUTE)
         val timeStr = String.format("%02d:%02d", hour, minute)
         // 副标题只留文字：四时时相靠名称与时间区分，图标交给界面层按需渲染
-        return "${phase.displayName} · $timeStr 四时自然光感校准"
+        return "${phase.displayName} · $timeStr"
     }
 }

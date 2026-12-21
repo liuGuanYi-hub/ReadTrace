@@ -2,13 +2,13 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape>
-            <solid android:color="@color/readtrace_accent_tint_pressed" />
+            <solid android:color="?attr/rtPrimaryBtnBgPressed" />
             <corners android:radius="12dp" />
         </shape>
     </item>
     <item>
         <shape>
-            <solid android:color="@color/readtrace_accent_tint_bg" />
+            <solid android:color="?attr/rtPrimaryBtnBg" />
             <corners android:radius="12dp" />
         </shape>
     </item>

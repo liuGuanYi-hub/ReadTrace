@@ -34,7 +34,7 @@ class ChangelogActivity : AppCompatActivity() {
             insets
         }
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         renderTimeline()
     }
 
@@ -68,7 +68,7 @@ class ChangelogActivity : AppCompatActivity() {
                     this.text = text
                     textSize = 13.5f
                     // 纳入日夜色牌：硬编码淡蓝灰在日间白卡上对比度严重不足
-                    setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.readtrace_ink))
+                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                     setLineSpacing(0f, 1.3f)
                     val mBottom = dpToPx(5)
                     setPadding(0, 0, 0, mBottom)

@@ -7,7 +7,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <gradient
         android:angle="315"
-        android:endColor="@color/readtrace_card_paper_featured_end"
-        android:startColor="@color/readtrace_card_paper_featured_start" />
+        android:endColor="?attr/rtCardPaperFeaturedEnd"
+        android:startColor="?attr/rtCardPaperFeaturedStart" />
     <corners android:radius="26dp" />
 </shape>

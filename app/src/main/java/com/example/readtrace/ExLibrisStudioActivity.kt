@@ -90,6 +90,7 @@ class ExLibrisStudioActivity : AppCompatActivity() {
         FloatingBack.install(this)
 
         val btnSwitch = findViewById<android.widget.TextView>(R.id.btnSwitchExLibrisBook)
+        btnSwitch?.setTextColor(com.example.readtrace.util.ThemeHelper.getThemeStyle(this).previewNightAccent)
         btnSwitch?.setOnClickListener {
             val allBooks = databaseHelper.getBooks()
             if (allBooks.isEmpty()) {
@@ -189,7 +190,7 @@ class ExLibrisStudioActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_STREAM, contentUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(shareIntent, "分享您的 4K 典藏藏书票"))
+            startActivity(Intent.createChooser(shareIntent, "分享藏书票"))
         } catch (e: Exception) {
             Toast.makeText(this, "导出失败: ${e.message}", Toast.LENGTH_SHORT).show()
         }
@@ -203,15 +204,15 @@ class ExLibrisStudioActivity : AppCompatActivity() {
 
         val isParchment = current == ExLibrisStampView.Theme.PARCHMENT
         btnParchment?.setBackgroundResource(if (isParchment) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-        btnParchment?.setTextColor(if (isParchment) getColor(R.color.readtrace_on_accent) else Color.parseColor("#FFE6AA"))
+        btnParchment?.setTextColor(if (isParchment) com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent) else Color.parseColor("#D1D1D6"))
 
         val isMidnight = current == ExLibrisStampView.Theme.MIDNIGHT
         btnMidnight?.setBackgroundResource(if (isMidnight) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-        btnMidnight?.setTextColor(if (isMidnight) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E5C07B"))
+        btnMidnight?.setTextColor(if (isMidnight) com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent) else Color.parseColor("#D1D1D6"))
 
         val isWoodcut = current == ExLibrisStampView.Theme.WOODCUT
         btnWoodcut?.setBackgroundResource(if (isWoodcut) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-        btnWoodcut?.setTextColor(if (isWoodcut) getColor(R.color.readtrace_on_accent) else Color.parseColor("#EAE2D5"))
+        btnWoodcut?.setTextColor(if (isWoodcut) com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent) else Color.parseColor("#D1D1D6"))
     }
 
     companion object {

@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="阅痕 ReadTrace v1.0.7"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="全新功能与体验升级已就绪"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>
@@ -76,7 +76,7 @@
             android:background="@drawable/bg_secondary_button"
             android:gravity="center"
             android:text="查看全部历史"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -88,7 +88,7 @@
             android:background="@drawable/bg_primary_button"
             android:gravity="center"
             android:text="即刻探索"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtPrimaryBtnText"
             android:textSize="13.5sp"
             android:textStyle="bold" />
     </LinearLayout>

@@ -95,7 +95,7 @@ object AiStoryAssistantBottomSheet {
                                 val nameView = TextView(activity).apply {
                                     text = char.name
                                     textSize = 14f
-                                    setTextColor(activity.getColor(R.color.readtrace_ink))
+                                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
                                     setTypeface(null, android.graphics.Typeface.BOLD)
                                     layoutParams = LinearLayout.LayoutParams(
                                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -105,7 +105,7 @@ object AiStoryAssistantBottomSheet {
                                 val badgeView = TextView(activity).apply {
                                     text = char.identity
                                     textSize = 11f
-                                    setTextColor(Color.WHITE)
+                                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtOnAccent))
                                     setBackgroundResource(R.drawable.bg_dark_chip_selected)
                                     setPadding(dp(8), dp(2), dp(8), dp(2))
                                 }
@@ -115,7 +115,7 @@ object AiStoryAssistantBottomSheet {
                             val descView = TextView(activity).apply {
                                 text = char.description
                                 textSize = 12f
-                                setTextColor(activity.getColor(R.color.readtrace_muted))
+                                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                                 setLineSpacing(0f, 1.2f)
                                 setPadding(0, dp(6), 0, 0)
                             }
@@ -143,14 +143,14 @@ object AiStoryAssistantBottomSheet {
                                 val phaseView = TextView(activity).apply {
                                     text = item.phase
                                     textSize = 11f
-                                    setTextColor(activity.getColor(R.color.readtrace_ink))
+                                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
                                     setBackgroundResource(R.drawable.bg_status_chip)
                                     setPadding(dp(8), dp(2), dp(8), dp(2))
                                 }
                                 val titleView = TextView(activity).apply {
                                     text = item.title
                                     textSize = 13f
-                                    setTextColor(activity.getColor(R.color.readtrace_ink))
+                                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
                                     setTypeface(null, android.graphics.Typeface.BOLD)
                                     setPadding(dp(8), 0, 0, 0)
                                 }
@@ -160,7 +160,7 @@ object AiStoryAssistantBottomSheet {
                             val summaryView = TextView(activity).apply {
                                 text = item.summary
                                 textSize = 12f
-                                setTextColor(activity.getColor(R.color.readtrace_muted))
+                                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                                 setLineSpacing(0f, 1.2f)
                                 setPadding(0, dp(6), 0, 0)
                             }
@@ -276,7 +276,7 @@ object AiStoryAssistantBottomSheet {
         val tvKeyLabel = TextView(activity).apply {
             text = "API Key (支持 B.AI / DeepSeek / OpenAI / Kimi 等):"
             textSize = 13f
-            setTextColor(activity.getColor(R.color.readtrace_ink))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
         }
         val etKey = EditText(activity).apply {
             hint = "sk-..."
@@ -289,7 +289,7 @@ object AiStoryAssistantBottomSheet {
         val tvUrlLabel = TextView(activity).apply {
             text = "Base URL (默认 B.AI 聚合网关，OpenAI 兼容):"
             textSize = 13f
-            setTextColor(activity.getColor(R.color.readtrace_ink))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
             setPadding(0, dp(12), 0, 0)
             visibility = View.GONE
         }
@@ -305,7 +305,7 @@ object AiStoryAssistantBottomSheet {
         val tvModelLabel = TextView(activity).apply {
             text = "Model (如 glm-5.3-flash / deepseek-chat):"
             textSize = 13f
-            setTextColor(activity.getColor(R.color.readtrace_ink))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
             setPadding(0, dp(12), 0, 0)
             visibility = View.GONE
         }
@@ -322,7 +322,7 @@ object AiStoryAssistantBottomSheet {
         val tvTip = TextView(activity).apply {
             text = "只需粘贴 sk- 密钥即可使用，默认接入 B.AI 聚合网关（glm-5.3-flash）；密钥仅保存在本机，不随备份上传。"
             textSize = 11f
-            setTextColor(activity.getColor(R.color.readtrace_muted))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
             setLineSpacing(0f, 1.3f)
             setPadding(0, dp(12), 0, 0)
         }
@@ -332,7 +332,7 @@ object AiStoryAssistantBottomSheet {
         val tvAdvanced = TextView(activity).apply {
             text = "▸ 高级选项（接口地址 / 模型）"
             textSize = 12f
-            setTextColor(activity.getColor(R.color.readtrace_accent))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtAccent))
             setPadding(0, dp(12), 0, 0)
             setOnClickListener {
                 advancedVisible = !advancedVisible

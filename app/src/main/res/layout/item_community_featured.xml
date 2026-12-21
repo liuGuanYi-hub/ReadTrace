@@ -34,7 +34,7 @@
             android:ellipsize="end"
             android:fontFamily="sans"
             android:maxLines="1"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13sp"
             android:textStyle="bold"
             tools:text="林栖阁主" />
@@ -44,7 +44,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans"
-            android:textColor="@color/readtrace_accent"
+            android:textColor="?attr/rtAccent"
             android:textSize="11sp"
             android:textStyle="bold"
             tools:text="🔥 382 共鸣" />
@@ -58,7 +58,7 @@
         android:ellipsize="end"
         android:fontFamily="sans"
         android:maxLines="1"
-        android:textColor="@color/readtrace_ink"
+        android:textColor="?attr/rtInk"
         android:textSize="15sp"
         android:textStyle="bold"
         tools:text="荒谬与微光：存在主义思想展台" />
@@ -72,7 +72,7 @@
         android:ellipsize="end"
         android:fontFamily="sans"
         android:maxLines="2"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="12sp"
         tools:text="精选加缪、圣埃克苏佩里与毛姆的代表作。在荒谬的世界中寻得内心的平静。" />
 
@@ -82,7 +82,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="sans"
         android:text="进入 2.5D 展台探访 ›"
-        android:textColor="@color/readtrace_accent"
+        android:textColor="?attr/rtAccent"
         android:textSize="12sp"
         android:textStyle="bold" />
 </LinearLayout>

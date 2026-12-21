@@ -45,13 +45,34 @@ class MindprintRadarView @JvmOverloads constructor(
     private var legendPrimaryColor = Color.parseColor("#3A6348")
     private var legendCompareColor = Color.parseColor("#9E7638")
 
+    /** 可选的动态海报覆盖色板（详情页全屏沉浸模式使用，未设置时走全局日夜语义色） */
+    data class RadarPosterColors(
+        val web: Int,
+        val axis: Int,
+        val ink: Int,
+        val primary: Int,
+        val primaryFill: Int,
+        val primaryText: Int,
+        val compare: Int,
+        val compareFill: Int,
+        val compareText: Int,
+        val dotBorder: Int,
+    )
+
+    private var posterColors: RadarPosterColors? = null
+
+    fun applyPosterColors(colors: RadarPosterColors?) {
+        posterColors = colors
+        invalidate()
+    }
+
     private val dimensionLabels = arrayOf(
-        "🧠 思想",
-        "🖋️ 文笔",
-        "❤️ 情感",
-        "📐 逻辑",
-        "⛰️ 门槛",
-        "🌿 治愈",
+        "思想",
+        "文笔",
+        "情感",
+        "逻辑",
+        "门槛",
+        "治愈",
     )
 
     // 网格画笔
@@ -141,39 +162,47 @@ class MindprintRadarView @JvmOverloads constructor(
     }
 
     private fun updateThemeColors() {
+        posterColors?.let { pc ->
+            webPaint.color = pc.web
+            axisPaint.color = pc.axis
+            labelPaint.color = pc.ink
+            fillPaint.color = pc.primaryFill
+            strokePaint.color = pc.primary
+            dotPaint.color = pc.primary
+            scoreTextPaint.color = pc.primaryText
+            compareFillPaint.color = pc.compareFill
+            compareStrokePaint.color = pc.compare
+            compareDotPaint.color = pc.compare
+            compareScoreTextPaint.color = pc.compareText
+            legendPrimaryColor = pc.primaryText
+            legendCompareColor = pc.compareText
+            dotBorderPaint.color = pc.dotBorder
+            return
+        }
         val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        if (isNight) {
-            webPaint.color = Color.parseColor("#2E3138")
-            axisPaint.color = Color.parseColor("#25282E")
-            labelPaint.color = Color.parseColor("#F5F5F7")
-            fillPaint.color = Color.parseColor("#380A84FF")
-            strokePaint.color = Color.parseColor("#0A84FF")
-            dotPaint.color = Color.parseColor("#64B5FF")
-            scoreTextPaint.color = Color.parseColor("#64B5FF")
-            compareFillPaint.color = Color.parseColor("#2EFFD60A")
-            compareStrokePaint.color = Color.parseColor("#FFD60A")
-            compareDotPaint.color = Color.parseColor("#FFD60A")
-            compareScoreTextPaint.color = Color.parseColor("#FFD60A")
-            legendPrimaryColor = Color.parseColor("#64B5FF")
-            legendCompareColor = Color.parseColor("#FFD60A")
-            dotBorderPaint.color = Color.parseColor("#1C1C1E")
-        } else {
-            webPaint.color = Color.parseColor("#E5E5EA")
-            axisPaint.color = Color.parseColor("#ECECF0")
-            labelPaint.color = Color.parseColor("#1C1C1E")
-            fillPaint.color = Color.parseColor("#26007AFF")
-            strokePaint.color = Color.parseColor("#007AFF")
-            dotPaint.color = Color.parseColor("#007AFF")
-            scoreTextPaint.color = Color.parseColor("#0062CC")
-            compareFillPaint.color = Color.parseColor("#26F59E0B")
-            compareStrokePaint.color = Color.parseColor("#F59E0B")
-            compareDotPaint.color = Color.parseColor("#D98A00")
-            compareScoreTextPaint.color = Color.parseColor("#B46900")
-            legendPrimaryColor = Color.parseColor("#0062CC")
-            legendCompareColor = Color.parseColor("#B46900")
-            dotBorderPaint.color = Color.WHITE
-        }
+        val accent = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccent, Color.parseColor(if (isNight) "#0A84FF" else "#007AFF"))
+        val accentText = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor(if (isNight) "#64B5FF" else "#0062CC"))
+        val gold = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtGoldAccent, Color.parseColor(if (isNight) "#FFD60A" else "#F59E0B"))
+        val goldText = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtGoldText, Color.parseColor(if (isNight) "#FFD60A" else "#B46900"))
+        val ink = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtInk, Color.parseColor(if (isNight) "#F5F5F7" else "#1C1C1E"))
+        val surface = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtGlass, if (isNight) Color.parseColor("#1C1C1E") else Color.WHITE)
+        val divider = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtDivider, Color.parseColor(if (isNight) "#2E3138" else "#E5E5EA"))
+
+        webPaint.color = if (isNight) Color.argb(60, Color.red(ink), Color.green(ink), Color.blue(ink)) else divider
+        axisPaint.color = if (isNight) Color.argb(42, Color.red(ink), Color.green(ink), Color.blue(ink)) else Color.argb(26, Color.red(ink), Color.green(ink), Color.blue(ink))
+        labelPaint.color = ink
+        fillPaint.color = Color.argb(if (isNight) 54 else 38, Color.red(accent), Color.green(accent), Color.blue(accent))
+        strokePaint.color = accent
+        dotPaint.color = if (isNight) accentText else accent
+        scoreTextPaint.color = accentText
+        compareFillPaint.color = Color.argb(if (isNight) 46 else 38, Color.red(gold), Color.green(gold), Color.blue(gold))
+        compareStrokePaint.color = gold
+        compareDotPaint.color = gold
+        compareScoreTextPaint.color = goldText
+        legendPrimaryColor = accentText
+        legendCompareColor = goldText
+        dotBorderPaint.color = surface
     }
 
     fun setMindprint(mindprint: BookMindprint, animate: Boolean = true) {

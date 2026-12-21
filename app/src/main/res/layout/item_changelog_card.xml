@@ -26,7 +26,7 @@
             android:layout_width="2dp"
             android:layout_height="match_parent"
             android:layout_marginTop="4dp"
-            android:background="@color/readtrace_glass_stroke" />
+            android:background="?attr/rtGlassStroke" />
     </LinearLayout>
 
     <!-- 版本内容卡片 -->
@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="v1.0.7"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -68,7 +68,7 @@
                 android:paddingEnd="6dp"
                 android:paddingBottom="2dp"
                 android:text="LATEST 最新"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
 
@@ -82,7 +82,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="2026-09-02"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="顶级开源交互与底层加固"
-            android:textColor="@color/readtrace_accent"
+            android:textColor="?attr/rtAccent"
             android:textSize="13.5sp"
             android:textStyle="bold" />
 

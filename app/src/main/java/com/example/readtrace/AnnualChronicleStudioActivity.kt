@@ -46,7 +46,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
 
         pagesContainer = findViewById(R.id.chroniclePages)
         // 全站统一悬浮返回球（与广场/勋章页一致）
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         val tvYearToggle = findViewById<TextView>(R.id.chronicleYearToggle)
         tvYearToggle.text = year.toString()
         tvYearToggle.setOnClickListener {
@@ -155,59 +155,57 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                 if (currentYear != year) return@runOnIo
                 pagesContainer.removeAllViews()
 
-                // 页 1 · 封面：策展人白金通行证
+                // 页 1 · 封面：年度回顾
                 addPage(
-                    title = "🏆 $year 年度精神年鉴",
-                    body = "阅痕 ReadTrace · 策展人白金通行证\n\n" +
-                        "这一年，你在精神的旷野中跋涉，\n" +
-                        "把 ${stats.addedCount} 部作品纳入私人宇宙，\n" +
-                        "在 ${stats.finishedCount} 个故事里抵达终点。\n\n" +
-                        "精神海拔持续抬升，认知星系继续扩张。",
+                    title = "$year 年度回顾",
+                    body = "阅痕 ReadTrace\n\n" +
+                        "这一年收录了 ${stats.addedCount} 部作品，\n" +
+                        "完成了 ${stats.finishedCount} 部作品。",
                 )
 
-                // 页 2 · 宏观足迹 + 文化年轮
+                // 页 2 · 统计概览
                 addPage(
-                    title = "🗺️ 宏观足迹",
-                    body = "📖 收录作品：${stats.addedCount} 部\n" +
-                        "🏆 读完 / 看完 / 通关：${stats.finishedCount} 部\n" +
-                        "⏳ 专注沉浸：${formatMinutes(stats.sessionMinutes)}\n" +
-                        "✍️ 留下随想与笔记：${stats.noteCount} 条\n" +
-                        "🏷️ 最常用标签：${stats.topTags.joinToString(" · ") { "${it.first}(${it.second})" }.ifBlank { "—行迹尚浅 —" }}",
+                    title = "年度统计",
+                    body = "收录作品：${stats.addedCount} 部\n" +
+                        "完成：${stats.finishedCount} 部\n" +
+                        "专注时长：${formatMinutes(stats.sessionMinutes)}\n" +
+                        "笔记与摘录：${stats.noteCount} 条\n" +
+                        "常用标签：${stats.topTags.joinToString(" · ") { "${it.first}(${it.second})" }.ifBlank { "暂无" }}",
                     monthlyFinished = stats.monthlyFinished,
                 )
 
-                // 页 3 · 巅峰海拔：六维心智雷达
+                // 页 3 · 偏好画像：六维评分雷达
                 addPage(
-                    title = "⛰️ 巅峰海拔 · 六维心智",
+                    title = "六维评分偏好",
                     body = persona?.let {
-                        "年度心智画像：${it.personaTitle} —— ${it.personaDesc}"
-                    } ?: "完读作品后，六维心智雷达将在此点亮你的年度地貌。",
+                        "年度偏好：${it.personaTitle} —— ${it.personaDesc}"
+                    } ?: "完成作品后，此处将显示六维评分均值。",
                     radar = persona?.avgMindprint,
                 )
 
-                // 页 4 · 灵魂金句（首字下沉由 DropCapTextView 承担）
+                // 页 4 · 年度摘录
                 val quoteBook = stats.bestWorks.firstOrNull()
                 addPage(
-                    title = "📜 金句",
+                    title = "年度摘录",
                     body = quoteBook?.let {
-                        "「${it.shortComment ?: it.review?.lineSequence()?.firstOrNull() ?: "这一年的沉默也是一种回答。"}」\n\n" +
+                        "「${it.shortComment ?: it.review?.lineSequence()?.firstOrNull() ?: "这一年还没有写下短评。"}」\n\n" +
                             "—— 《${it.title}》 · ${it.rating ?: "-"}/10"
-                    } ?: "今年尚未留下足够深刻的一句话，来年继续。",
+                    } ?: "今年尚未记录摘录。",
                 )
 
-                // 页 5 · 跨媒介星轨
+                // 页 5 · 年度高分作品
                 val starTrail = stats.bestWorks.joinToString("\n") { book ->
-                    "${book.mediaType.emoji} 《${book.title}》 · ⭐${book.rating}"
+                    "${book.mediaType.displayName} 《${book.title}》 · ${book.rating}"
                 }
                 addPage(
-                    title = "🌌 跨媒介星轨",
-                    body = if (starTrail.isBlank()) "暂无高分跨媒介共振。" else "年度精神引力最强的三颗星：\n\n$starTrail",
+                    title = "高分作品",
+                    body = if (starTrail.isBlank()) "暂无高分作品。" else "年度评分最高的作品：\n\n$starTrail",
                 )
 
-                // 页 6 · 护照印迹：月度完读分布
+                // 页 6 · 月度完成分布
                 val bar = buildMonthlyBar(stats.monthlyFinished)
                 addPage(
-                    title = "🛂 护照印迹 · 月度完读",
+                    title = "月度分布",
                     body = bar,
                 )
         }
@@ -367,7 +365,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
         }) { success ->
             Toast.makeText(
                 this,
-                if (success) "✨ 年鉴长图已保存至相册 /Pictures/ReadTrace" else "导出失败，请重试",
+                if (success) "长图已保存至相册 /Pictures/ReadTrace" else "导出失败，请重试",
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -464,7 +462,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
             success
         }) { success ->
             if (success) {
-                Toast.makeText(this, "📄 年鉴 PDF 已保存至 /Documents/ReadTrace", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "PDF 已保存至 /Documents/ReadTrace", Toast.LENGTH_LONG).show()
             } else {
                 Toast.makeText(this, "PDF 导出失败，请重试", Toast.LENGTH_SHORT).show()
             }

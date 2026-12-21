@@ -48,9 +48,15 @@ class CulturalPassportActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val isDark = com.example.readtrace.util.ThemeHelper.isDarkMode(this)
+        val barStyle = if (isDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            statusBarStyle = barStyle,
+            navigationBarStyle = barStyle,
         )
         setContentView(R.layout.activity_cultural_passport)
 
@@ -77,7 +83,7 @@ class CulturalPassportActivity : AppCompatActivity() {
         tabPassportAnime = findViewById(R.id.tabPassportAnime)
         tabPassportGame = findViewById(R.id.tabPassportGame)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         findViewById<View>(R.id.btnPassportExportTop).setOnClickListener { exportAndSharePassport() }
 
         tabPassportAnime.setOnClickListener { switchTab(MediaType.ANIME) }
@@ -119,11 +125,14 @@ class CulturalPassportActivity : AppCompatActivity() {
         currentTab = tab
         val isAnime = tab == MediaType.ANIME
 
-        tabPassportAnime.setBackgroundResource(if (isAnime) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-        tabPassportAnime.setTextColor(if (isAnime) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E0D8C8"))
+        val selectedText = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText)
+        val unselectedText = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtMuted)
 
-        tabPassportGame.setBackgroundResource(if (!isAnime) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-        tabPassportGame.setTextColor(if (!isAnime) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E0D8C8"))
+        tabPassportAnime.setBackgroundResource(if (isAnime) R.drawable.bg_passport_tab_selected else R.drawable.bg_passport_tab_unselected)
+        tabPassportAnime.setTextColor(if (isAnime) selectedText else unselectedText)
+
+        tabPassportGame.setBackgroundResource(if (!isAnime) R.drawable.bg_passport_tab_selected else R.drawable.bg_passport_tab_unselected)
+        tabPassportGame.setTextColor(if (!isAnime) selectedText else unselectedText)
 
         culturalPassportView.setTab(tab)
         passportScrollView.post {
@@ -174,7 +183,7 @@ class CulturalPassportActivity : AppCompatActivity() {
     private fun exportAndSharePassport() {
         runCatching {
             val label = if (currentTab == MediaType.ANIME) "追番签证" else "游戏通关签证"
-            Toast.makeText(this, "正在生成 1080P 精神巡礼护照长图...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "正在生成护照长图...", Toast.LENGTH_SHORT).show()
             val bitmap = culturalPassportView.exportUltraHdPassportBitmap()
             val cacheFile = File(cacheDir, "readtrace_passport_${System.currentTimeMillis()}.png")
             FileOutputStream(cacheFile).use { out ->
@@ -185,11 +194,11 @@ class CulturalPassportActivity : AppCompatActivity() {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "《阅痕》精神宇宙巡礼护照")
-                putExtra(Intent.EXTRA_TEXT, "🛂 我的《阅痕》$label · 精神宇宙签证印章簿")
+                putExtra(Intent.EXTRA_SUBJECT, "《阅痕》作品护照")
+                putExtra(Intent.EXTRA_TEXT, "我的《阅痕》$label")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(shareIntent, "分享精神巡礼护照"))
+            startActivity(Intent.createChooser(shareIntent, "分享作品护照"))
         }.onFailure {
             Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
         }

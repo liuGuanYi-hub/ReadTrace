@@ -10,12 +10,16 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
 import com.example.readtrace.auth.CuratorAccountManager
 import com.example.readtrace.auth.PhoneAuthManager
 import com.example.readtrace.model.LoginType
+import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.OtpInputView
@@ -37,7 +41,6 @@ class PhoneAuthActivity : AppCompatActivity() {
     private lateinit var tvSandboxCodeHint: TextView
     private lateinit var btnVerifyAndLogin: TextView
     private lateinit var tvPhoneAuthStatus: TextView
-    private lateinit var btnPhoneAuthBack: View
 
     private lateinit var phoneAuthManager: PhoneAuthManager
     private lateinit var accountManager: CuratorAccountManager
@@ -48,18 +51,25 @@ class PhoneAuthActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_phone_auth)
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.phoneAuthRoot)) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         phoneAuthManager = PhoneAuthManager.getInstance()
         accountManager = CuratorAccountManager.getInstance(this)
 
         initViews()
+        FloatingBack.install(this, lightInDayMode = true)
         setupListeners()
         restoreCooldownIfNeeded()
     }
 
     private fun initViews() {
-        btnPhoneAuthBack = findViewById(R.id.btnPhoneAuthBack)
         etPhoneNumber = findViewById(R.id.etPhoneNumber)
         btnRequestCode = findViewById(R.id.btnRequestCode)
         layoutCodeSection = findViewById(R.id.layoutCodeSection)
@@ -70,14 +80,12 @@ class PhoneAuthActivity : AppCompatActivity() {
         btnVerifyAndLogin = findViewById(R.id.btnVerifyAndLogin)
         tvPhoneAuthStatus = findViewById(R.id.tvPhoneAuthStatus)
 
-        listOf(btnPhoneAuthBack, btnRequestCode, btnVerifyAndLogin, btnResendCode).forEach {
+        listOf(btnRequestCode, btnVerifyAndLogin, btnResendCode).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
         }
     }
 
     private fun setupListeners() {
-        btnPhoneAuthBack.setOnClickListener { finish() }
-
         etPhoneNumber.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -158,13 +166,13 @@ class PhoneAuthActivity : AppCompatActivity() {
                     avatarKey = "time_capsule",
                     loginType = LoginType.PHONE,
                     phoneMasked = masked,
-                    curatorTitle = "星链认证馆长",
+                    curatorTitle = "已绑定手机号",
                     onSuccess = { account ->
                         accountManager.updateAccount(
-                            account.copy(bio = "以 ${masked} 为凭，跨越设备的精神档案守护者。")
+                            account.copy(bio = "已绑定 ${masked} · 记录看过的作品。")
                         )
                         HapticFeedbackEngine.stampImpact(this)
-                        Toast.makeText(this, "✦ 手机号绑定成功，通行证已激活", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "手机号绑定成功", Toast.LENGTH_SHORT).show()
                         setResult(Activity.RESULT_OK)
                         finish()
                     }
@@ -187,13 +195,13 @@ class PhoneAuthActivity : AppCompatActivity() {
                 val remain = (millisUntilFinished / 1000).toInt()
                 btnResendCode.text = "${remain}s 后重发"
                 btnResendCode.isEnabled = false
-                btnResendCode.setTextColor(ContextCompat.getColor(this@PhoneAuthActivity, R.color.readtrace_muted))
+                btnResendCode.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@PhoneAuthActivity, R.attr.rtMuted))
             }
 
             override fun onFinish() {
                 btnResendCode.text = "重新获取"
                 btnResendCode.isEnabled = true
-                btnResendCode.setTextColor(ContextCompat.getColor(this@PhoneAuthActivity, R.color.readtrace_accent))
+                btnResendCode.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@PhoneAuthActivity, R.attr.rtAccent))
                 setRequestButtonEnabled(true)
             }
         }.start()

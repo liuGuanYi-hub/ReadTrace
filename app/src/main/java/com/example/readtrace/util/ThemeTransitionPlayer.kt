@@ -42,13 +42,27 @@ object ThemeTransitionPlayer {
     @Volatile
     private var transitionBusy = false
 
-    /** 从屏幕中心向外圆形揭示切换主题 */
+    /** 从屏幕中心向外圆形揭示切换日夜间模式 */
     fun toggleFromScreenCenter(activity: Activity) {
+        revealFromScreenCenter(activity) {
+            ThemeHelper.toggleDarkMode(activity)
+        }
+    }
+
+    /** 从屏幕中心向外圆形揭示切换全局主题风格（1/2/3/4） */
+    fun changeStyleFromScreenCenter(activity: Activity, style: AppThemeStyle) {
+        if (ThemeHelper.getThemeStyle(activity) == style) return
+        revealFromScreenCenter(activity) {
+            ThemeHelper.setThemeStyle(activity, style)
+        }
+    }
+
+    private fun revealFromScreenCenter(activity: Activity, mutateTheme: () -> Unit) {
         if (transitionBusy) return
 
         val snapshot = runCatching { activity.window.decorView.drawToBitmap() }.getOrNull()
         if (snapshot == null) {
-            ThemeHelper.toggleDarkMode(activity)
+            mutateTheme()
             return
         }
 
@@ -65,7 +79,7 @@ object ThemeTransitionPlayer {
         }.onFailure {
             pendingSnapshot = null
             transitionBusy = false
-            ThemeHelper.toggleDarkMode(activity)
+            mutateTheme()
             return
         }
 
@@ -88,7 +102,7 @@ object ThemeTransitionPlayer {
         }
         activity.application.registerActivityLifecycleCallbacks(callback)
 
-        ThemeHelper.toggleDarkMode(activity)
+        mutateTheme()
     }
 
     /** 在新界面上执行快照挖洞扩散：洞半径 0 → 全屏，新主题从中心显现 */

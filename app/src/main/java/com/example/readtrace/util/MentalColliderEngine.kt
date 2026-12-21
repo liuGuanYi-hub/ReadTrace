@@ -41,7 +41,7 @@ object MentalColliderEngine {
         val common = a.tags.intersect(b.tags.toSet())
         return when {
             common.isEmpty() -> null
-            else -> "同属「${common.first()}」的精神谱系"
+            else -> "同属「${common.first()}」主题"
         }
     }
 

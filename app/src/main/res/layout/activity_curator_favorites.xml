@@ -27,7 +27,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="我的最爱"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="人生心选 · 跨媒介作品集"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -51,7 +51,7 @@
             android:gravity="center"
             android:paddingHorizontal="12dp"
             android:text="导出长图"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -79,7 +79,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:text="书籍"
-                android:textColor="@color/readtrace_accent_text" />
+                android:textColor="?attr/rtAccentText" />
 
             <TextView
                 android:id="@+id/tabFavAnime"
@@ -154,7 +154,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="当前分类还没有添加最爱作品"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="15.5sp"
                 android:textStyle="bold" />
 
@@ -163,8 +163,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="从书库中挑几部对你意义深远的神作放进来吧"
-                android:textColor="@color/readtrace_muted"
+                android:text="从藏库中挑几部喜欢的作品放进来吧"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
 
             <Button
@@ -175,7 +175,7 @@
                 android:background="@drawable/bg_primary_button"
                 android:paddingHorizontal="24dp"
                 android:text="＋ 添加作品"
-                android:textColor="@color/readtrace_accent_text"
+                android:textColor="?attr/rtPrimaryBtnText"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -191,7 +191,7 @@
             android:background="@drawable/bg_primary_button"
             android:elevation="6dp"
             android:text="＋ 添加作品"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtPrimaryBtnText"
             android:textSize="14.5sp"
             android:textStyle="bold" />
 

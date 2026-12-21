@@ -33,7 +33,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="@string/backup_activity_title"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
                     android:layout_marginTop="2dp"
                     android:fontFamily="sans"
                     android:text="@string/backup_activity_subtitle"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -72,7 +72,7 @@
                 android:layout_marginStart="14dp"
                 android:layout_weight="1"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 tools:text="当前本地共存储 54 部作品 · 128 条随想痕迹" />
@@ -110,7 +110,7 @@
                     android:layout_weight="1"
                     android:fontFamily="sans"
                     android:text="@string/backup_json_title"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -124,7 +124,7 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="4dp"
                     android:text="导出"
-                    android:textColor="@color/readtrace_accent_text"
+                    android:textColor="?attr/rtPrimaryBtnText"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -135,7 +135,7 @@
                 android:layout_marginTop="8dp"
                 android:fontFamily="sans"
                 android:text="@string/backup_json_desc"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -164,7 +164,7 @@
                     android:layout_weight="1"
                     android:fontFamily="sans"
                     android:text="@string/backup_md_title"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -178,7 +178,7 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="4dp"
                     android:text="导出"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -189,7 +189,7 @@
                 android:layout_marginTop="8dp"
                 android:fontFamily="sans"
                 android:text="@string/backup_md_desc"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -218,7 +218,7 @@
                     android:layout_weight="1"
                     android:fontFamily="sans"
                     android:text="@string/backup_csv_title"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -232,7 +232,7 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="4dp"
                     android:text="导出"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -243,7 +243,7 @@
                 android:layout_marginTop="8dp"
                 android:fontFamily="sans"
                 android:text="@string/backup_csv_desc"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -273,7 +273,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="WebDAV 数据主权同步"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -283,7 +283,7 @@
                 android:layout_marginTop="8dp"
                 android:fontFamily="sans"
                 android:text="坚果云 / Nextcloud / NAS 双向增量同步，全量高阶资产无感备份。"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -304,7 +304,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="@string/backup_import_btn"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -314,7 +314,7 @@
                 android:layout_marginTop="8dp"
                 android:fontFamily="sans"
                 android:text="@string/backup_import_hint"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -337,7 +337,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="导入 CSV 表格清单 (.csv)"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -346,8 +346,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:fontFamily="sans"
-                android:text="支持名著、番剧、电影、游戏及自定义 CSV，自动识别评分、标签与六维心智。"
-                android:textColor="@color/readtrace_muted"
+                android:text="支持书籍、番剧、电影、游戏及自定义 CSV，自动识别评分与标签。"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -386,8 +386,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:fontFamily="sans"
-                android:text="物理删除全部作品、笔记、打卡、角色谱、大纲与心智模型，不可恢复。适合换账号或从零重新导入合并包前使用。"
-                android:textColor="@color/readtrace_muted"
+                android:text="删除全部作品、笔记、打卡、人物、大纲与六维评分，不可恢复。适合换账号或从零重新导入前使用。"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 

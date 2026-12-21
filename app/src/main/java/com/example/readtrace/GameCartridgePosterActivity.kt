@@ -156,7 +156,7 @@ class GameCartridgePosterActivity : AppCompatActivity() {
             gameCartridgePosterView.coverFocalX = f.getOrNull(0) ?: 0.5f
             gameCartridgePosterView.coverFocalY = f.getOrNull(1) ?: 0.5f
         }
-        tvCartridgeSummary.text = "《${currentGame!!.title}》· 白金典藏通关卡带"
+        tvCartridgeSummary.text = "《${currentGame!!.title}》· 通关纪念卡带"
     }
 
     private fun buildThemeChips() {
@@ -168,7 +168,7 @@ class GameCartridgePosterActivity : AppCompatActivity() {
                 textSize = 13f
                 setPadding(dpToPx(12f), dpToPx(6f), dpToPx(12f), dpToPx(6f))
                 setBackgroundResource(if (isSelected) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
-                setTextColor(if (isSelected) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E2E8F0"))
+                setTextColor(if (isSelected) com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtOnAccent) else Color.parseColor("#E2E8F0"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -188,7 +188,7 @@ class GameCartridgePosterActivity : AppCompatActivity() {
 
     private fun exportAndShareCartridge() {
         runCatching {
-            Toast.makeText(this, "正在生成 1080P 白金典藏卡带...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "正在生成游戏卡带海报...", Toast.LENGTH_SHORT).show()
             val bitmap = gameCartridgePosterView.create1080pPosterBitmap()
             val cacheFile = File(cacheDir, "readtrace_cartridge_${System.currentTimeMillis()}.png")
             FileOutputStream(cacheFile).use { out ->
@@ -199,8 +199,8 @@ class GameCartridgePosterActivity : AppCompatActivity() {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "《阅痕》白金典藏卡带")
-                putExtra(Intent.EXTRA_TEXT, "🕹️ 《${currentGame?.title}》第九艺术通关纪念 · 阅痕白金典藏卡带")
+                putExtra(Intent.EXTRA_SUBJECT, "《阅痕》游戏卡带")
+                putExtra(Intent.EXTRA_TEXT, "《${currentGame?.title}》通关纪念 · 阅痕游戏卡带")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(shareIntent, "分享卡带"))

@@ -45,7 +45,7 @@ class LibraryScrollPreviewActivity : AppCompatActivity() {
             btnShareScroll,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         filterSummary = intent.getStringExtra(EXTRA_FILTER_SUMMARY).orEmpty()
         val bookIds = intent.getLongArrayExtra(EXTRA_BOOK_IDS) ?: LongArray(0)
@@ -65,7 +65,7 @@ class LibraryScrollPreviewActivity : AppCompatActivity() {
 
         libraryScrollView.isDarkMode = com.example.readtrace.util.ThemeHelper.isDarkMode(this)
         libraryScrollView.setLibraryData(books, filterSummary, libraryScrollView.isDarkMode)
-        scrollSubTitle.text = "${filterSummary} · 共 ${books.size} 座精神坐标"
+        scrollSubTitle.text = "${filterSummary} · 共 ${books.size} 部作品"
 
         btnShareScroll.setOnClickListener {
             exportAndShareScroll()
@@ -106,7 +106,7 @@ class LibraryScrollPreviewActivity : AppCompatActivity() {
                         putExtra(Intent.EXTRA_SUBJECT, "《阅痕》藏书长卷")
                         putExtra(
                             Intent.EXTRA_TEXT,
-                            "✨ 这是我在《阅痕》生成的「藏书长卷」（$filterSummary），共沉淀 ${libraryScrollView.bookList.size} 座精神坐标，收藏即是热爱。",
+                            "《阅痕》藏书长卷（$filterSummary），共 ${libraryScrollView.bookList.size} 部作品。",
                         )
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }

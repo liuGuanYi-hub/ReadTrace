@@ -45,7 +45,7 @@ class GameCartridgePosterView @JvmOverloads constructor(
         val radarColor: Int,
     ) {
         PLATINUM_HOLO(
-            "耀世白金",
+            "银白",
             intArrayOf(Color.parseColor("#0B0E14"), Color.parseColor("#141B26"), Color.parseColor("#0A0D12")),
             Color.parseColor("#85B8E2"),
             // 原为青/米金/紫/青绿四色虹彩，放在深色卡面上过于跳脱；改为银白低饱和渐变，
@@ -58,7 +58,7 @@ class GameCartridgePosterView @JvmOverloads constructor(
             Color.parseColor("#58A6FF"),
         ),
         CYBER_NEON(
-            "赛博霓虹",
+            "霓虹",
             intArrayOf(Color.parseColor("#080B10"), Color.parseColor("#0F1A24"), Color.parseColor("#150A21")),
             Color.parseColor("#00F5D4"),
             intArrayOf(Color.parseColor("#00F5D4"), Color.parseColor("#7B2CBF"), Color.parseColor("#F72585")),
@@ -307,7 +307,7 @@ class GameCartridgePosterView @JvmOverloads constructor(
         textPaint.color = currentTheme.trophyColor
         textPaint.textSize = boxH * 0.022f
         textPaint.isFakeBoldText = false
-        val author = "制作/发行: " + (gameItem.author.orEmpty().ifBlank { "独立神作工作室" })
+        val author = "制作/发行: " + (gameItem.author.orEmpty().ifBlank { "独立工作室" })
         val displayAuthor = if (author.length > 24) author.substring(0, 23) + "…" else author
         canvas.drawText(displayAuthor, coverLeft, authorY, textPaint)
 
@@ -332,7 +332,7 @@ class GameCartridgePosterView @JvmOverloads constructor(
         val maxBadgeTextW = badgeW - badgePadX * 2.2f
 
         // 行1: 🏆 白金通关认证
-        val titleBadge = "白金通关认证"
+        val titleBadge = "通关纪念"
         textPaint.color = currentTheme.trophyColor
         textPaint.textSize = (infoRowH * 0.22f).coerceAtLeast(10f)
         textPaint.isFakeBoldText = true

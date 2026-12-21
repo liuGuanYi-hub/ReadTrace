@@ -41,7 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 tools:text="初涉书海" />
@@ -52,7 +52,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12sp"
                 tools:text="书卷浩瀚" />
         </LinearLayout>
@@ -64,7 +64,7 @@
             android:layout_marginTop="4dp"
             android:fontFamily="sans"
             android:lineSpacingExtra="2dp"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="13sp"
             tools:text="读完第 1 本书，迈出阅读旅程的第一步" />
 
@@ -84,7 +84,7 @@
                 android:layout_weight="1"
                 android:max="100"
                 android:progress="100"
-                android:progressTint="@color/readtrace_accent" />
+                android:progressTint="?attr/rtAccent" />
 
             <TextView
                 android:id="@+id/badgeProgressText"
@@ -92,7 +92,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="1 / 1" />
@@ -111,7 +111,7 @@
         android:paddingEnd="10dp"
         android:paddingBottom="4dp"
         android:text="@string/badge_status_unlocked"
-        android:textColor="@color/readtrace_accent"
+        android:textColor="?attr/rtAccent"
         android:textSize="12sp"
         android:textStyle="bold" />
 

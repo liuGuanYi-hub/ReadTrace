@@ -107,7 +107,16 @@ class LibraryFragment : Fragment() {
     private lateinit var btnLibraryNextPage: TextView
     private lateinit var libraryPageIndicator: TextView
 
+    private data class PendingLibraryFilter(
+        val mediaType: MediaType?,
+        val status: BookStatus?,
+        val overrideStatus: Boolean,
+        val resetOthers: Boolean,
+        val expandFilterDrawer: Boolean?,
+    )
+
     private var selectedMediaType: MediaType? = null
+    private var pendingLibraryFilter: PendingLibraryFilter? = null
     private var selectedStatus: BookStatus? = null
     private var searchKeyword: String = ""
     private var selectedTag: String? = null
@@ -179,6 +188,10 @@ class LibraryFragment : Fragment() {
         renderedPageKey = null
         endNoteView = null
         setupListeners()
+        pendingLibraryFilter?.let { pending ->
+            pendingLibraryFilter = null
+            applyPendingFilterToViews(pending)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -394,7 +407,7 @@ class LibraryFragment : Fragment() {
             if (highlightToggle) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
         )
         btnLibraryFilterToggle.setTextColor(
-            ContextCompat.getColor(ctx, if (highlightToggle) R.color.readtrace_accent_text else R.color.readtrace_ink),
+            com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (highlightToggle) R.attr.rtAccentText else R.attr.rtInk),
         )
 
         if (activeCount > 0) {
@@ -405,9 +418,21 @@ class LibraryFragment : Fragment() {
         }
     }
 
+    private fun formatStatusLabel(status: BookStatus): String =
+        if (selectedMediaType == null) {
+            when (status) {
+                BookStatus.READING -> "进行中"
+                BookStatus.FINISHED -> "已完成"
+                BookStatus.WISHLIST -> "愿望单"
+                else -> status.displayName
+            }
+        } else {
+            status.getDisplayName(selectedMediaType)
+        }
+
     private fun buildActiveAdvancedSummary(): String {
         val parts = mutableListOf<String>()
-        selectedStatus?.let { parts += it.getDisplayName(selectedMediaType ?: MediaType.BOOK) }
+        selectedStatus?.let { parts += formatStatusLabel(it) }
         selectedRatingRange?.let { parts += it.label }
         selectedTag?.let { parts += "#$it" }
         return if (parts.isEmpty()) "" else "已启用：${parts.joinToString(" · ")}"
@@ -422,6 +447,94 @@ class LibraryFragment : Fragment() {
         updateStatusChips()
         updateRatingChips()
         refreshLibrary(forceDbReload = false)
+    }
+
+    /** 供外部入口（如主页五媒介统计）切换藏库媒介分类，兼容视图尚未创建的冷启动场景 */
+    fun applyMediaFilter(type: MediaType?) {
+        val pending = PendingLibraryFilter(
+            mediaType = type,
+            status = null,
+            overrideStatus = false,
+            resetOthers = false,
+            expandFilterDrawer = null,
+        )
+        if (view == null) {
+            pendingLibraryFilter = pending
+            return
+        }
+        val changed = selectedMediaType != type
+        selectedMediaType = type
+        if (type == MediaType.MUSIC) {
+            selectedStatus = null
+        }
+        if (changed) {
+            currentPage = 0
+            updateMediaChips()
+            updateStatusChips()
+            refreshLibrary(forceDbReload = false)
+        }
+        scrollMediaChipIntoView(type)
+        libraryScroll.scrollTo(0, 0)
+    }
+
+    /** 供主页「数据总览」点击直达：重置其他筛选并定位到对应状态或展开筛选抽屉 */
+    fun applyOverviewFilter(status: BookStatus? = null, expandFilterDrawer: Boolean = false) {
+        val pending = PendingLibraryFilter(
+            mediaType = null,
+            status = status,
+            overrideStatus = true,
+            resetOthers = true,
+            expandFilterDrawer = expandFilterDrawer,
+        )
+        if (view == null) {
+            pendingLibraryFilter = pending
+            return
+        }
+        applyPendingFilterToViews(pending)
+        refreshLibrary(forceDbReload = false)
+        libraryScroll.scrollTo(0, 0)
+    }
+
+    private fun applyPendingFilterToViews(pending: PendingLibraryFilter) {
+        if (pending.resetOthers) {
+            selectedRatingRange = null
+            selectedTag = null
+            searchRunnable?.let { searchHandler.removeCallbacks(it) }
+            searchKeyword = ""
+            librarySearchClearButton.visibility = View.GONE
+            if (librarySearchInput.text.isNotEmpty()) {
+                librarySearchInput.setText("")
+            }
+        }
+        selectedMediaType = pending.mediaType
+        if (pending.overrideStatus) {
+            selectedStatus = if (pending.mediaType == MediaType.MUSIC) null else pending.status
+        } else if (pending.mediaType == MediaType.MUSIC) {
+            selectedStatus = null
+        }
+        pending.expandFilterDrawer?.let { isFilterDrawerExpanded = it }
+        currentPage = 0
+        updateMediaChips()
+        updateStatusChips()
+        updateRatingChips()
+        updateFilterDrawerState(animate = false)
+        scrollMediaChipIntoView(pending.mediaType)
+    }
+
+    private fun scrollMediaChipIntoView(type: MediaType?) {
+        val scroller = view?.findViewById<android.widget.HorizontalScrollView>(R.id.mediaChipScroll) ?: return
+        val targetChip = when (type) {
+            null -> mediaChipAll
+            MediaType.BOOK -> mediaChipBook
+            MediaType.ANIME -> mediaChipAnime
+            MediaType.MOVIE -> mediaChipMovie
+            MediaType.GAME -> mediaChipGame
+            MediaType.MUSIC -> mediaChipMusic
+        }
+        scroller.post {
+            val targetLeft = (targetChip.left - scroller.width / 2 + targetChip.width / 2).coerceAtLeast(0)
+            scroller.smoothScrollTo(targetLeft, 0)
+        }
     }
 
     private fun selectMediaType(type: MediaType?) {
@@ -449,11 +562,11 @@ class LibraryFragment : Fragment() {
         chips.forEach { (chip, isSelected) ->
             if (isSelected) {
                 chip.setBackgroundResource(R.drawable.bg_media_tab_selected)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_ink))
+                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk))
                 chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
             } else {
                 chip.setBackgroundResource(0)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_muted))
+                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
                 chip.typeface = android.graphics.Typeface.DEFAULT
             }
         }
@@ -509,11 +622,11 @@ class LibraryFragment : Fragment() {
         chips.forEach { (chip, isSelected) ->
             if (isSelected) {
                 chip.setBackgroundResource(R.drawable.bg_segmented_item_selected)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_accent_text))
+                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtAccentText))
                 chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
             } else {
                 chip.setBackgroundResource(0)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_muted))
+                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
                 chip.typeface = android.graphics.Typeface.DEFAULT
             }
         }
@@ -539,11 +652,11 @@ class LibraryFragment : Fragment() {
         chips.forEach { (chip, isSelected) ->
             if (isSelected) {
                 chip.setBackgroundResource(R.drawable.bg_segmented_item_selected)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_accent_text))
+                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtAccentText))
                 chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
             } else {
                 chip.setBackgroundResource(0)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_muted))
+                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
                 chip.typeface = android.graphics.Typeface.DEFAULT
             }
         }
@@ -620,7 +733,7 @@ class LibraryFragment : Fragment() {
             chip.tag = tag
             chip.text = if (isSelected) "✓ $tag ($count)" else "$tag ($count)"
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_tag_outline_chip_selected else R.drawable.bg_tag_outline_chip)
-            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
             chip.setOnClickListener {
                 val chipTag = it.tag as? String ?: return@setOnClickListener
                 selectTag(if (selectedTag == chipTag) null else chipTag)
@@ -654,7 +767,7 @@ class LibraryFragment : Fragment() {
             val count = chip.text.toString().substringAfterLast(" (").removeSuffix(")")
             val isSelected = selectedTag == rawTag
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_tag_outline_chip_selected else R.drawable.bg_tag_outline_chip)
-            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
             chip.text = if (isSelected) "✓ $rawTag ($count)" else "$rawTag ($count)"
         }
     }
@@ -857,7 +970,7 @@ class LibraryFragment : Fragment() {
         val note = endNoteView ?: TextView(ctx).apply {
             textSize = 12f
             gravity = android.view.Gravity.CENTER
-            setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_muted))
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -1164,7 +1277,7 @@ class LibraryFragment : Fragment() {
         btnMindprintCompare.isEnabled = ready
         btnMindprintCompare.alpha = if (ready) 1f else 0.42f
         btnMindprintCompare.setTextColor(
-            ContextCompat.getColor(requireContext(), if (ready) R.color.readtrace_accent else R.color.readtrace_muted),
+            com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), if (ready) R.attr.rtAccent else R.attr.rtMuted),
         )
     }
 
@@ -1274,7 +1387,7 @@ class LibraryFragment : Fragment() {
                     else "▼ B 高 %.1f".format(kotlin.math.abs(diff)))
                 }
                 textSize = 12f
-                setTextColor(ContextCompat.getColor(requireContext(), R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), R.attr.rtInk))
                 setPadding(0, (5 * density).toInt(), 0, (5 * density).toInt())
                 alpha = 0.55f + (kotlin.math.abs(diff) / 10.0).coerceAtMost(1.0).toFloat() * 0.45f
             }
@@ -1303,7 +1416,7 @@ class LibraryFragment : Fragment() {
                 })
                 BookStatus.FINISHED -> Pair("🏆", when (book.mediaType) {
                     MediaType.ANIME -> "已追完，全篇大圆满"
-                    MediaType.MOVIE -> "已看毕，留下深刻印记"
+                    MediaType.MOVIE -> "已看完"
                     MediaType.GAME -> "已通关，征服全成就"
                     MediaType.MUSIC -> "已赏毕，余音绕梁"
                     else -> "已读毕，收获满篇心迹"
@@ -1369,7 +1482,7 @@ class LibraryFragment : Fragment() {
     private fun buildFilterSummary(): String {
         val parts = mutableListOf<String>()
         parts += selectedMediaType?.let { it.displayName } ?: "五媒介全景"
-        selectedStatus?.let { parts += it.getDisplayName(selectedMediaType ?: MediaType.BOOK) }
+        selectedStatus?.let { parts += formatStatusLabel(it) }
         selectedRatingRange?.let { parts += "评分 ${it.label}" }
         selectedTag?.let { parts += "「$it」" }
         if (searchKeyword.isNotEmpty()) parts += "检索「$searchKeyword」"
@@ -1408,7 +1521,7 @@ class LibraryFragment : Fragment() {
             "京阿尼",
             "麻枝准",
             "骨头社",
-            "催泪神作",
+            "催泪",
             "治愈",
         )
 

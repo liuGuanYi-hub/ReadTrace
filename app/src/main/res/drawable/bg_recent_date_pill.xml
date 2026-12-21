@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 近期收藏封面角标：高不透明纸面胶囊底，确保深色/花色封面上的日期文字始终清晰 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/readtrace_glass" />
+    <solid android:color="?attr/rtGlass" />
     <stroke
         android:width="0.6dp"
-        android:color="@color/readtrace_glass_stroke" />
+        android:color="?attr/rtGlassStroke" />
     <corners android:radius="8dp" />
 </shape>

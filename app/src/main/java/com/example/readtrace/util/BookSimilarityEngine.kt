@@ -65,9 +65,9 @@ object BookSimilarityEngine {
                     append("同为${targetBook.mediaType.displayName} · ")
                 }
                 if (mindSim >= 0.85) {
-                    append("六维心智特质极度契合")
+                    append("六维评分分布相近")
                 } else if (dEmo * dEmo <= 1.0) {
-                    append("情感共鸣与心灵共振高度同频")
+                    append("情感维度较为接近")
                 } else {
                     append("思辨哲理与审美构架同频共振")
                 }

@@ -39,7 +39,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="添加作品到最爱"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -49,7 +49,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:text="从已有藏品中挑选心选之作"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -63,7 +63,7 @@
             android:background="@drawable/bg_close_glass"
             android:gravity="center"
             android:text="✕"
-            android:textColor="@color/close_glass_text"
+            android:textColor="?attr/rtCloseGlassText"
             android:textSize="13sp" />
     </RelativeLayout>
 
@@ -97,8 +97,8 @@
             android:imeOptions="actionDone"
             android:maxLines="1"
             android:singleLine="true"
-            android:textColor="@color/readtrace_ink"
-            android:textColorHint="@color/readtrace_muted"
+            android:textColor="?attr/rtInk"
+            android:textColorHint="?attr/rtMuted"
             android:textSize="13.5sp" />
 
         <TextView
@@ -107,7 +107,7 @@
             android:layout_height="24dp"
             android:gravity="center"
             android:text="✕"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -131,7 +131,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:text="暂无符合条件的已有作品"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="13sp"
             android:visibility="gone"
             tools:visibility="visible" />
@@ -146,7 +146,7 @@
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_primary_button"
         android:text="＋ 添加作品 (已选 0 部)"
-        android:textColor="@color/readtrace_accent_text"
+        android:textColor="?attr/rtPrimaryBtnText"
         android:textSize="14.5sp"
         android:textStyle="bold" />
 

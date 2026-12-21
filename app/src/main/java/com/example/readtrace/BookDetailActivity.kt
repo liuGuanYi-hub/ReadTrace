@@ -2,21 +2,29 @@ package com.example.readtrace
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextUtils
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AnimationUtils
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookCharacter
@@ -30,14 +38,15 @@ import com.example.readtrace.model.NoteType
 import com.example.readtrace.model.ReadingSession
 import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
-import com.example.readtrace.util.MotionTokens
-import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.util.ElegantChoiceDialog
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.ElegantFormDialog
-import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.MotionTokens
+import com.example.readtrace.util.PaletteExtractorHelper
+import com.example.readtrace.util.ViewAnimationHelper
 import java.text.DecimalFormat
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -47,6 +56,12 @@ class BookDetailActivity : AppCompatActivity() {
     private lateinit var databaseHelper: BookDatabaseHelper
     private var bookId: Long = NO_BOOK_ID
     private var currentBook: Book? = null
+    private var lastBundle: DetailBundle? = null
+    private var posterTheme: PaletteExtractorHelper.DetailPosterTheme =
+        PaletteExtractorHelper.defaultPosterTheme(isNightFallback = true)
+    private var activeNavIndex = 0
+    private var lastExtractedCoverPath: String? = null
+    private var scrollTopFadeProgress = 0f
 
     /**
      * 共享元素转场是否仍被挂起（见 onCreate 里的 postponeEnterTransition）。
@@ -70,9 +85,21 @@ class BookDetailActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_book_detail)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.detailRoot)) { view, insets ->
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        posterTheme = PaletteExtractorHelper.defaultPosterTheme(isNightFallback = isNight)
+
+        val detailTopBar = findViewById<View>(R.id.detailTopBar)
+        val mainScrollView = findViewById<ScrollView>(R.id.detailScrollView)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.detailRoot)) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            detailTopBar.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            mainScrollView.setPadding(
+                dpToPx(24) + systemBars.left,
+                systemBars.top + dpToPx(60),
+                dpToPx(24) + systemBars.right,
+                systemBars.bottom + dpToPx(48),
+            )
             insets
         }
 
@@ -112,13 +139,13 @@ class BookDetailActivity : AppCompatActivity() {
 
         if (coverDiorama != null) {
             val density = resources.displayMetrics.density
-            coverDiorama.maxTiltAngle = 11f
-            coverDiorama.maxParallaxTranslationDp = 8f
+            coverDiorama.maxTiltAngle = 9f
+            coverDiorama.maxParallaxTranslationDp = 5f
             coverDiorama.allowParentIntercept = false
             findViewById<com.example.readtrace.widget.GlassRefractionOverlay>(R.id.detailCoverGlassOverlay)
-                ?.cornerRadius = 14f * density
+                ?.cornerRadius = 10f * density
             findViewById<com.example.readtrace.widget.HolographicSpecularOverlayView>(R.id.detailCoverSpecularOverlay)
-                ?.cornerRadius = 14f * density
+                ?.cornerRadius = 10f * density
 
             val gyroscopeHelper = com.example.readtrace.util.GyroscopeParallaxHelper(this)
             gyroscopeHelper.bindLifecycle(lifecycle)
@@ -127,18 +154,21 @@ class BookDetailActivity : AppCompatActivity() {
             }
         } else if (coverContainer != null) {
             val gyroscopeHelper = com.example.readtrace.util.GyroscopeParallaxHelper(this)
-            gyroscopeHelper.bind3DParallax(coverContainer, maxRotation = 14f, maxTranslation = 18f)
+            gyroscopeHelper.bind3DParallax(coverContainer, maxRotation = 12f, maxTranslation = 14f)
             gyroscopeHelper.bindLifecycle(lifecycle)
         }
 
-        FloatingBack.install(this) { supportFinishAfterTransition() }
+        findViewById<View>(R.id.detailBackButton).setOnClickListener {
+            com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
+            supportFinishAfterTransition()
+        }
+        findViewById<View>(R.id.detailMoreButton).setOnClickListener {
+            showMoreActionsDialog()
+        }
         // 📱 P14 全屏左边缘侧滑返回手势
         com.example.readtrace.util.EdgeSwipeDismissHelper.install(this)
-        findViewById<View>(R.id.detailEditButton).setOnClickListener {
-            startActivity(AddBookActivity.createEditIntent(this, bookId))
-        }
-        findViewById<View>(R.id.detailArchiveButton).setOnClickListener {
-            confirmArchive()
+        findViewById<View>(R.id.detailQuickNoteBtn).setOnClickListener {
+            startActivity(AddNoteActivity.createAddIntent(this, bookId))
         }
         findViewById<View>(R.id.detailNotesAddButton).setOnClickListener {
             startActivity(AddNoteActivity.createAddIntent(this, bookId))
@@ -155,22 +185,30 @@ class BookDetailActivity : AppCompatActivity() {
         findViewById<View>(R.id.detailAddLocationBtn).setOnClickListener {
             showAddLocationDialog()
         }
-
-        // 📑 轻量组件化多板块快捷导航条
-        val navOverview = findViewById<TextView>(R.id.navTabOverview)
-        val navTimeline = findViewById<TextView>(R.id.navTabTimeline)
-        val navCharacters = findViewById<TextView>(R.id.navTabCharacters)
-        val navNotes = findViewById<TextView>(R.id.navTabNotes)
-        val mainScrollView = findViewById<android.widget.ScrollView>(R.id.detailScrollView)
-
-        fun updateNavTabs(activeTab: TextView) {
-            listOf(navOverview, navTimeline, navCharacters, navNotes).forEach {
-                val isSelected = it == activeTab
-                it.setBackgroundResource(if (isSelected) R.drawable.bg_detail_tab_selected else R.drawable.bg_status_chip)
-                it.setTextColor(getColor(if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
-                if (isSelected) ViewAnimationHelper.playCardBounce(it)
+        findViewById<View>(R.id.metricRatingBlock).setOnClickListener {
+            val book = currentBook ?: return@setOnClickListener
+            com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
+            com.example.readtrace.ui.DimensionalScoringBottomSheet.show(
+                activity = this,
+                workTitle = book.title,
+                mediaType = book.mediaType,
+                currentScore = book.rating,
+            ) { newScore ->
+                val updated = book.copy(rating = newScore, updatedAt = formatNowTimestamp())
+                databaseHelper.updateBook(updated)
+                currentBook = updated
+                renderBook(updated)
             }
         }
+        findViewById<View>(R.id.metricStatusBlock).setOnClickListener {
+            currentBook?.let { showChangeStatusDialog(it) }
+        }
+
+        // 📑 极简下划线导航条 + 顶栏滚动渐显
+        val navOverview = findViewById<TextView>(R.id.navTabOverview)
+        val navNotes = findViewById<TextView>(R.id.navTabNotes)
+        val navCharacters = findViewById<TextView>(R.id.navTabCharacters)
+        val navTimeline = findViewById<TextView>(R.id.navTabTimeline)
 
         // 计算目标视图相对滚动内容根布局的绝对纵向偏移（跨越任意嵌套层级与横向滚动容器）
         val scrollContentRoot = mainScrollView.getChildAt(0)
@@ -184,24 +222,42 @@ class BookDetailActivity : AppCompatActivity() {
             return offset
         }
 
+        findViewById<View>(R.id.metricNotesBlock).setOnClickListener {
+            activeNavIndex = 1
+            applyNavTabStyles()
+            val y = (findViewById<View>(R.id.detailSectionNotesTitle).offsetTopToRoot() - dpToPx(14)).coerceAtLeast(0)
+            mainScrollView.smoothScrollTo(0, y)
+        }
+
         navOverview.setOnClickListener {
-            updateNavTabs(navOverview)
+            activeNavIndex = 0
+            applyNavTabStyles()
             mainScrollView.smoothScrollTo(0, 0)
         }
-        navTimeline.setOnClickListener {
-            updateNavTabs(navTimeline)
-            val y = findViewById<View>(R.id.detailTimelineSection).offsetTopToRoot()
+        navNotes.setOnClickListener {
+            activeNavIndex = 1
+            applyNavTabStyles()
+            val y = (findViewById<View>(R.id.detailSectionNotesTitle).offsetTopToRoot() - dpToPx(14)).coerceAtLeast(0)
             mainScrollView.smoothScrollTo(0, y)
         }
         navCharacters.setOnClickListener {
-            updateNavTabs(navCharacters)
-            val y = findViewById<View>(R.id.detailSectionCharTitle).offsetTopToRoot()
+            activeNavIndex = 2
+            applyNavTabStyles()
+            val y = (findViewById<View>(R.id.detailSectionCharTitle).offsetTopToRoot() - dpToPx(14)).coerceAtLeast(0)
             mainScrollView.smoothScrollTo(0, y)
         }
-        navNotes.setOnClickListener {
-            updateNavTabs(navNotes)
-            val y = findViewById<View>(R.id.detailSectionNotesTitle).offsetTopToRoot()
+        navTimeline.setOnClickListener {
+            activeNavIndex = 3
+            applyNavTabStyles()
+            val y = (findViewById<View>(R.id.detailTimelineSection).offsetTopToRoot() - dpToPx(14)).coerceAtLeast(0)
             mainScrollView.smoothScrollTo(0, y)
+        }
+
+        val fadeDistance = dpToPx(96).toFloat()
+        mainScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            val p = (scrollY / fadeDistance).coerceIn(0f, 1f)
+            scrollTopFadeProgress = p
+            applyTopBarScrollState()
         }
 
         // ⏳ 时间轴筛选按钮
@@ -211,16 +267,7 @@ class BookDetailActivity : AppCompatActivity() {
 
         fun updateFilterUi(filter: TimelineFilter) {
             currentTimelineFilter = filter
-            val map = listOf(
-                filterAll to TimelineFilter.ALL,
-                filterSessions to TimelineFilter.SESSIONS_ONLY,
-                filterNotes to TimelineFilter.NOTES_ONLY,
-            )
-            map.forEach { (view, type) ->
-                val isSel = type == filter
-                view.setBackgroundResource(if (isSel) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-                view.setTextColor(getColor(if (isSel) R.color.readtrace_accent_text else R.color.readtrace_ink))
-            }
+            applyTimelineFilterStyles()
             currentBook?.let { refreshTimelineOnly(it) }
         }
 
@@ -238,12 +285,14 @@ class BookDetailActivity : AppCompatActivity() {
             showSelectWidgetThemeDialog()
         }
 
-        // 注入 iOS 级 Q 弹手势触觉反馈
+        // 注入轻盈手势触感反馈
         listOfNotNull<View>(
-            findViewById(R.id.detailEditButton),
-            findViewById(R.id.detailArchiveButton),
+            findViewById(R.id.detailBackButton),
+            findViewById(R.id.detailMoreButton),
             findViewById(R.id.detailQuotePosterButton),
             findViewById(R.id.detailRead3DButton),
+            findViewById(R.id.detailExLibrisButton),
+            findViewById(R.id.detailQuickNoteBtn),
             findViewById(R.id.detailAddCharButton),
             findViewById(R.id.detailAddOutlineButton),
             findViewById(R.id.detailAddLocationBtn),
@@ -251,10 +300,9 @@ class BookDetailActivity : AppCompatActivity() {
             findViewById(R.id.detailCompareMindprintBtn),
             findViewById(R.id.detailExportWidgetBtn),
             findViewById(R.id.detailTimelineExportBtn),
-            navOverview, navTimeline, navCharacters, navNotes,
-            filterAll, filterSessions, filterNotes,
-        ).forEach { com.example.readtrace.util.ViewAnimationHelper.attachSpringTouch(it) }
+        ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
 
+        applyPosterTheme(posterTheme, rebindLists = false)
         findViewById<View>(R.id.detailContent)
             .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
     }
@@ -274,6 +322,7 @@ class BookDetailActivity : AppCompatActivity() {
                 return@runOnIo
             }
             currentBook = bundle.book
+            lastBundle = bundle
             renderBook(bundle.book)
             renderCollection(bundle.book)
             renderNotes(bundle.notes)
@@ -284,6 +333,7 @@ class BookDetailActivity : AppCompatActivity() {
             renderLocations(bundle.locations)
             renderTimeline(bundle.book, bundle.sessions, bundle.notes, bundle.locations, bundle.outlines)
             renderSimilarBooks(bundle.similar)
+            findViewById<TextView>(R.id.detailMetricNotesValue)?.text = bundle.notes.size.toString()
         }
     }
 
@@ -348,9 +398,28 @@ class BookDetailActivity : AppCompatActivity() {
 
         characters.forEach { char ->
             val item = layoutInflater.inflate(R.layout.item_character_card, container, false)
-            item.findViewById<TextView>(R.id.charAvatarEmoji).text = char.avatarEmoji
-            item.findViewById<TextView>(R.id.charName).text = char.name
-            item.findViewById<TextView>(R.id.charRoleTitle).text = char.roleTitle ?: "人物角色"
+            val avatarView = item.findViewById<TextView>(R.id.charAvatarEmoji)
+            val rawEmoji = char.avatarEmoji.trim()
+            avatarView.text = if (rawEmoji.isEmpty() || rawEmoji == "👤" || rawEmoji == "🎭") {
+                char.name.trim().take(1).ifEmpty { "·" }
+            } else {
+                rawEmoji
+            }
+            avatarView.setTextColor(posterTheme.inkPrimary)
+            avatarView.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(posterTheme.chipFillColor)
+                setStroke(dpToPx(1), posterTheme.chipStrokeColor)
+            }
+
+            item.findViewById<TextView>(R.id.charName).apply {
+                text = char.name
+                setTextColor(posterTheme.inkPrimary)
+            }
+            item.findViewById<TextView>(R.id.charRoleTitle).apply {
+                text = char.roleTitle ?: "人物角色"
+                setTextColor(posterTheme.inkTertiary)
+            }
 
             val descView = item.findViewById<TextView>(R.id.charDescription)
             if (char.description.isNullOrBlank()) {
@@ -358,6 +427,7 @@ class BookDetailActivity : AppCompatActivity() {
             } else {
                 descView.visibility = View.VISIBLE
                 descView.text = char.description
+                descView.setTextColor(posterTheme.inkSecondary)
             }
 
             val relView = item.findViewById<TextView>(R.id.charRelationship)
@@ -365,25 +435,29 @@ class BookDetailActivity : AppCompatActivity() {
                 relView.visibility = View.GONE
             } else {
                 relView.visibility = View.VISIBLE
-                relView.text = "🔗 核心羁绊：${char.relationship}"
+                relView.text = "羁绊 · ${char.relationship}"
+                relView.setTextColor(posterTheme.inkTertiary)
             }
 
-            val delBtn = item.findViewById<View>(R.id.charDeleteBtn)
+            val delBtn = item.findViewById<TextView>(R.id.charDeleteBtn)
+            delBtn.setTextColor(posterTheme.inkTertiary)
             delBtn.setOnClickListener {
                 ElegantConfirmDialog.show(
                     activity = this,
-                    title = "👤 删除人物角色",
+                    title = "删除人物角色",
                     message = "确定要从人物谱中移除「${char.name}」吗？",
                     confirmText = "删除",
                     isDanger = true,
+                    posterTheme = posterTheme,
                     onConfirm = {
                         databaseHelper.deleteCharacter(char.id)
-                        renderCharacters(databaseHelper.getCharacters(bookId))
+                        val refreshed = databaseHelper.getCharacters(bookId)
+                        lastBundle = lastBundle?.copy(characters = refreshed)
+                        renderCharacters(refreshed)
                     },
                 )
             }
-            com.example.readtrace.util.ViewAnimationHelper.attachSpringTouch(item, 0.97f)
-            com.example.readtrace.util.ViewAnimationHelper.attachSpringTouch(delBtn)
+            ViewAnimationHelper.attachSpringTouch(delBtn)
 
             container.addView(item)
         }
@@ -391,13 +465,17 @@ class BookDetailActivity : AppCompatActivity() {
 
     /** 角色来源选择：AI 智能生成（需已配置 sk- 密钥）或手动录入 */
     private fun showCharacterSourceDialog() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("👥 添加人物角色")
-            .setItems(arrayOf("✨ AI 智能生成角色谱（约 1~3 分钟）", "✍️ 手动添加角色")) { _, which ->
-                if (which == 0) generateCharactersWithAi() else showAddCharacterDialog()
-            }
-            .setNegativeButton("取消", null)
-            .show()
+        ElegantChoiceDialog.show(
+            activity = this,
+            title = "添加人物角色",
+            choices = listOf(
+                ElegantChoiceDialog.Choice("AI 生成角色谱", "约 1~3 分钟梳理核心人物"),
+                ElegantChoiceDialog.Choice("手动添加角色", "录入姓名、身份与羁绊"),
+            ),
+            posterTheme = posterTheme,
+        ) { which ->
+            if (which == 0) generateCharactersWithAi() else showAddCharacterDialog()
+        }
     }
 
     /** 用 AI 生成作品的核心人物角色谱，按姓名去重后追加入库 */
@@ -450,7 +528,7 @@ class BookDetailActivity : AppCompatActivity() {
                 val tip = when {
                     added == 0 -> "AI 返回的角色均已存在，未新增"
                     analysis.isFromOffline -> "已按离线知识库生成 $added 位角色（未配置 AI 密钥或连接失败）"
-                    else -> "✨ AI 已生成 $added 位核心人物"
+                    else -> "AI 已生成 $added 位核心人物"
                 }
                 Toast.makeText(this, tip, Toast.LENGTH_LONG).show()
             }
@@ -460,15 +538,16 @@ class BookDetailActivity : AppCompatActivity() {
     private fun showAddCharacterDialog() {
         ElegantFormDialog.show(
             this,
-            title = "👥 添加人物角色",
+            title = "添加人物角色",
             confirmText = "保存角色",
             fields = listOf(
-                ElegantFormDialog.Field("name", "👤 角色姓名", "如：小狐狸", required = true),
-                ElegantFormDialog.Field("role", "🎭 身份 / 阵营 / 头衔", "如：启蒙导师 · 麦田守望者"),
-                ElegantFormDialog.Field("emoji", "✨ 角色 Emoji", "如：🦊 / 👑 / 🌹", preset = "👤"),
-                ElegantFormDialog.Field("desc", "📖 人物生平与性格简述", "他们是谁，经历了什么...", minLines = 3),
-                ElegantFormDialog.Field("rel", "🔗 与主角或其他人物的核心羁绊", "如：亦师亦友 / 宿命之敌...", minLines = 2),
+                ElegantFormDialog.Field("name", "角色姓名", "如：小狐狸", required = true),
+                ElegantFormDialog.Field("role", "身份 / 阵营 / 头衔", "如：启蒙导师 · 麦田守望者"),
+                ElegantFormDialog.Field("emoji", "角色徽记（选填）", "单字或字符，留空自动取首字", preset = ""),
+                ElegantFormDialog.Field("desc", "人物生平与性格简述", "他们是谁，经历了什么...", minLines = 3),
+                ElegantFormDialog.Field("rel", "核心羁绊", "如：亦师亦友 / 宿命之敌...", minLines = 2),
             ),
+            posterTheme = posterTheme,
         ) { v ->
             val name = v.getValue("name")
             if (name.isNotEmpty()) {
@@ -502,9 +581,16 @@ class BookDetailActivity : AppCompatActivity() {
 
         outlines.forEachIndexed { idx, outline ->
             val item = layoutInflater.inflate(R.layout.item_outline_card, container, false)
-            item.findViewById<TextView>(R.id.outlineOrderBadge).text = "第 ${outline.chapterOrder} 章节"
-            item.findViewById<TextView>(R.id.outlineTitle).text = outline.title
-            item.findViewById<TextView>(R.id.outlineSummary).text = outline.summary
+            val badge = item.findViewById<TextView>(R.id.outlineOrderBadge)
+            styleNumberBadge(badge, idx)
+            item.findViewById<TextView>(R.id.outlineTitle).apply {
+                text = outline.title
+                setTextColor(posterTheme.inkPrimary)
+            }
+            item.findViewById<TextView>(R.id.outlineSummary).apply {
+                text = outline.summary
+                setTextColor(posterTheme.inkSecondary)
+            }
 
             val mindMapContainer = item.findViewById<View>(R.id.outlineMindMapContainer)
             val keyTakeawaysView = item.findViewById<TextView>(R.id.outlineKeyTakeaways)
@@ -512,25 +598,29 @@ class BookDetailActivity : AppCompatActivity() {
                 mindMapContainer.visibility = View.GONE
             } else {
                 mindMapContainer.visibility = View.VISIBLE
-                keyTakeawaysView.text = "脑图要点：${outline.keyTakeaways}"
+                keyTakeawaysView.text = "要点 · ${outline.keyTakeaways}"
+                keyTakeawaysView.setTextColor(posterTheme.inkTertiary)
             }
 
-            val delBtn = item.findViewById<View>(R.id.outlineDeleteBtn)
+            val delBtn = item.findViewById<TextView>(R.id.outlineDeleteBtn)
+            delBtn.setTextColor(posterTheme.inkTertiary)
             delBtn.setOnClickListener {
                 ElegantConfirmDialog.show(
                     activity = this,
-                    title = "📖 删除章节大纲",
+                    title = "删除章节大纲",
                     message = "确定要删除「${outline.title}」的大纲吗？",
                     confirmText = "删除",
                     isDanger = true,
+                    posterTheme = posterTheme,
                     onConfirm = {
                         databaseHelper.deleteOutline(outline.id)
-                        renderOutlines(databaseHelper.getOutlines(bookId))
+                        val refreshed = databaseHelper.getOutlines(bookId)
+                        lastBundle = lastBundle?.copy(outlines = refreshed)
+                        renderOutlines(refreshed)
                     },
                 )
             }
-            com.example.readtrace.util.ViewAnimationHelper.attachSpringTouch(item, 0.97f)
-            com.example.readtrace.util.ViewAnimationHelper.attachSpringTouch(delBtn)
+            ViewAnimationHelper.attachSpringTouch(delBtn)
 
             container.addView(item)
         }
@@ -538,13 +628,17 @@ class BookDetailActivity : AppCompatActivity() {
 
     /** 大纲来源选择：AI 智能生成（需已配置 sk- 密钥）或手动录入 */
     private fun showOutlineSourceDialog() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("🗺️ 添加章节大纲")
-            .setItems(arrayOf("✨ AI 智能生成大纲（约 1~3 分钟）", "✍️ 手动添加大纲")) { _, which ->
-                if (which == 0) generateOutlinesWithAi() else showAddOutlineDialog()
-            }
-            .setNegativeButton("取消", null)
-            .show()
+        ElegantChoiceDialog.show(
+            activity = this,
+            title = "添加章节大纲",
+            choices = listOf(
+                ElegantChoiceDialog.Choice("AI 生成大纲", "约 1~3 分钟梳理情节脉络"),
+                ElegantChoiceDialog.Choice("手动添加大纲", "录入序号、标题与摘要"),
+            ),
+            posterTheme = posterTheme,
+        ) { which ->
+            if (which == 0) generateOutlinesWithAi() else showAddOutlineDialog()
+        }
     }
 
     /** 用 AI 生成整部作品的章节大纲，逐段追加入库（不覆盖已有大纲） */
@@ -591,7 +685,7 @@ class BookDetailActivity : AppCompatActivity() {
                 val tip = if (analysis.isFromOffline) {
                     "已按离线知识库生成 ${analysis.outline.size} 段大纲（未配置 AI 密钥或连接失败）"
                 } else {
-                    "✨ AI 已生成 ${analysis.outline.size} 段章节大纲"
+                    "AI 已生成 ${analysis.outline.size} 段章节大纲"
                 }
                 Toast.makeText(this, tip, Toast.LENGTH_LONG).show()
             }
@@ -601,18 +695,19 @@ class BookDetailActivity : AppCompatActivity() {
     private fun showAddOutlineDialog() {
         ElegantFormDialog.show(
             this,
-            title = "🗺️ 添加章节大纲与脑图",
+            title = "添加章节大纲",
             confirmText = "保存大纲",
             fields = listOf(
                 ElegantFormDialog.Field(
-                    "order", "🔢 章节序号", "如：1",
+                    "order", "章节序号", "如：1",
                     preset = "${databaseHelper.getOutlines(bookId).size + 1}",
                     inputType = android.text.InputType.TYPE_CLASS_NUMBER,
                 ),
-                ElegantFormDialog.Field("title", "📖 章节名称", "如：荒原中的相遇与羊的肖像", required = true),
-                ElegantFormDialog.Field("summary", "🧭 核心情节 / 大纲概要", "这一章发生了什么，推进了什么...", minLines = 3, required = true),
-                ElegantFormDialog.Field("takeaways", "💡 思想精髓 / 脑图脉络要点 (选填)", "值得反复回味的要点...", minLines = 2),
+                ElegantFormDialog.Field("title", "章节名称", "如：荒原中的相遇与羊的肖像", required = true),
+                ElegantFormDialog.Field("summary", "核心情节 / 大纲概要", "这一章发生了什么，推进了什么...", minLines = 3, required = true),
+                ElegantFormDialog.Field("takeaways", "脉络要点（选填）", "值得反复回味的要点...", minLines = 2),
             ),
+            posterTheme = posterTheme,
         ) { v ->
             val title = v.getValue("title")
             val summary = v.getValue("summary")
@@ -634,24 +729,25 @@ class BookDetailActivity : AppCompatActivity() {
     private fun renderMindprint(mindprint: com.example.readtrace.model.BookMindprint) {
         val avg = mindprint.averageScore()
         val tag = when {
-            avg >= 9.0 -> "殿堂神作 · 精神灯塔"
-            avg >= 8.0 -> "深刻思辨 · 高度共鸣"
-            avg >= 7.0 -> "优秀佳作 · 值得品读"
-            else -> "个性小众 · 独特印记"
+            avg >= 9.0 -> "高分佳作"
+            avg >= 8.0 -> "值得一读"
+            avg >= 7.0 -> "良好评价"
+            else -> "个人偏好"
         }
         findViewById<TextView>(R.id.detailMindprintSummary).text =
-            String.format(Locale.getDefault(), "🌟 综合认知深度指数：%.1f / 10 · %s", avg, tag)
+            String.format(Locale.getDefault(), "%.1f / 10 · %s", avg, tag)
 
-        // 驱动原生 Canvas 蛛网雷达图绘制
-        findViewById<com.example.readtrace.widget.MindprintRadarView>(R.id.detailMindprintRadar)
-            ?.setMindprint(mindprint, animate = true)
+        // 驱动原生 Canvas 蛛网雷达图绘制并同步当前海报色板
+        val radar = findViewById<com.example.readtrace.widget.MindprintRadarView>(R.id.detailMindprintRadar)
+        radar?.applyPosterColors(buildRadarPosterColors())
+        radar?.setMindprint(mindprint, animate = true)
 
-        findViewById<TextView>(R.id.detailScoreDepth).text = String.format(Locale.getDefault(), "%.1f / 10", mindprint.depthScore)
-        findViewById<TextView>(R.id.detailScoreArtistry).text = String.format(Locale.getDefault(), "%.1f / 10", mindprint.artistryScore)
-        findViewById<TextView>(R.id.detailScoreEmotion).text = String.format(Locale.getDefault(), "%.1f / 10", mindprint.emotionScore)
-        findViewById<TextView>(R.id.detailScoreLogic).text = String.format(Locale.getDefault(), "%.1f / 10", mindprint.logicScore)
-        findViewById<TextView>(R.id.detailScoreDifficulty).text = String.format(Locale.getDefault(), "%.1f / 10 (门槛)", mindprint.difficultyScore)
-        findViewById<TextView>(R.id.detailScoreHealing).text = String.format(Locale.getDefault(), "%.1f / 10", mindprint.healingScore)
+        findViewById<TextView>(R.id.detailScoreDepth).text = String.format(Locale.getDefault(), "%.1f", mindprint.depthScore)
+        findViewById<TextView>(R.id.detailScoreArtistry).text = String.format(Locale.getDefault(), "%.1f", mindprint.artistryScore)
+        findViewById<TextView>(R.id.detailScoreEmotion).text = String.format(Locale.getDefault(), "%.1f", mindprint.emotionScore)
+        findViewById<TextView>(R.id.detailScoreLogic).text = String.format(Locale.getDefault(), "%.1f", mindprint.logicScore)
+        findViewById<TextView>(R.id.detailScoreDifficulty).text = String.format(Locale.getDefault(), "%.1f", mindprint.difficultyScore)
+        findViewById<TextView>(R.id.detailScoreHealing).text = String.format(Locale.getDefault(), "%.1f", mindprint.healingScore)
     }
 
     /** 🔮 渲染美学情绪胶囊并支持与六维雷达实时联动 (P39 Phase 3) */
@@ -672,18 +768,21 @@ class BookDetailActivity : AppCompatActivity() {
             }
 
             val chipView = TextView(this).apply {
-                text = vibe.chipText
+                text = vibe.displayTag
                 textSize = 12f
                 setPadding(px(12), px(6), px(12), px(6))
-                setBackgroundResource(
-                    if (isSelected) R.drawable.bg_chip_picker_selected
-                    else R.drawable.bg_chip_picker_idle,
-                )
-                setTextColor(
-                    if (isSelected) getColor(R.color.chip_selected_text)
-                    else getColor(R.color.chip_idle_text),
-                )
-                setTypeface(typeface, if (isSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = px(999).toFloat()
+                    if (isSelected) {
+                        setColor(posterTheme.accentBadgeBg)
+                    } else {
+                        setColor(Color.TRANSPARENT)
+                        setStroke(px(1), posterTheme.chipStrokeColor)
+                    }
+                }
+                setTextColor(if (isSelected) posterTheme.accentBadgeText else posterTheme.inkSecondary)
+                setTypeface(typeface, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
             }
             ViewAnimationHelper.attachSpringTouch(chipView)
 
@@ -712,15 +811,17 @@ class BookDetailActivity : AppCompatActivity() {
                 val updatedBook = book.copy(tags = updatedTags)
                 databaseHelper.updateBook(updatedBook)
                 currentBook = updatedBook
+                lastBundle = lastBundle?.copy(book = updatedBook, mindprint = newMindprint)
 
                 renderMindprint(newMindprint)
                 renderVibeChips(updatedBook)
                 findViewById<TextView>(R.id.detailTags)?.text =
-                    if (updatedBook.tags.isEmpty()) getString(R.string.not_recorded)
-                    else updatedBook.tags.joinToString(" · ")
+                    if (updatedBook.tags.isEmpty()) "" else updatedBook.tags.joinToString(" · ")
+                findViewById<TextView>(R.id.detailTags)?.visibility =
+                    if (updatedBook.tags.isEmpty()) View.GONE else View.VISIBLE
 
                 val actionTip = if (targetSelected) "注入" else "卸载"
-                Toast.makeText(this, "✨ 已${actionTip}「${vibe.displayTag}」心智权重", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已${actionTip}「${vibe.displayTag}」", Toast.LENGTH_SHORT).show()
             }
 
             container.addView(chipView)
@@ -732,21 +833,34 @@ class BookDetailActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         fun px(v: Int) = (v * density).toInt()
 
+        val dialogBg = if (posterTheme.isLightCanvas) {
+            ColorUtils.blendARGB(posterTheme.canvasColor, Color.WHITE, 0.36f)
+        } else {
+            ColorUtils.blendARGB(posterTheme.canvasColor, Color.WHITE, 0.08f)
+        }
+        val accentText = posterAccentTextColor()
+
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(px(22), px(18), px(22), px(20))
-            setBackgroundResource(R.drawable.bg_elegant_dialog)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = px(22).toFloat()
+                setColor(dialogBg)
+                setStroke(px(1), posterTheme.dividerColor)
+            }
         }
         container.addView(TextView(this).apply {
-            text = "🕸️ 调整六维心智评分"
+            text = "调整六维评分"
             textSize = 16.5f
-            setTextColor(getColor(R.color.readtrace_ink))
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(posterTheme.inkPrimary)
             setPadding(0, 0, 0, px(4))
         })
         container.addView(TextView(this).apply {
-            text = "拖动滑条即可，松手即保存"
+            text = "拖动滑条调整后点保存"
             textSize = 11.5f
-            setTextColor(getColor(R.color.readtrace_muted))
+            setTextColor(posterTheme.inkTertiary)
             setPadding(0, 0, 0, px(6))
         })
 
@@ -762,14 +876,14 @@ class BookDetailActivity : AppCompatActivity() {
             head.addView(TextView(this).apply {
                 text = label
                 textSize = 13f
-                setTextColor(getColor(R.color.readtrace_ink))
+                setTextColor(posterTheme.inkPrimary)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             val valueView = TextView(this).apply {
                 text = String.format(java.util.Locale.getDefault(), "%.1f", score)
                 textSize = 13.5f
-                setTextColor(getColor(R.color.readtrace_accent))
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(accentText)
+                setTypeface(typeface, Typeface.BOLD)
             }
             head.addView(valueView)
             container.addView(head)
@@ -777,6 +891,9 @@ class BookDetailActivity : AppCompatActivity() {
             val seek = android.widget.SeekBar(this).apply {
                 max = 90
                 progress = ((score - 1.0) * 10).toInt().coerceIn(0, 90)
+                progressTintList = ColorStateList.valueOf(posterTheme.accentBadgeBg)
+                thumbTintList = ColorStateList.valueOf(posterTheme.accentBadgeBg)
+                progressBackgroundTintList = ColorStateList.valueOf(posterTheme.dividerColor)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -793,12 +910,12 @@ class BookDetailActivity : AppCompatActivity() {
             rows += Row(seek, valueView, label)
         }
 
-        addRow("🧠 思想深度", current.depthScore)
-        addRow("🖋️ 文笔意境", current.artistryScore)
-        addRow("❤️ 情感共鸣", current.emotionScore)
-        addRow("📐 逻辑构架", current.logicScore)
-        addRow("⛰️ 阅读门槛", current.difficultyScore)
-        addRow("🌿 心灵治愈", current.healingScore)
+        addRow("思想深度", current.depthScore)
+        addRow("文笔意境", current.artistryScore)
+        addRow("情感共鸣", current.emotionScore)
+        addRow("逻辑构架", current.logicScore)
+        addRow("阅读门槛", current.difficultyScore)
+        addRow("心灵治愈", current.healingScore)
 
         // 保存按钮（金色胶囊，松手即存即生效）
         val btnSave = TextView(this).apply {
@@ -806,9 +923,13 @@ class BookDetailActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             textSize = 14f
             isAllCaps = false
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setBackgroundResource(R.drawable.bg_chip_picker_selected)
-            setTextColor(getColor(R.color.chip_selected_text))
+            setTypeface(typeface, Typeface.BOLD)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = px(999).toFloat()
+                setColor(posterTheme.primaryButtonBg)
+            }
+            setTextColor(posterTheme.primaryButtonText)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, px(44),
             ).apply { topMargin = px(16) }
@@ -846,7 +967,7 @@ class BookDetailActivity : AppCompatActivity() {
             )
             databaseHelper.saveMindprint(newMindprint)
             renderMindprint(databaseHelper.getMindprint(bookId))
-            Toast.makeText(this@BookDetailActivity, "六维心智评分已更新", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@BookDetailActivity, "六维评分已更新", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
 
@@ -861,14 +982,15 @@ class BookDetailActivity : AppCompatActivity() {
         }
 
         val choices = mutableListOf(
-            ElegantChoiceDialog.Choice("取消对比", "恢复单作品心智雷达", "✦"),
+            ElegantChoiceDialog.Choice("取消对比", "恢复单作品雷达图", "×"),
         )
         choices.addAll(allBooks.map { ElegantChoiceDialog.Choice("《${it.title}》", it.author ?: "未知作者") })
 
         ElegantChoiceDialog.show(
             this,
-            title = "🔍 选择要对比的心智作品",
+            title = "选择要对比的作品",
             choices = choices,
+            posterTheme = posterTheme,
         ) { which ->
             val currentMindprint = databaseHelper.getMindprint(bookId)
             val currentTitle = currentBook?.title ?: "当前作品"
@@ -876,7 +998,7 @@ class BookDetailActivity : AppCompatActivity() {
 
             if (which == 0) {
                 radarView?.setMindprint(currentMindprint, animate = true)
-                Toast.makeText(this, "已恢复单作品心智雷达", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已恢复单作品雷达图", Toast.LENGTH_SHORT).show()
             } else {
                 val targetBook = allBooks[which - 1]
                 val targetMindprint = databaseHelper.getMindprint(targetBook.id)
@@ -887,7 +1009,7 @@ class BookDetailActivity : AppCompatActivity() {
                     targetMindprint,
                     animate = true,
                 )
-                Toast.makeText(this, "已开启《$currentTitle》与《${targetBook.title}》双作品心智对照", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已对比《$currentTitle》与《${targetBook.title}》", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -908,8 +1030,14 @@ class BookDetailActivity : AppCompatActivity() {
 
         locations.forEach { loc ->
             val item = layoutInflater.inflate(R.layout.item_location_card, container, false)
-            item.findViewById<TextView>(R.id.locationTypeBadge).text = loc.locationType
-            item.findViewById<TextView>(R.id.locationName).text = loc.name
+            item.findViewById<TextView>(R.id.locationTypeBadge).apply {
+                text = loc.locationType
+                setTextColor(posterTheme.inkTertiary)
+            }
+            item.findViewById<TextView>(R.id.locationName).apply {
+                text = loc.name
+                setTextColor(posterTheme.inkPrimary)
+            }
 
             val descView = item.findViewById<TextView>(R.id.locationDescription)
             if (loc.description.isNullOrBlank()) {
@@ -917,6 +1045,7 @@ class BookDetailActivity : AppCompatActivity() {
             } else {
                 descView.visibility = View.VISIBLE
                 descView.text = loc.description
+                descView.setTextColor(posterTheme.inkSecondary)
             }
 
             val sigView = item.findViewById<TextView>(R.id.locationSignificance)
@@ -924,7 +1053,8 @@ class BookDetailActivity : AppCompatActivity() {
                 sigView.visibility = View.GONE
             } else {
                 sigView.visibility = View.VISIBLE
-                sigView.text = "📍 叙事象征：${loc.significance}"
+                sigView.text = "象征 · ${loc.significance}"
+                sigView.setTextColor(posterTheme.inkTertiary)
             }
 
             val coordView = item.findViewById<TextView>(R.id.locationCoordinates)
@@ -932,21 +1062,28 @@ class BookDetailActivity : AppCompatActivity() {
                 coordView.visibility = View.GONE
             } else {
                 coordView.visibility = View.VISIBLE
-                coordView.text = "🌐 空间方位：${loc.coordinates}"
+                coordView.text = "方位 · ${loc.coordinates}"
+                coordView.setTextColor(posterTheme.inkTertiary)
             }
 
-            item.findViewById<View>(R.id.locationDeleteBtn).setOnClickListener {
-                ElegantConfirmDialog.show(
-                    activity = this,
-                    title = "🗺️ 删除空间地标",
-                    message = "确定要移除地标「${loc.name}」吗？",
-                    confirmText = "删除",
-                    isDanger = true,
-                    onConfirm = {
-                        databaseHelper.deleteLocation(loc.id)
-                        renderLocations(databaseHelper.getLocations(bookId))
-                    },
-                )
+            item.findViewById<TextView>(R.id.locationDeleteBtn).apply {
+                setTextColor(posterTheme.inkTertiary)
+                setOnClickListener {
+                    ElegantConfirmDialog.show(
+                        activity = this@BookDetailActivity,
+                        title = "删除空间地标",
+                        message = "确定要移除地标「${loc.name}」吗？",
+                        confirmText = "删除",
+                        isDanger = true,
+                        posterTheme = posterTheme,
+                        onConfirm = {
+                            databaseHelper.deleteLocation(loc.id)
+                            val refreshed = databaseHelper.getLocations(bookId)
+                            lastBundle = lastBundle?.copy(locations = refreshed)
+                            renderLocations(refreshed)
+                        },
+                    )
+                }
             }
 
             container.addView(item)
@@ -972,16 +1109,31 @@ class BookDetailActivity : AppCompatActivity() {
             val coverImg = card.findViewById<ImageView>(R.id.similarCoverImage)
             CoverImageHelper.loadCover(coverImg, rec.book.coverUrl)
 
-            card.findViewById<TextView>(R.id.similarMediaBadge).text = rec.book.mediaType.emoji
-            card.findViewById<TextView>(R.id.similarTitle).text = rec.book.title
-            card.findViewById<TextView>(R.id.similarAuthor).text = rec.book.author ?: getString(R.string.unknown_author)
-            card.findViewById<TextView>(R.id.similarMatchBadge).text = "${rec.similarityPercent}% 灵犀契合"
-            card.findViewById<TextView>(R.id.similarMatchReason).text = "✨ ${rec.matchReason}"
+            card.findViewById<TextView>(R.id.similarMediaBadge).apply {
+                text = rec.book.mediaType.displayName
+                setTextColor(posterTheme.inkTertiary)
+            }
+            card.findViewById<TextView>(R.id.similarTitle).apply {
+                text = rec.book.title
+                setTextColor(posterTheme.inkPrimary)
+            }
+            card.findViewById<TextView>(R.id.similarAuthor).apply {
+                text = rec.book.author ?: getString(R.string.unknown_author)
+                setTextColor(posterTheme.inkSecondary)
+            }
+            card.findViewById<TextView>(R.id.similarMatchBadge).apply {
+                text = "${rec.similarityPercent}%"
+                setTextColor(posterAccentTextColor())
+            }
+            card.findViewById<TextView>(R.id.similarMatchReason).apply {
+                text = rec.matchReason
+                setTextColor(posterTheme.inkTertiary)
+            }
 
             card.setOnClickListener {
                 startActivity(createIntent(this, rec.book.id))
             }
-            com.example.readtrace.util.ViewAnimationHelper.attachSpringTouch(card, 0.97f)
+            ViewAnimationHelper.attachSpringTouch(card, 0.98f)
 
             container.addView(card)
         }
@@ -990,22 +1142,23 @@ class BookDetailActivity : AppCompatActivity() {
     private fun showAddLocationDialog() {
         ElegantFormDialog.show(
             this,
-            title = "🗺️ 添加空间叙事地标",
+            title = "添加空间叙事地标",
             confirmText = "保存地标",
             fields = listOf(
-                ElegantFormDialog.Field("name", "📍 地标名称", "如：B-612小行星 / 贝克街221B", required = true),
-                ElegantFormDialog.Field("type", "🪐 空间类型", "如：🪐 架空星际 / 🏙️ 现实都市 / 🌲 荒原自然", preset = "🏙️ 现实都市"),
-                ElegantFormDialog.Field("desc", "📖 空间环境与景观描写", "描述这里的风貌与氛围...", minLines = 2),
-                ElegantFormDialog.Field("sig", "💡 核心情节发生与象征意义", "在这里发生了什么重要事件...", minLines = 2),
-                ElegantFormDialog.Field("coord", "🌐 空间方位 / 坐标 (选填)", "如：撒哈拉沙漠腹地 / 经纬度"),
+                ElegantFormDialog.Field("name", "地标名称", "如：B-612小行星 / 贝克街221B", required = true),
+                ElegantFormDialog.Field("type", "空间类型", "如：架空 / 都市 / 自然", preset = "都市"),
+                ElegantFormDialog.Field("desc", "空间环境与景观描写", "描述这里的风貌与氛围...", minLines = 2),
+                ElegantFormDialog.Field("sig", "情节与象征意义", "在这里发生了什么重要事件...", minLines = 2),
+                ElegantFormDialog.Field("coord", "空间方位 / 坐标（选填）", "如：撒哈拉沙漠腹地 / 经纬度"),
             ),
+            posterTheme = posterTheme,
         ) { v ->
             val name = v.getValue("name")
             if (name.isNotEmpty()) {
                 val location = com.example.readtrace.model.BookLocation(
                     bookId = bookId,
                     name = name,
-                    locationType = v.getValue("type").ifBlank { "🏙️ 现实都市" },
+                    locationType = v.getValue("type").ifBlank { "现实都市" },
                     description = v.getValue("desc").ifBlank { null },
                     significance = v.getValue("sig").ifBlank { null },
                     coordinates = v.getValue("coord").ifBlank { null },
@@ -1126,7 +1279,7 @@ class BookDetailActivity : AppCompatActivity() {
                     title = "⏱️ 专注$focusVerb ${session.durationMinutes} 分钟",
                     subtitle = session.pagesRead?.takeIf { it.isNotBlank() }?.let { "$progressPrefix：$it" },
                     content = session.thought,
-                    extraMeta = "打卡印记",
+                    extraMeta = "打卡记录",
                     rawId = session.id,
                 ),
             )
@@ -1157,7 +1310,7 @@ class BookDetailActivity : AppCompatActivity() {
                     id = "loc_${loc.id}",
                     type = com.example.readtrace.model.TimelineEventType.LOCATION_DISCOVERED,
                     timestamp = loc.createdAt,
-                    title = "🗺️ 空间漫游：${loc.name}",
+                    title = "空间地点：${loc.name}",
                     subtitle = loc.locationType + (loc.coordinates?.let { " · $it" } ?: ""),
                     content = loc.description,
                     extraMeta = loc.significance?.let { "📍 象征：$it" },
@@ -1192,9 +1345,9 @@ class BookDetailActivity : AppCompatActivity() {
                     type = com.example.readtrace.model.TimelineEventType.FINISH_REVIEW,
                     timestamp = if (finishValid) finishDate + "T23:59:59" else book.updatedAt,
                     title = finishTitle,
-                    subtitle = book.rating?.let { "个人评分：★ ${RATING_FORMAT.format(it / 2.0)} / 5.0" } ?: book.mediaType.finishedLabel,
+                    subtitle = book.rating?.let { "个人评分：${String.format(Locale.getDefault(), "%.1f", it)} / 10" } ?: book.mediaType.finishedLabel,
                     content = book.review?.takeIf { it.isNotBlank() } ?: book.shortComment,
-                    extraMeta = "精神沉淀与思想烙印",
+                    extraMeta = "书摘与笔记",
                     pendingTime = book.finishDate != null && !finishValid,
                 ),
             )
@@ -1220,10 +1373,21 @@ class BookDetailActivity : AppCompatActivity() {
 
         filteredEvents.forEachIndexed { index, event ->
             val item = layoutInflater.inflate(R.layout.item_timeline_node, container, false)
-            item.findViewById<TextView>(R.id.timelineNodeIcon).text = event.type.icon
-            item.findViewById<TextView>(R.id.timelineTitle).text = event.title
-            item.findViewById<TextView>(R.id.timelineTimeText).text =
-                if (event.pendingTime) "时间待整理" else formatTimestamp(event.timestamp)
+            item.findViewById<View>(R.id.timelineTopLine)?.setBackgroundColor(posterTheme.dividerColor)
+            item.findViewById<View>(R.id.timelineBottomLine)?.setBackgroundColor(posterTheme.dividerColor)
+            item.findViewById<View>(R.id.timelineNodeDot)?.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (index == 0) posterTheme.accentBadgeBg else posterTheme.inkSecondary)
+            }
+            val cleanTitle = event.title.replace(Regex("^[\\p{So}\\p{Sk}\\uFE0F\\u200D\\s]+"), "").trim()
+            item.findViewById<TextView>(R.id.timelineTitle).apply {
+                text = cleanTitle.ifEmpty { event.title }
+                setTextColor(posterTheme.inkPrimary)
+            }
+            item.findViewById<TextView>(R.id.timelineTimeText).apply {
+                text = if (event.pendingTime) "时间待整理" else formatTimelineDate(event.timestamp)
+                setTextColor(posterTheme.inkTertiary)
+            }
 
             if (index == 0) {
                 item.findViewById<View>(R.id.timelineTopLine).visibility = View.INVISIBLE
@@ -1238,6 +1402,7 @@ class BookDetailActivity : AppCompatActivity() {
             } else {
                 subView.visibility = View.VISIBLE
                 subView.text = event.subtitle
+                subView.setTextColor(posterTheme.inkSecondary)
             }
 
             val contentView = item.findViewById<TextView>(R.id.timelineContent)
@@ -1246,6 +1411,7 @@ class BookDetailActivity : AppCompatActivity() {
             } else {
                 contentView.visibility = View.VISIBLE
                 contentView.text = event.content
+                contentView.setTextColor(posterTheme.inkSecondary)
             }
 
             val extraView = item.findViewById<TextView>(R.id.timelineExtraMeta)
@@ -1253,7 +1419,8 @@ class BookDetailActivity : AppCompatActivity() {
                 extraView.visibility = View.GONE
             } else {
                 extraView.visibility = View.VISIBLE
-                extraView.text = event.extraMeta
+                extraView.text = event.extraMeta.replace(Regex("^[\\p{So}\\p{Sk}\\uFE0F\\u200D\\s]+"), "").trim()
+                extraView.setTextColor(posterTheme.inkTertiary)
             }
 
             if (event.type == com.example.readtrace.model.TimelineEventType.NOTE_QUOTE) {
@@ -1309,10 +1476,15 @@ class BookDetailActivity : AppCompatActivity() {
                 android.graphics.Bitmap.Config.ARGB_8888,
             )
             val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(posterTheme.canvasColor)
             if (scale < 1.0f) {
                 canvas.scale(scale, scale)
             }
+            val padPx = dpToPx(12)
+            canvas.save()
             timelineView.draw(canvas)
+            canvas.restore()
+            @Suppress("UNUSED_VARIABLE") val _pad = padPx
             pendingTimelineBitmap = bitmap
 
             val bookName = currentBook?.title?.replace(" ", "_") ?: "book"
@@ -1352,11 +1524,12 @@ class BookDetailActivity : AppCompatActivity() {
                 if (success) {
                     ElegantConfirmDialog.show(
                         activity = this,
-                        title = "🎉 时间轴长图已生成",
-                        message = "心路长图已成功保存至系统相册！是否立即分享？",
-                        confirmText = "🔗 立即分享",
+                        title = "时间轴长图已生成",
+                        message = "心路长图已保存至系统相册，是否立即分享？",
+                        confirmText = "立即分享",
                         cancelText = "稍后再说",
                         isDanger = false,
+                        posterTheme = posterTheme,
                         onConfirm = { shareTimelineBitmap(bitmap) },
                     )
                 } else {
@@ -1387,7 +1560,7 @@ class BookDetailActivity : AppCompatActivity() {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
                 putExtra(Intent.EXTRA_SUBJECT, "《${currentBook?.title}》心路历程 · 阅痕 ReadTrace")
-                putExtra(Intent.EXTRA_TEXT, "这是我在《${currentBook?.title}》中留下的阅读印记与时光时间轴。")
+                putExtra(Intent.EXTRA_TEXT, "我在《${currentBook?.title}》留下的阅读记录。")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(shareIntent, "分享心路长图"))
@@ -1402,20 +1575,20 @@ class BookDetailActivity : AppCompatActivity() {
         val quote = book.shortComment?.takeIf { it.isNotBlank() }
             ?: notes.firstOrNull()?.content
             ?: when (book.mediaType) {
-                MediaType.MOVIE -> "光影定格瞬间，回声穿透岁月。在银幕的光斑里，看见未曾经历的人生。"
-                MediaType.ANIME -> "若你跨越次元与时光，我们终将在热血与泪水的彼岸重逢。"
-                MediaType.GAME -> "每个按键的跃动，都是奔赴异世界的无畏出征。"
-                MediaType.MUSIC -> "旋律划过耳畔，思维在无垠空间激荡起共鸣的涟漪。"
-                else -> "字句有痕，岁月有温。在文字的世界里，每一次阅读都是一场漫游。"
+                MediaType.MOVIE -> "记住看过的这一部电影。"
+                MediaType.ANIME -> "记住追过的这一部番剧。"
+                MediaType.GAME -> "记住玩过的这一款游戏。"
+                MediaType.MUSIC -> "记住听过的这一段旋律。"
+                else -> "记录看过的书，也记录当时的想法。"
             }
         val source = if (book.shortComment.isNullOrBlank() && notes.isNotEmpty()) {
             notePositionLabel(notes.first().page, notes.first().chapter, book.mediaType)
         } else when (book.mediaType) {
-            MediaType.MOVIE -> "🎬 光影名台词"
-            MediaType.ANIME -> "🌸 高光台词"
-            MediaType.GAME -> "🎮 通关寄语"
-            MediaType.MUSIC -> "💿 声音印记"
-            else -> "📖 一句话感悟"
+            MediaType.MOVIE -> "电影台词"
+            MediaType.ANIME -> "番剧台词"
+            MediaType.GAME -> "游戏寄语"
+            MediaType.MUSIC -> "歌词 / 笔记"
+            else -> "一句话感悟"
         }
         startActivity(
             QuotePosterActivity.createIntent(
@@ -1437,31 +1610,27 @@ class BookDetailActivity : AppCompatActivity() {
         CoverImageHelper.loadCover(coverImage, book.coverUrl, onSettled = {
             releaseSharedCoverTransition()
         })
-        updateAuroraAmbientGlow(book.coverUrl)
+        updatePosterThemeFromCover(book.coverUrl)
 
         val coverClickTarget = findViewById<View>(R.id.detailCoverDiorama) ?: coverImage
         coverClickTarget.setOnClickListener {
             Toast.makeText(this, "正在联网检索《${book.title}》官方高清海报...", Toast.LENGTH_SHORT).show()
             com.example.readtrace.util.AnimeCoverScraperHelper.fetchAndSaveAnimeCover(this, book, databaseHelper) { success, path ->
                 if (success && path != null) {
-                    Toast.makeText(this, "✨ 已成功匹配并下载《${book.title}》官方海报！", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "已下载《${book.title}》海报", Toast.LENGTH_SHORT).show()
                     CoverImageHelper.loadCover(coverImage, path)
                     currentBook = databaseHelper.getBook(book.id)
-                    updateAuroraAmbientGlow(path)
+                    lastExtractedCoverPath = null
+                    updatePosterThemeFromCover(path)
                 } else {
                     Toast.makeText(this, "未找到匹配的高清海报，可手动在编辑中添加图片", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
-        // 🏷️ 顶栏与核心分类严格区分
-        val headerTitle = findViewById<TextView>(R.id.detailHeaderTitle)
-        val headerSubtitle = findViewById<TextView>(R.id.detailHeaderSubtitle)
+        // 🏷️ 顶栏与各板块按媒介适配文案
         val read3DBtn = findViewById<TextView>(R.id.detailRead3DButton)
         val quotePosterBtn = findViewById<TextView>(R.id.detailQuotePosterButton)
-        val sectionIdentityTitle = findViewById<TextView>(R.id.detailSectionIdentityTitle)
-        val labelCategory = findViewById<TextView>(R.id.detailLabelCategory)
-        val sectionReadingTitle = findViewById<TextView>(R.id.detailSectionReadingTitle)
         val sectionThoughtsTitle = findViewById<TextView>(R.id.detailSectionThoughtsTitle)
         val shortCommentLabel = findViewById<TextView>(R.id.detailShortCommentLabel)
         val reviewLabel = findViewById<TextView>(R.id.detailReviewLabel)
@@ -1472,229 +1641,180 @@ class BookDetailActivity : AppCompatActivity() {
 
         when (book.mediaType) {
             MediaType.BOOK -> {
-                headerTitle.text = "书籍详情"
-                headerSubtitle.text = "慢慢回看这本书留下的痕迹。"
                 read3DBtn.visibility = View.GONE
-                quotePosterBtn.text = "🎨 生成金句印记海报"
+                quotePosterBtn.text = "金句海报"
                 quotePosterBtn.setOnClickListener { openQuotePoster(book) }
-                sectionIdentityTitle.text = "关于这本书"
-                labelCategory.text = "书籍分类"
-                sectionReadingTitle.text = "阅读印记"
-                sectionThoughtsTitle.text = "个人感悟"
+                sectionThoughtsTitle.text = "核心感悟"
                 shortCommentLabel.text = "一句话感悟"
                 reviewLabel.text = "长篇书评"
                 sectionNotesTitle.text = "摘录与笔记"
-                collectionTitle.text = "💰 实体馆藏与藏书印记"
-                sectionCharTitle.text = "👥 人物角色谱"
-                navTabNotes.text = "💬 痕迹与摘录"
+                collectionTitle.text = "实体收藏"
+                sectionCharTitle.text = "人物角色"
+                navTabNotes.text = "摘录"
             }
             MediaType.ANIME -> {
-                headerTitle.text = "番剧详情"
-                headerSubtitle.text = "重温这部番剧带来的感动与热血。"
-                read3DBtn.text = "🌸 追番编年画卷"
+                read3DBtn.text = "追番画卷"
                 read3DBtn.visibility = View.VISIBLE
                 read3DBtn.setOnClickListener {
                     startActivity(MediaTimelineScrollActivity.createIntent(this, MediaType.ANIME))
                 }
-                quotePosterBtn.text = "🛂 追番入境签证"
+                quotePosterBtn.text = "番剧签证"
                 quotePosterBtn.setOnClickListener {
                     startActivity(CulturalPassportActivity.createIntent(this, MediaType.ANIME))
                 }
-                sectionIdentityTitle.text = "关于这部番剧"
-                labelCategory.text = "番剧题材"
-                sectionReadingTitle.text = "追番印记"
-                sectionThoughtsTitle.text = "追番心境"
-                shortCommentLabel.text = "经典台词 / 金句"
+                sectionThoughtsTitle.text = "追番感受"
+                shortCommentLabel.text = "经典台词"
                 reviewLabel.text = "完结长评"
                 sectionNotesTitle.text = "高光台词与名场面"
-                collectionTitle.text = "💰 周边特典与实体盘片"
-                sectionCharTitle.text = "🌸 登场角色与声优谱"
-                navTabNotes.text = "💬 经典台词"
+                collectionTitle.text = "周边与碟片"
+                sectionCharTitle.text = "角色与声优"
+                navTabNotes.text = "台词"
             }
             MediaType.MOVIE -> {
-                headerTitle.text = "影视详情"
-                headerSubtitle.text = "回味这部光影作品留下的回响。"
-                read3DBtn.text = "🎟️ 复古透光电影票根"
+                read3DBtn.text = "电影票根"
                 read3DBtn.visibility = View.VISIBLE
                 read3DBtn.setOnClickListener {
                     startActivity(MovieTicketPosterActivity.createIntent(this, book.id))
                 }
-                quotePosterBtn.text = "🎨 生成光影名台词海报"
+                quotePosterBtn.text = "台词海报"
                 quotePosterBtn.setOnClickListener { openQuotePoster(book) }
-                sectionIdentityTitle.text = "关于这部影视"
-                labelCategory.text = "影视类型"
-                sectionReadingTitle.text = "观影印记"
-                sectionThoughtsTitle.text = "观影心境"
+                sectionThoughtsTitle.text = "观影感受"
                 shortCommentLabel.text = "经典台词"
                 reviewLabel.text = "深度影评"
-                sectionNotesTitle.text = "光影名句与长评"
-                collectionTitle.text = "💰 实体票根与蓝光收藏"
-                sectionCharTitle.text = "🎬 演职人员与角色谱"
-                navTabNotes.text = "💬 光影名句"
+                sectionNotesTitle.text = "光影名句与笔记"
+                collectionTitle.text = "票根与蓝光"
+                sectionCharTitle.text = "演职与角色"
+                navTabNotes.text = "台词"
             }
             MediaType.GAME -> {
-                headerTitle.text = "游戏详情"
-                headerSubtitle.text = "重温这段通关冒险与高光时刻。"
-                read3DBtn.text = "🕹️ 白金典藏实体卡带"
+                read3DBtn.text = "游戏卡带"
                 read3DBtn.visibility = View.VISIBLE
                 read3DBtn.setOnClickListener {
                     startActivity(GameCartridgePosterActivity.createIntent(this, book.id))
                 }
-                quotePosterBtn.text = "🛂 游戏白金通关签证"
+                quotePosterBtn.text = "通关签证"
                 quotePosterBtn.setOnClickListener {
                     startActivity(CulturalPassportActivity.createIntent(this, MediaType.GAME))
                 }
-                sectionIdentityTitle.text = "关于这款游戏"
-                labelCategory.text = "游戏类型"
-                sectionReadingTitle.text = "游玩印记"
                 sectionThoughtsTitle.text = "通关心得"
-                shortCommentLabel.text = "通关寄语 / 金句"
+                shortCommentLabel.text = "通关寄语"
                 reviewLabel.text = "深度评测"
                 sectionNotesTitle.text = "高光战报与心得"
-                collectionTitle.text = "💰 实体卡带与典藏周边"
-                sectionCharTitle.text = "🎮 主要角色与NPC谱"
-                navTabNotes.text = "💬 战报心得"
+                collectionTitle.text = "卡带与周边"
+                sectionCharTitle.text = "角色与人物"
+                navTabNotes.text = "心得"
             }
             MediaType.MUSIC -> {
-                headerTitle.text = "音乐与唱片详情"
-                headerSubtitle.text = "倾听旋律心跳、声音印记与黑胶律动。"
-                read3DBtn.text = "💽 3D 拟真黑胶唱机"
+                read3DBtn.text = "黑胶唱机"
                 read3DBtn.visibility = View.VISIBLE
                 read3DBtn.setOnClickListener {
                     startActivity(VinylCassettePlayerActivity.createIntent(this, book.id))
                 }
-                quotePosterBtn.text = "🎴 跨媒介双生微卡"
+                quotePosterBtn.text = "对比卡片"
                 quotePosterBtn.setOnClickListener {
                     startActivity(Intent(this, ResonancePosterActivity::class.java))
                 }
-                sectionIdentityTitle.text = "关于这张作品"
-                labelCategory.text = "曲目 / 类别"
-                sectionReadingTitle.text = "收听印记"
                 sectionThoughtsTitle.text = "听后感悟"
-                shortCommentLabel.text = "灵感歌词 / 金句"
+                shortCommentLabel.text = "灵感歌词"
                 reviewLabel.text = "深度听感"
                 sectionNotesTitle.text = "灵感火花与速记"
-                collectionTitle.text = "💰 实体唱片与录音带"
-                sectionCharTitle.text = "💿 创作者与声乐谱"
-                navTabNotes.text = "💬 灵感速记"
+                collectionTitle.text = "唱片与磁带"
+                sectionCharTitle.text = "创作者"
+                navTabNotes.text = "速记"
                 findViewById<View>(R.id.detailOutlineSection).visibility = View.GONE
             }
         }
 
         findViewById<TextView>(R.id.detailExLibrisButton)?.setOnClickListener {
             com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
-            startActivity(com.example.readtrace.ExLibrisStudioActivity.createIntent(this, book.id))
+            startActivity(ExLibrisStudioActivity.createIntent(this, book.id))
         }
 
-        findViewById<com.example.readtrace.widget.EditorialBadgeView>(R.id.detailEditorialBadge)?.setBadgeContent(
-            "NO." + (1000 + (book.id % 9000)),
-            book.mediaType.name
-        )
-        findViewById<TextView>(R.id.detailMediaBadge).text = book.mediaType.displayName
-        val titleScrambleView = findViewById<com.example.readtrace.widget.ScrambleTextView>(R.id.detailBookTitle)
-        if (titleScrambleView != null) {
-            titleScrambleView.setScrambleText(book.title)
-            titleScrambleView.setOnClickListener {
-                com.example.readtrace.util.HapticFeedbackEngine.pageTurnRustle(this)
-                titleScrambleView.triggerScramble()
-            }
-        } else {
-            findViewById<TextView>(R.id.detailBookTitle).text = book.title
-        }
+        // 顶栏编号 / 滚动标题 / 分类细描边胶囊
+        findViewById<TextView>(R.id.detailIndexLabel)?.text = "NO.${1000 + (book.id % 9000)}"
+        findViewById<TextView>(R.id.detailTopBarTitle)?.text = book.title
+        findViewById<TextView>(R.id.detailMediaBadge)?.text = book.mediaType.displayName
 
+        // Hero 标题与副标
+        findViewById<TextView>(R.id.detailBookTitle).text = book.title
         findViewById<TextView>(R.id.detailBookAuthor).text = valueOrFallback(book.author)
-        val holoRating = findViewById<com.example.readtrace.widget.HolographicRatingView>(R.id.detailHolographicRating)
-        holoRating?.setRating(book.rating, animate = true)
-        holoRating?.setOnClickListener {
-            com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
-            com.example.readtrace.ui.DimensionalScoringBottomSheet.show(
-                activity = this,
-                workTitle = book.title,
-                mediaType = book.mediaType,
-                currentScore = book.rating,
-            ) { newScore ->
-                val updated = book.copy(rating = newScore)
-                databaseHelper.updateBook(updated)
-                currentBook = updated
-                renderBook(updated)
-            }
+        val metaSub = listOfNotNull(
+            book.startDate?.trim()?.takeIf { it.isNotEmpty() }?.take(4),
+            book.category?.trim()?.takeIf { it.isNotEmpty() },
+        ).joinToString(" · ")
+        findViewById<TextView>(R.id.detailBookMetaSub).apply {
+            text = metaSub
+            visibility = if (metaSub.isEmpty()) View.GONE else View.VISIBLE
         }
 
-        val holoRating2 = findViewById<com.example.readtrace.widget.HolographicRatingView>(R.id.detailRatingHolo)
-        holoRating2?.setRating(book.rating, animate = true)
-        holoRating2?.setOnClickListener {
-            holoRating?.performClick()
-        }
+        // 三列大号核心指标
+        findViewById<TextView>(R.id.detailMetricRatingValue).text =
+            book.rating?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "—"
+        findViewById<TextView>(R.id.detailMetricRatingLabel).text =
+            if (book.rating == null) "点击打分" else "个人评分 / 10"
+        findViewById<TextView>(R.id.detailMetricStatusValue).text =
+            "${book.status.getDisplayName(book.mediaType)} ▾"
 
         val btnToggleFav = findViewById<ImageView>(R.id.btnToggleFavorite)
         val isFav = databaseHelper.isFavorite(book.id)
-        btnToggleFav?.setImageResource(if (isFav) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline)
+        updateFavoriteIconTint(btnToggleFav, isFav)
         btnToggleFav?.setOnClickListener {
             val currentlyFav = databaseHelper.isFavorite(book.id)
             if (currentlyFav) {
                 databaseHelper.removeFavorite(book.id)
-                btnToggleFav.setImageResource(R.drawable.ic_heart_outline)
+                updateFavoriteIconTint(btnToggleFav, false)
                 com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
                 Toast.makeText(this, "已从【我的最爱】中移除", Toast.LENGTH_SHORT).show()
             } else {
                 databaseHelper.addFavorite(book.id, book.mediaType)
-                btnToggleFav.setImageResource(R.drawable.ic_heart_filled)
-                // 收藏瞬间的一次性回弹：只绑定点击，不做常驻动效
+                updateFavoriteIconTint(btnToggleFav, true)
                 btnToggleFav.scaleX = 0.8f
                 btnToggleFav.scaleY = 0.8f
                 btnToggleFav.animate().scaleX(1f).scaleY(1f)
                     .setDuration(MotionTokens.Duration.STANDARD)
-                    // 「已加入我的最爱」是庆祝性反馈，用 PLAYFUL 档弹入
                     .setInterpolator(MotionTokens.Easing.PLAYFUL)
                     .start()
                 com.example.readtrace.util.HapticFeedbackEngine.stampImpact(this)
-                Toast.makeText(this, "✨ 已加入【我的最爱 · ${book.mediaType.displayName}】！", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已加入【我的最爱 · ${book.mediaType.displayName}】", Toast.LENGTH_SHORT).show()
             }
         }
 
-        val heroMetaView = findViewById<TextView>(R.id.detailHeroMeta)
-        heroMetaView.text = buildHeroMeta(book)
-        ViewAnimationHelper.attachSpringTouch(heroMetaView)
-        heroMetaView.setOnClickListener {
-            currentBook?.let { showChangeStatusDialog(it) }
-        }
-        findViewById<TextView>(R.id.detailCategory).text = valueOrFallback(book.category)
         renderRemoteRatingAdopt(book)
-        findViewById<TextView>(R.id.detailCoverUrl).text =
-            if (CoverImageHelper.isLanCoverKey(book.coverUrl)) "国内图源封面（联网自动加载）" else valueOrFallback(book.coverUrl)
-        val statusView = findViewById<TextView>(R.id.detailStatus)
-        statusView.text = "${book.status.getDisplayName(book.mediaType)} ▾"
-        ViewAnimationHelper.attachSpringTouch(statusView)
-        statusView.setOnClickListener {
-            currentBook?.let { showChangeStatusDialog(it) }
+
+        // 无框直排核心感悟（无怪异 DropCap）
+        val shortCommentView = findViewById<TextView>(R.id.detailShortComment)
+        val shortCommentText = book.shortComment?.trim().orEmpty()
+        if (shortCommentText.isEmpty()) {
+            shortCommentView.visibility = View.GONE
+        } else {
+            shortCommentView.visibility = View.VISIBLE
+            shortCommentView.text = shortCommentText
         }
-        findViewById<TextView>(R.id.detailRating).text = book.rating?.let {
-            val stars = (it / 2.0)
-            val full = stars.toInt()
-            val starText = "★".repeat(full) + "☆".repeat((5 - full).coerceAtLeast(0))
-            "$starText  ${String.format(java.util.Locale.getDefault(), "%.1f", it)} / 10.0 · ${com.example.readtrace.util.DimensionalScoringEngine.getShortTierLabel(it)}"
-        } ?: getString(R.string.not_recorded)
-        findViewById<TextView>(R.id.detailTags).text =
-            if (book.tags.isEmpty()) {
-                getString(R.string.not_recorded)
-            } else {
-                book.tags.joinToString(" · ")
-            }
-        findViewById<TextView>(R.id.detailStartDate).text = valueOrFallback(book.startDate)
-        findViewById<TextView>(R.id.detailFinishDate).text = valueOrFallback(book.finishDate)
 
-        val shortCommentText = valueOrFallback(book.shortComment)
-        (findViewById<com.example.readtrace.widget.DropCapTextView>(R.id.detailShortComment))?.setEditorialText(shortCommentText)
-            ?: run { findViewById<TextView>(R.id.detailShortComment).text = shortCommentText }
+        val reviewText = book.review?.trim().orEmpty()
+        val reviewView = findViewById<TextView>(R.id.detailReview)
+        if (reviewText.isEmpty()) {
+            reviewLabel.visibility = View.GONE
+            reviewView.visibility = View.GONE
+        } else {
+            reviewLabel.visibility = if (shortCommentText.isNotEmpty()) View.VISIBLE else View.GONE
+            reviewView.visibility = View.VISIBLE
+            reviewView.text = reviewText
+        }
 
-        val reviewText = valueOrFallback(book.review)
-        (findViewById<com.example.readtrace.widget.DropCapTextView>(R.id.detailReview))?.setEditorialText(reviewText)
-            ?: run { findViewById<TextView>(R.id.detailReview).text = reviewText }
+        // 页脚出版信息
+        findViewById<TextView>(R.id.detailTags).apply {
+            text = book.tags.joinToString(" · ")
+            visibility = if (book.tags.isEmpty()) View.GONE else View.VISIBLE
+        }
+        findViewById<TextView>(R.id.detailColophonDates).text =
+            "开始 ${valueOrFallback(book.startDate)} · 完成 ${valueOrFallback(book.finishDate)}"
+        findViewById<TextView>(R.id.detailColophonTimestamps).text =
+            "录入 ${formatTimestamp(book.createdAt)} · 更新 ${formatTimestamp(book.updatedAt)}"
 
-        findViewById<TextView>(R.id.detailCreatedAt).text = formatTimestamp(book.createdAt)
-        findViewById<TextView>(R.id.detailUpdatedAt).text = formatTimestamp(book.updatedAt)
         renderDescription(book)
         renderThoughtsHint(book)
+        applyActionButtonStyles()
 
         // 🖋️ P25 文心雕龙：AI 读后感大师润色与金句提炼工坊
         val btnThoughtPolisher = findViewById<View>(R.id.btnDetailThoughtPolisher)
@@ -1769,20 +1889,25 @@ class BookDetailActivity : AppCompatActivity() {
                 nodes.forEach { node ->
                     val prefix = if (node.isExplicit) "[[${node.concept}]]" else "✦ ${node.concept}"
                     val countSuffix = if (node.relatedWorkIds.isNotEmpty()) {
-                        " · ${node.relatedWorkIds.size} 部共鸣"
+                        " · ${node.relatedWorkIds.size} 部关联"
                     } else {
                         ""
                     }
                     val chip = TextView(this@BookDetailActivity).apply {
                         text = "$prefix$countSuffix"
-                        textSize = 12f
-                        setPadding(22, 10, 22, 10)
-                        background = getDrawable(R.drawable.bg_status_chip)
-                        setTextColor(getColor(R.color.readtrace_ink))
+                        textSize = 11.5f
+                        setPadding(dpToPx(11), dpToPx(5), dpToPx(11), dpToPx(5))
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.RECTANGLE
+                            cornerRadius = dpToPx(999).toFloat()
+                            setColor(Color.TRANSPARENT)
+                            setStroke(dpToPx(1), posterTheme.chipStrokeColor)
+                        }
+                        setTextColor(posterTheme.inkSecondary)
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT,
-                        ).apply { marginEnd = 8 }
+                        ).apply { marginEnd = dpToPx(8) }
                     }
                     chip.setOnClickListener {
                         com.example.readtrace.util.HapticFeedbackEngine.pageTurnRustle(this@BookDetailActivity)
@@ -1793,15 +1918,20 @@ class BookDetailActivity : AppCompatActivity() {
 
                 // 🧪 P15 思想炼金碰撞入口：选择另一部作品 → 六维共鸣碰撞
                 val colliderChip = TextView(this@BookDetailActivity).apply {
-                    text = "🧪 思想碰撞 ➔"
-                    textSize = 12f
-                    setPadding(22, 10, 22, 10)
-                    background = getDrawable(R.drawable.bg_status_chip_selected)
-                    setTextColor(getColor(R.color.readtrace_accent_text))
+                    text = "关联碰撞"
+                    textSize = 11.5f
+                    setPadding(dpToPx(11), dpToPx(5), dpToPx(11), dpToPx(5))
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dpToPx(999).toFloat()
+                        setColor(posterTheme.chipFillColor)
+                        setStroke(dpToPx(1), posterTheme.accentBadgeBg)
+                    }
+                    setTextColor(posterAccentTextColor())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                    ).apply { marginEnd = 8 }
+                    ).apply { marginEnd = dpToPx(8) }
                     setOnClickListener { showColliderPicker(book) }
                 }
                 row.addView(colliderChip)
@@ -1817,14 +1947,14 @@ class BookDetailActivity : AppCompatActivity() {
         }
         com.example.readtrace.util.ElegantChoiceDialog.show(
             activity = this,
-            title = "🧪 选择碰撞对象",
+            title = "选择碰撞对象",
             choices = candidates.map {
                 com.example.readtrace.util.ElegantChoiceDialog.Choice(
                     label = "《${it.title}》",
                     subtitle = it.mediaType.displayName,
-                    leadingEmoji = "🧪",
                 )
             },
+            posterTheme = posterTheme,
             onSelected = { index ->
                 val other = candidates[index]
                 val result = com.example.readtrace.util.MentalColliderEngine.collide(
@@ -1836,11 +1966,13 @@ class BookDetailActivity : AppCompatActivity() {
                 com.example.readtrace.util.HapticFeedbackEngine.celestialResonancePulse(this)
                 com.example.readtrace.util.ElegantConfirmDialog.show(
                     activity = this,
-                    title = "🧪 ${result.resonance}% 哲思共鸣",
+                    title = "${result.resonance}% 相似度",
                     message = "《${result.bookA.title}》×《${result.bookB.title}》\n\n" +
                         "主导纽带：${result.dominantDimension}\n\n「${result.trait}」",
-                    confirmText = "✨ 铭记这场对话",
+                    confirmText = "好的",
                     isDanger = false,
+                    showCancel = false,
+                    posterTheme = posterTheme,
                     onConfirm = {},
                 )
             },
@@ -1861,17 +1993,17 @@ class BookDetailActivity : AppCompatActivity() {
         }
         com.example.readtrace.util.ElegantChoiceDialog.show(
             activity = this,
-            title = "✦ 「$concept」跨媒介脉络",
+            title = "「$concept」跨媒介脉络",
             choices = relatedBooks.map {
                 com.example.readtrace.util.ElegantChoiceDialog.Choice(
                     label = "《${it.title}》",
                     subtitle = it.mediaType.displayName +
                         (it.rating?.takeIf { r -> r > 0.0 }?.let { r ->
-                            " · ★ ${com.example.readtrace.util.DimensionalScoringEngine.formatScore(r)}"
+                            " · ${com.example.readtrace.util.DimensionalScoringEngine.formatScore(r)} 分"
                         } ?: ""),
-                    leadingEmoji = it.mediaType.displayName.take(1),
                 )
             },
+            posterTheme = posterTheme,
             onSelected = { index ->
                 startActivity(createIntent(this, relatedBooks[index].id))
             },
@@ -1934,11 +2066,20 @@ class BookDetailActivity : AppCompatActivity() {
         }
 
         val desc = book.description?.trim().orEmpty()
+        val headerRow = findViewById<View>(R.id.detailDescriptionHeaderRow)
         if (desc.isEmpty()) {
+            label?.text = "暂无作品简介"
+            headerRow?.layoutParams = (headerRow?.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                topMargin = dpToPx(14)
+            }
             body.visibility = View.GONE
             toggle.visibility = View.GONE
             source.visibility = View.GONE
             return
+        }
+        label?.text = getString(R.string.detail_description)
+        headerRow?.layoutParams = (headerRow?.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+            topMargin = dpToPx(22)
         }
         body.visibility = View.VISIBLE
         val sourceLabel = descriptionSourceLabel(book.sourceType)
@@ -2002,12 +2143,11 @@ class BookDetailActivity : AppCompatActivity() {
         else -> getString(R.string.discover_summary_source_generic)
     }
 
-    /** 骨架档案（外部导入）且短评/长评皆空 → 「还没有留下你的想法」轻提示，点击直达编辑页 */
+    /** 骨架档案且短评/长评皆空 → 轻提示，点击直达编辑页 */
     private fun renderThoughtsHint(book: Book) {
         val hint = findViewById<TextView>(R.id.detailThoughtsEmptyHint) ?: return
-        val imported = !book.sourceType.isNullOrBlank()
         val thoughtsEmpty = book.shortComment.isNullOrBlank() && book.review.isNullOrBlank()
-        if (imported && thoughtsEmpty) {
+        if (thoughtsEmpty) {
             hint.visibility = View.VISIBLE
             hint.setOnClickListener {
                 com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
@@ -2023,6 +2163,7 @@ class BookDetailActivity : AppCompatActivity() {
         val container = findViewById<LinearLayout>(R.id.detailNotesContainer)
         val emptyView = findViewById<TextView>(R.id.detailNotesEmpty)
         val countView = findViewById<TextView>(R.id.detailNotesCount)
+        findViewById<TextView>(R.id.detailMetricNotesValue)?.text = notes.size.toString()
         container.removeAllViews()
         if (notes.isEmpty()) {
             emptyView.visibility = View.VISIBLE
@@ -2033,68 +2174,65 @@ class BookDetailActivity : AppCompatActivity() {
 
         emptyView.visibility = View.GONE
         countView.visibility = View.VISIBLE
-        countView.text = getString(R.string.notes_count_format, notes.size)
+        countView.text = "· ${notes.size} 条"
         container.visibility = View.VISIBLE
         notes.forEachIndexed { index, note ->
             val item = layoutInflater.inflate(R.layout.item_detail_note, container, false)
+            styleNumberBadge(item.findViewById(R.id.noteIndexBadge), index)
             item.findViewById<TextView>(R.id.noteTypeBadge).apply {
                 text = note.noteType.displayName
-                setTextColor(
-                    getColor(
-                        if (note.noteType == NoteType.QUOTE) {
-                            R.color.readtrace_accent
-                        } else {
-                            R.color.readtrace_muted
-                        },
-                    ),
-                )
+                setTextColor(if (note.noteType == NoteType.QUOTE) posterAccentTextColor() else posterTheme.inkTertiary)
             }
-            item.findViewById<TextView>(R.id.noteCreatedAt).text = formatTimestamp(note.createdAt)
-            item.findViewById<TextView>(R.id.noteContent).text = note.content
+            item.findViewById<TextView>(R.id.noteCreatedAt).apply {
+                text = formatTimelineDate(note.createdAt)
+                setTextColor(posterTheme.inkTertiary)
+            }
+            item.findViewById<TextView>(R.id.noteContent).apply {
+                text = note.content
+                setTextColor(posterTheme.inkPrimary)
+            }
             val positionMeta = notePositionLabel(
                 note.page,
                 note.chapter,
                 currentBook?.mediaType ?: MediaType.BOOK,
             )
             item.findViewById<TextView>(R.id.notePositionMeta).apply {
-                text = positionMeta
+                text = if (positionMeta.isEmpty()) "" else "· $positionMeta"
+                setTextColor(posterTheme.inkTertiary)
                 visibility = if (positionMeta.isEmpty()) View.GONE else View.VISIBLE
             }
-            val params = item.layoutParams as LinearLayout.LayoutParams
-            params.topMargin = dpToPx(if (index == 0) 14 else 10)
-            item.layoutParams = params
             item.setOnClickListener {
                 ElegantChoiceDialog.show(
                     this,
-                    title = "✦ 笔记印记操作",
+                    title = "笔记操作",
                     choices = listOf(
-                        ElegantChoiceDialog.Choice("生成专属金句海报", "把这段文字做成可分享的纪念海报", "🎨"),
-                        ElegantChoiceDialog.Choice("编辑笔记", "修改这条笔记的内容与出处", "✏️"),
-                        ElegantChoiceDialog.Choice("归档至回收站", "移入回收站，可随时恢复", "📦"),
+                        ElegantChoiceDialog.Choice("生成金句海报", "把这段文字做成可分享的海报"),
+                        ElegantChoiceDialog.Choice("编辑笔记", "修改这条笔记的内容与出处"),
+                        ElegantChoiceDialog.Choice("归档至回收站", "移入回收站，可随时恢复"),
                     ),
+                    posterTheme = posterTheme,
                 ) { which ->
-
-                        when (which) {
-                            0 -> {
-                                currentBook?.let { book ->
-                                    val source = notePositionLabel(note.page, note.chapter, book.mediaType)
-                                    startActivity(
-                                        QuotePosterActivity.createIntent(
-                                            this,
-                                            book.id,
-                                            book.title,
-                                            book.author,
-                                            book.coverUrl,
-                                            note.content,
-                                            source.ifBlank { null },
-                                        ),
-                                    )
-                                }
+                    when (which) {
+                        0 -> {
+                            currentBook?.let { book ->
+                                val source = notePositionLabel(note.page, note.chapter, book.mediaType)
+                                startActivity(
+                                    QuotePosterActivity.createIntent(
+                                        this,
+                                        book.id,
+                                        book.title,
+                                        book.author,
+                                        book.coverUrl,
+                                        note.content,
+                                        source.ifBlank { null },
+                                    ),
+                                )
                             }
-                            1 -> openNoteEditor(note.id)
-                            2 -> confirmArchiveNote(note)
                         }
+                        1 -> openNoteEditor(note.id)
+                        2 -> confirmArchiveNote(note)
                     }
+                }
             }
             item.setOnLongClickListener {
                 confirmArchiveNote(note)
@@ -2111,17 +2249,20 @@ class BookDetailActivity : AppCompatActivity() {
     private fun confirmArchiveNote(note: Note) {
         ElegantConfirmDialog.show(
             activity = this,
-            title = "📦 " + getString(R.string.note_archive_confirm_title),
+            title = getString(R.string.note_archive_confirm_title),
             message = getString(R.string.note_archive_confirm_message),
             confirmText = getString(R.string.action_archive),
             isDanger = true,
+            posterTheme = posterTheme,
             onConfirm = {
                 val archived = runCatching {
                     databaseHelper.archiveNote(note.id)
                 }.getOrDefault(false)
                 if (archived) {
                     Toast.makeText(this, R.string.note_archive_success, Toast.LENGTH_SHORT).show()
-                    renderNotes(databaseHelper.getNotes(bookId))
+                    val refreshed = databaseHelper.getNotes(bookId)
+                    lastBundle = lastBundle?.copy(notes = refreshed)
+                    renderNotes(refreshed)
                 } else {
                     Toast.makeText(this, R.string.note_archive_failed, Toast.LENGTH_SHORT).show()
                 }
@@ -2136,10 +2277,11 @@ class BookDetailActivity : AppCompatActivity() {
         val book = currentBook ?: return
         ElegantConfirmDialog.show(
             activity = this,
-            title = "📦 " + getString(R.string.archive_confirm_title),
+            title = getString(R.string.archive_confirm_title),
             message = getString(R.string.archive_confirm_message),
             confirmText = getString(R.string.action_archive),
             isDanger = true,
+            posterTheme = posterTheme,
             onConfirm = {
                 archiveBook(book.id)
             },
@@ -2206,44 +2348,34 @@ class BookDetailActivity : AppCompatActivity() {
         val mediaType = book.mediaType
         val choices = statuses.map { status ->
             val label = status.getDisplayName(mediaType)
-            val (emoji, subtitle) = when (status) {
-                BookStatus.READING -> Pair(
-                    when (mediaType) {
-                        MediaType.ANIME -> "🌸"
-                        MediaType.MOVIE -> "🎬"
-                        MediaType.GAME -> "🎮"
-                        MediaType.MUSIC -> "💿"
-                        else -> "📖"
-                    },
-                    when (mediaType) {
-                        MediaType.ANIME -> "正在追看连载，沉浸其中"
-                        MediaType.MOVIE -> "正在品味光影故事"
-                        MediaType.GAME -> "正在探索关卡与剧情"
-                        MediaType.MUSIC -> "正在细细聆听旋律"
-                        else -> "正在品味书页里的精彩世界"
-                    }
-                )
-                BookStatus.FINISHED -> Pair("🏆", when (mediaType) {
-                    MediaType.ANIME -> "已全剧补完，意犹未尽"
-                    MediaType.MOVIE -> "已观影完毕，余味悠长"
-                    MediaType.GAME -> "已通关全篇，达成壮举"
-                    MediaType.MUSIC -> "已完整聆听，余音绕梁"
-                    else -> "已全本读毕，收获新知与感动"
-                })
-                BookStatus.WISHLIST -> Pair("🌟", when (mediaType) {
-                    MediaType.ANIME -> "加入待追番单，静候空闲"
-                    MediaType.MOVIE -> "加入待看片单，安排观影"
-                    MediaType.GAME -> "加入心愿单，择期开坑"
-                    MediaType.MUSIC -> "收藏至待听，稍后品鉴"
-                    else -> "加入书单待读，静待翻启"
-                })
-                BookStatus.PAUSED -> Pair("⏸️", "暂时搁置，稍后再续")
-                BookStatus.DROPPED -> Pair("🍂", "暂不合心意，停止记录")
+            val subtitle = when (status) {
+                BookStatus.READING -> when (mediaType) {
+                    MediaType.ANIME -> "正在追看连载"
+                    MediaType.MOVIE -> "正在观看中"
+                    MediaType.GAME -> "正在游玩中"
+                    MediaType.MUSIC -> "正在收听中"
+                    else -> "正在阅读中"
+                }
+                BookStatus.FINISHED -> when (mediaType) {
+                    MediaType.ANIME -> "已全剧补完"
+                    MediaType.MOVIE -> "已观影完毕"
+                    MediaType.GAME -> "已通关"
+                    MediaType.MUSIC -> "已完整收听"
+                    else -> "已读完"
+                }
+                BookStatus.WISHLIST -> when (mediaType) {
+                    MediaType.ANIME -> "加入待追番单"
+                    MediaType.MOVIE -> "加入待看片单"
+                    MediaType.GAME -> "加入心愿单"
+                    MediaType.MUSIC -> "加入待听清单"
+                    else -> "加入待读书单"
+                }
+                BookStatus.PAUSED -> "暂时搁置，稍后再续"
+                BookStatus.DROPPED -> "暂不合心意，停止记录"
             }
             ElegantChoiceDialog.Choice(
                 label = label,
                 subtitle = subtitle,
-                leadingEmoji = emoji,
             )
         }
 
@@ -2251,9 +2383,10 @@ class BookDetailActivity : AppCompatActivity() {
 
         ElegantChoiceDialog.show(
             activity = this,
-            title = "🏷️ 更改作品状态 · 《${book.title}》",
+            title = "更改作品状态 · 《${book.title}》",
             choices = choices,
             selectedIndex = selectedIndex,
+            posterTheme = posterTheme,
         ) { which ->
             val newStatus = statuses.getOrNull(which) ?: return@show
             if (newStatus == book.status) return@show
@@ -2272,16 +2405,13 @@ class BookDetailActivity : AppCompatActivity() {
             currentBook = databaseHelper.getBook(book.id) ?: updated
 
             currentBook?.let { reloaded ->
-                val heroMetaView = findViewById<TextView>(R.id.detailHeroMeta)
-                heroMetaView?.text = buildHeroMeta(reloaded)
-                ViewAnimationHelper.playCardBounce(heroMetaView)
+                val statusMetric = findViewById<TextView>(R.id.detailMetricStatusValue)
+                statusMetric?.text = "${reloaded.status.getDisplayName(reloaded.mediaType)} ▾"
+                ViewAnimationHelper.playCardBounce(statusMetric)
 
-                val statusView = findViewById<TextView>(R.id.detailStatus)
-                statusView?.text = "${reloaded.status.getDisplayName(reloaded.mediaType)} ▾"
-                ViewAnimationHelper.playCardBounce(statusView)
-
-                findViewById<TextView>(R.id.detailStartDate)?.text = valueOrFallback(reloaded.startDate)
-                findViewById<TextView>(R.id.detailFinishDate)?.text = valueOrFallback(reloaded.finishDate)
+                findViewById<TextView>(R.id.detailColophonDates)?.text =
+                    "开始 ${valueOrFallback(reloaded.startDate)} · 完成 ${valueOrFallback(reloaded.finishDate)}"
+                lastBundle = lastBundle?.copy(book = reloaded)
 
                 refreshTimelineOnly(reloaded)
             }
@@ -2289,7 +2419,7 @@ class BookDetailActivity : AppCompatActivity() {
             com.example.readtrace.util.HapticFeedbackEngine.stampImpact(this)
             Toast.makeText(
                 this,
-                "✨ 已将《${book.title}》状态变更为【${newStatus.getDisplayName(mediaType)}】",
+                "已将《${book.title}》状态变更为「${newStatus.getDisplayName(mediaType)}」",
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -2300,7 +2430,14 @@ class BookDetailActivity : AppCompatActivity() {
     private fun formatTimestamp(value: String): String =
         runCatching {
             OffsetDateTime.parse(value).format(DISPLAY_TIME_FORMAT)
-        }.getOrDefault(valueOrFallback(value))
+        }.recoverCatching {
+            LocalDateTime.parse(value).format(DISPLAY_TIME_FORMAT)
+        }.getOrDefault(
+            TIMELINE_DATE_PATTERN.find(value)?.value ?: valueOrFallback(value)
+        )
+
+    private fun formatTimelineDate(value: String): String =
+        TIMELINE_DATE_PATTERN.find(value)?.value ?: formatTimestamp(value)
 
     /** 当前时间戳（ISO-8601，与数据库时间格式一致），用于 updateBook 时刷新 updatedAt */
     private fun formatNowTimestamp(): String =
@@ -2312,8 +2449,9 @@ class BookDetailActivity : AppCompatActivity() {
         val themes = com.example.readtrace.model.WidgetCardTheme.values()
         ElegantChoiceDialog.show(
             this,
-            title = "🎨 选择锁屏微卡 / 小组件主题",
+            title = "选择锁屏微卡主题",
             choices = themes.map { ElegantChoiceDialog.Choice(it.displayName, it.description) },
+            posterTheme = posterTheme,
         ) { which ->
             exportMindprintWidgetCard(themes[which])
         }
@@ -2361,7 +2499,7 @@ class BookDetailActivity : AppCompatActivity() {
                 textSize = 30f
                 isFakeBoldText = true
             }
-            canvas.drawText("✨ 阅痕 · 心智微卡", 96f, 126f, headerPaint)
+            canvas.drawText("阅痕 · 作品微卡", 96f, 126f, headerPaint)
 
             val subHeaderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = textMutedColor
@@ -2398,9 +2536,9 @@ class BookDetailActivity : AppCompatActivity() {
                 isFakeBoldText = true
             }
 
-            val p1 = "🧠 思想深度 ${mindprint.depthScore} · 🖋️ 文笔意境 ${mindprint.artistryScore}"
-            val p2 = "❤️ 情感共鸣 ${mindprint.emotionScore} · 📐 逻辑构架 ${mindprint.logicScore}"
-            val p3 = "⛰️ 阅读阻力 ${mindprint.difficultyScore} · 🌿 心灵治愈 ${mindprint.healingScore}"
+            val p1 = "深度 ${mindprint.depthScore} · 文笔 ${mindprint.artistryScore}"
+            val p2 = "情感 ${mindprint.emotionScore} · 逻辑 ${mindprint.logicScore}"
+            val p3 = "门槛 ${mindprint.difficultyScore} · 治愈 ${mindprint.healingScore}"
 
             canvas.drawRoundRect(android.graphics.RectF(96f, 310f, 520f, 368f), 18f, 18f, badgeBoxPaint)
             canvas.drawText(p1, 114f, 348f, badgeTextPaint)
@@ -2414,13 +2552,13 @@ class BookDetailActivity : AppCompatActivity() {
             // 左下方短评金句
             val quoteContent = book.shortComment?.takeIf { it.isNotBlank() }
                 ?: book.review?.takeIf { it.isNotBlank() }
-                ?: "“每一道心智印记，都是与文字的永恒交汇。”"
+                ?: "暂无短评"
             val quotePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = textMutedColor
                 textSize = 26f
             }
             val qLine = if (quoteContent.length > 16) quoteContent.take(15) + "…" else quoteContent
-            canvas.drawText("💬 阅痕寄语：", 96f, 600f, badgeTextPaint)
+            canvas.drawText("短评：", 96f, 600f, badgeTextPaint)
             canvas.drawText(qLine, 96f, 646f, quotePaint)
 
             // 底部水印
@@ -2474,7 +2612,7 @@ class BookDetailActivity : AppCompatActivity() {
                 mindprint.difficultyScore.toFloat(),
                 mindprint.healingScore.toFloat(),
             )
-            val labels = arrayOf("🧠 思想", "🖋️ 文笔", "❤️ 情感", "📐 逻辑", "⛰️ 门槛", "🌿 治愈")
+            val labels = arrayOf("思想", "文笔", "情感", "逻辑", "门槛", "治愈")
 
             // 绘制 4 层蛛网多边形
             for (level in 1..4) {
@@ -2557,12 +2695,12 @@ class BookDetailActivity : AppCompatActivity() {
                 bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos)
                 fos.flush()
                 fos.close()
-                Toast.makeText(this, "📱 已导出「${theme.displayName}」锁屏微卡至相册！", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已导出「${theme.displayName}」锁屏微卡至相册", Toast.LENGTH_SHORT).show()
 
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"
                     putExtra(Intent.EXTRA_STREAM, imageUri)
-                    putExtra(Intent.EXTRA_TEXT, "这是我在《阅痕 ReadTrace》为《${book.title}》定制的「${theme.displayName}」心智微卡。")
+                    putExtra(Intent.EXTRA_TEXT, "《${book.title}》的「${theme.displayName}」评分卡片。")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 startActivity(Intent.createChooser(shareIntent, "分享「${theme.displayName}」锁屏微卡"))
@@ -2575,20 +2713,238 @@ class BookDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateAuroraAmbientGlow(coverPath: String?) {
-        val auroraGlowView = findViewById<View>(R.id.detailAuroraGlow) ?: return
-        com.example.readtrace.util.PaletteExtractorHelper.extractFromPathAsync(coverPath) { palette ->
-            if (isFinishing || isDestroyed) return@extractFromPathAsync
-            val gradient = com.example.readtrace.util.PaletteExtractorHelper.createAuroraGradient(palette)
-            auroraGlowView.background = gradient
-            auroraGlowView.animate().cancel()
-            auroraGlowView.alpha = 0f
-            auroraGlowView.animate()
-                .alpha(0.85f)
-                // 极光辉光属于氛围铺陈，用最长档让它"渗"出来而不是"跳"出来
-                .setDuration(MotionTokens.Duration.CINEMATIC)
-                .setInterpolator(MotionTokens.Easing.ENTER)
-                .start()
+    private fun updatePosterThemeFromCover(coverPath: String?) {
+        val key = coverPath?.trim().orEmpty()
+        if (key.isNotEmpty() && key == lastExtractedCoverPath) return
+        lastExtractedCoverPath = key
+        PaletteExtractorHelper.getCachedPosterTheme(coverPath)?.let { cached ->
+            applyPosterTheme(cached, rebindLists = true)
+            return
+        }
+        PaletteExtractorHelper.extractPosterThemeAsync(this, coverPath) { theme ->
+            if (isFinishing || isDestroyed) return@extractPosterThemeAsync
+            applyPosterTheme(theme, rebindLists = true)
+        }
+    }
+
+    private fun posterAccentTextColor(): Int =
+        if (ColorUtils.calculateContrast(posterTheme.accentBadgeBg, posterTheme.canvasColor) >= 2.6) {
+            posterTheme.accentBadgeBg
+        } else {
+            posterTheme.inkPrimary
+        }
+
+    private fun buildRadarPosterColors(): com.example.readtrace.widget.MindprintRadarView.RadarPosterColors =
+        com.example.readtrace.widget.MindprintRadarView.RadarPosterColors(
+            web = posterTheme.radarWebColor,
+            axis = posterTheme.radarAxisColor,
+            ink = posterTheme.inkPrimary,
+            primary = posterTheme.radarStrokeColor,
+            primaryFill = posterTheme.radarFillColor,
+            primaryText = posterAccentTextColor(),
+            compare = posterTheme.radarCompareColor,
+            compareFill = posterTheme.radarCompareFillColor,
+            compareText = posterTheme.radarCompareColor,
+            dotBorder = posterTheme.canvasColor,
+        )
+
+    private fun applyPosterTheme(theme: PaletteExtractorHelper.DetailPosterTheme, rebindLists: Boolean) {
+        posterTheme = theme
+        findViewById<View>(R.id.detailRoot)?.background = PaletteExtractorHelper.createPosterBackground(theme)
+
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = theme.isLightCanvas
+        controller.isAppearanceLightNavigationBars = theme.isLightCanvas
+
+        val accentText = posterAccentTextColor()
+        fun tintTagged(view: View) {
+            when (view.tag) {
+                "poster_ink" -> (view as? TextView)?.setTextColor(theme.inkPrimary)
+                "poster_muted" -> (view as? TextView)?.setTextColor(theme.inkSecondary)
+                "poster_tertiary" -> (view as? TextView)?.setTextColor(theme.inkTertiary)
+                "poster_accent_text" -> (view as? TextView)?.setTextColor(accentText)
+                "poster_divider" -> view.setBackgroundColor(theme.dividerColor)
+            }
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) tintTagged(view.getChildAt(i))
+            }
+        }
+        findViewById<View>(R.id.detailRoot)?.let { tintTagged(it) }
+
+        val iconTint = ColorStateList.valueOf(theme.inkPrimary)
+        findViewById<ImageView>(R.id.detailBackButton)?.imageTintList = iconTint
+        findViewById<ImageView>(R.id.detailMoreButton)?.imageTintList = iconTint
+        currentBook?.let {
+            updateFavoriteIconTint(findViewById(R.id.btnToggleFavorite), databaseHelper.isFavorite(it.id))
+        }
+
+        // 顶栏右侧极简细描边分类胶囊
+        findViewById<TextView>(R.id.detailMediaBadge)?.apply {
+            setTextColor(theme.inkPrimary)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(999).toFloat()
+                setColor(Color.TRANSPARENT)
+                setStroke(dpToPx(1), theme.chipStrokeColor)
+            }
+        }
+
+        // 远程评分提示条
+        findViewById<TextView>(R.id.detailRemoteRatingAdopt)?.apply {
+            setTextColor(theme.inkPrimary)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(10).toFloat()
+                setColor(theme.chipFillColor)
+                setStroke(dpToPx(1), theme.dividerColor)
+            }
+        }
+
+        applyActionButtonStyles()
+        applyNavTabStyles()
+        applyTimelineFilterStyles()
+        applyTopBarScrollState()
+
+        findViewById<com.example.readtrace.widget.MindprintRadarView>(R.id.detailMindprintRadar)
+            ?.applyPosterColors(buildRadarPosterColors())
+
+        if (rebindLists) {
+            lastBundle?.let { bundle ->
+                renderNotes(bundle.notes)
+                renderCharacters(bundle.characters)
+                renderOutlines(bundle.outlines)
+                renderVibeChips(bundle.book)
+                renderLocations(bundle.locations)
+                renderTimeline(bundle.book, bundle.sessions, bundle.notes, bundle.locations, bundle.outlines)
+                renderSimilarBooks(bundle.similar)
+                renderConceptWeb(bundle.book)
+            }
+        }
+    }
+
+    private fun applyActionButtonStyles() {
+        val readBtn = findViewById<TextView>(R.id.detailRead3DButton) ?: return
+        val quoteBtn = findViewById<TextView>(R.id.detailQuotePosterButton) ?: return
+        val isBook = readBtn.visibility != View.VISIBLE
+
+        readBtn.setTextColor(posterTheme.primaryButtonText)
+        readBtn.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dpToPx(999).toFloat()
+            setColor(posterTheme.primaryButtonBg)
+        }
+
+        if (isBook) {
+            quoteBtn.setTextColor(posterTheme.primaryButtonText)
+            quoteBtn.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(999).toFloat()
+                setColor(posterTheme.primaryButtonBg)
+            }
+        } else {
+            quoteBtn.setTextColor(posterTheme.inkPrimary)
+            quoteBtn.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(999).toFloat()
+                setColor(Color.TRANSPARENT)
+                setStroke(dpToPx(1), posterTheme.chipStrokeColor)
+            }
+        }
+    }
+
+    private fun applyNavTabStyles() {
+        val tabs = listOf(
+            findViewById<TextView>(R.id.navTabOverview) to findViewById<View>(R.id.navUnderlineOverview),
+            findViewById<TextView>(R.id.navTabNotes) to findViewById<View>(R.id.navUnderlineNotes),
+            findViewById<TextView>(R.id.navTabCharacters) to findViewById<View>(R.id.navUnderlineCharacters),
+            findViewById<TextView>(R.id.navTabTimeline) to findViewById<View>(R.id.navUnderlineTimeline),
+        )
+        tabs.forEachIndexed { idx, (label, line) ->
+            val selected = idx == activeNavIndex
+            label?.setTextColor(if (selected) posterTheme.inkPrimary else posterTheme.inkTertiary)
+            label?.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+            line?.setBackgroundColor(posterTheme.accentBadgeBg)
+            line?.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+        }
+    }
+
+    private fun applyTimelineFilterStyles() {
+        val items = listOf(
+            findViewById<TextView>(R.id.detailTimelineFilterAll) to TimelineFilter.ALL,
+            findViewById<TextView>(R.id.detailTimelineFilterSessions) to TimelineFilter.SESSIONS_ONLY,
+            findViewById<TextView>(R.id.detailTimelineFilterNotes) to TimelineFilter.NOTES_ONLY,
+        )
+        items.forEach { (view, type) ->
+            val selected = type == currentTimelineFilter
+            view?.setTextColor(if (selected) posterTheme.inkPrimary else posterTheme.inkTertiary)
+            view?.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        }
+    }
+
+    private fun applyTopBarScrollState() {
+        val p = scrollTopFadeProgress.coerceIn(0f, 1f)
+        val topBar = findViewById<View>(R.id.detailTopBar)
+        val divider = findViewById<View>(R.id.detailTopBarDivider)
+        val indexLabel = findViewById<View>(R.id.detailIndexLabel)
+        val topTitle = findViewById<View>(R.id.detailTopBarTitle)
+
+        val alpha = (p * 255).toInt().coerceIn(0, 255)
+        topBar?.setBackgroundColor(ColorUtils.setAlphaComponent(posterTheme.canvasColor, alpha))
+        divider?.alpha = p
+        indexLabel?.alpha = (1f - p * 1.5f).coerceIn(0f, 1f)
+        topTitle?.alpha = ((p - 0.30f) / 0.70f).coerceIn(0f, 1f)
+    }
+
+    private fun updateFavoriteIconTint(icon: ImageView?, isFav: Boolean) {
+        icon ?: return
+        icon.setImageResource(if (isFav) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline)
+        icon.imageTintList = ColorStateList.valueOf(
+            if (isFav) {
+                if (posterTheme.isLightCanvas) Color.parseColor("#DC4636") else Color.parseColor("#FF7A70")
+            } else {
+                posterTheme.inkPrimary
+            }
+        )
+    }
+
+    /** 参考图灵魂：01 用高亮强调色实心方标，02+ 用细描边方标 */
+    private fun styleNumberBadge(badge: TextView, index: Int) {
+        badge.text = String.format(Locale.getDefault(), "%02d", index + 1)
+        if (index == 0) {
+            badge.setTextColor(posterTheme.accentBadgeText)
+            badge.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(5).toFloat()
+                setColor(posterTheme.accentBadgeBg)
+            }
+        } else {
+            badge.setTextColor(posterTheme.inkSecondary)
+            badge.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(5).toFloat()
+                setColor(Color.TRANSPARENT)
+                setStroke(dpToPx(1), posterTheme.chipStrokeColor)
+            }
+        }
+    }
+
+    private fun showMoreActionsDialog() {
+        val book = currentBook ?: return
+        ElegantChoiceDialog.show(
+            activity = this,
+            title = "《${book.title}》",
+            choices = listOf(
+                ElegantChoiceDialog.Choice("编辑作品信息", "修改标题、作者、简介、标签或封面"),
+                ElegantChoiceDialog.Choice("联网刷新高清封面", "自动匹配官方高清海报并重新取色"),
+                ElegantChoiceDialog.Choice("归档至回收站", "移入回收站，之后可随时恢复"),
+            ),
+            posterTheme = posterTheme,
+        ) { which ->
+            when (which) {
+                0 -> startActivity(AddBookActivity.createEditIntent(this, bookId))
+                1 -> findViewById<View>(R.id.detailCoverDiorama)?.performClick()
+                2 -> confirmArchive()
+            }
         }
     }
 

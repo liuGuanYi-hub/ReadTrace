@@ -68,8 +68,8 @@ object BiometricAuthHelper {
      */
     fun authenticate(
         activity: Activity,
-        title: String = "策展人生物识别",
-        subtitle: String = "请验证指纹或面容以解锁您的私人藏馆与展厅",
+        title: String = "身份验证",
+        subtitle: String = "请验证指纹或面容以解锁个人档案",
         onSuccess: () -> Unit,
         onError: (errorCode: Int, errString: CharSequence) -> Unit,
         onFailed: () -> Unit = {},

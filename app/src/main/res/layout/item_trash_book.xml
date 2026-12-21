@@ -24,7 +24,7 @@
             android:ellipsize="end"
             android:fontFamily="sans"
             android:maxLines="1"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="17sp"
             android:textStyle="bold"
             tools:text="海边的卡夫卡" />
@@ -37,7 +37,7 @@
             android:ellipsize="end"
             android:fontFamily="sans"
             android:maxLines="1"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="13sp"
             tools:text="村上春树 · 在读" />
 
@@ -47,7 +47,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:fontFamily="sans"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12sp"
             tools:text="归档于 2026-08-23 14:00" />
     </LinearLayout>
@@ -69,7 +69,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="@string/action_restore"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtPrimaryBtnText"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -78,7 +78,7 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/bg_danger_button"
+            android:background="@drawable/bg_danger_tinted_button"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="sans"
@@ -86,7 +86,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="@string/action_hard_delete"
-            android:textColor="@color/readtrace_on_danger"
+            android:textColor="@color/readtrace_danger_text"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

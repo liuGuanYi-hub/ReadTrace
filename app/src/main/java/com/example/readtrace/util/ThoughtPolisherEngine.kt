@@ -20,7 +20,7 @@ object ThoughtPolisherEngine {
     ) {
         PHILOSOPHICAL(
             displayName = "🌿 典雅哲思",
-            promptDesc = "木心、黑塞、博尔赫斯式的文学质感与舒缓节奏，注重文字的诗性、意象与时间沉淀感，将日常感知升华为关于存在、命运与宇宙的心智凝视。",
+            promptDesc = "文学质感舒缓克制，注重意象与留白。",
             toneKeywords = "诗性、沉潜、回甘、留白、形而上",
         ),
         CRITICAL(
@@ -30,7 +30,7 @@ object ThoughtPolisherEngine {
         ),
         INTIMATE(
             displayName = "🕊️ 私享手记",
-            promptDesc = "真诚克制、轻灵私密的个人日记札记风格，如同深夜在纸页上的自言自语，卸下一切宏大叙事，捕捉那些细微却击穿灵魂的心动与颤栗瞬间。",
+            promptDesc = "真诚克制、自然的日记随笔风格，记录具体而细微的感受。",
             toneKeywords = "温润、自白、轻语、共振、真诚",
         )
     }
@@ -73,7 +73,7 @@ object ThoughtPolisherEngine {
                 val authorInfo = if (!author.isNullOrBlank()) "（创作者：$author）" else ""
                 val prompt = """
                     你是一位精通跨媒介文艺评析的文学大师与策展评论家。
-                    请为${mediaLabel}作品《$bookTitle》$authorInfo 的读者读后感/评语进行文学润色，并提炼一句话灵魂金句。
+                    请为${mediaLabel}作品《$bookTitle》$authorInfo 的读后感/评语润色，并提炼一句话摘录。
 
                     【读者原始草稿】：
                     ${if (trimmedRaw.isNotBlank()) trimmedRaw else "（暂无具体草稿，请结合该作核心内核与艺术魅力，直接创作为该作量身定制的顶级读后感）"}
@@ -85,7 +85,7 @@ object ThoughtPolisherEngine {
                     请严格输出合法的 JSON 对象，格式如下：
                     {
                       "polishedText": "润色后的精炼读后感正文，保持在 70~130 字之间，词句雅致克制，层层递进，绝不堆砌空洞黑话。",
-                      "goldenQuote": "提炼出的灵魂高光金句，严格不超过 15 个汉字，具有强烈穿透力与留白美感，适合印制在实体藏书票与票根上。"
+                      "goldenQuote": "提炼出的一句话短评，严格不超过 15 个汉字，适合印在卡片或票根上。"
                     }
 
                     要求：
@@ -173,7 +173,7 @@ object ThoughtPolisherEngine {
                     val quote = "在虚无的浪潮里打捞微光"
                     text to quote
                 } else {
-                    val text = "在《$bookTitle》的意象图谱中，${authorPrefix}笔触呈现出一种极为罕见的文学沉潜。它不急于给出确凿的答案，而是在时间与叙事的留白处，让每一个凝视它的灵魂照见自身的浮沉与宿命。"
+                    val text = "《$bookTitle》${authorPrefix}叙事克制而耐读，不急于给出答案，留出足够的思考空间。"
                     val quote = "字句如灯，照见宿命浮沉"
                     text to quote
                 }
@@ -184,8 +184,8 @@ object ThoughtPolisherEngine {
                     val quote = "冷峻解构，刺穿命运的齿轮"
                     text to quote
                 } else {
-                    val text = "《$bookTitle》构建了严密的隐喻矩阵。${authorPrefix}创作不仅具有极强的感官张力，更直指现代性困境中的精神原点。叙事节奏层层递进，直至在终局爆发摧枯拉朽的艺术震慑力。"
-                    val quote = "严密叙事下的精神风暴"
+                    val text = "《$bookTitle》结构紧凑，${authorPrefix}节奏推进清晰，结尾收束有力。"
+                    val quote = "结构紧凑，后劲十足"
                     text to quote
                 }
             }

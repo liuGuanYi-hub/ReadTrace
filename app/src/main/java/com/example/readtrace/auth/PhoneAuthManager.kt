@@ -183,7 +183,7 @@ class PhoneAuthManager private constructor() {
      * 不直接用手机号，避免通行证上出现任何明文手机号。
      */
     fun buildDefaultNickname(phone: String): String {
-        return "旅人 ${phone.takeLast(4)}"
+        return "用户 ${phone.takeLast(4)}"
     }
 
     private fun clearPending() {

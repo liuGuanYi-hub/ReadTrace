@@ -125,7 +125,7 @@ class QuotePosterActivity : AppCompatActivity() {
         themeJadeBtn = findViewById(R.id.themeJade)
         themeGraphiteBtn = findViewById(R.id.themeGraphite)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         findViewById<View>(R.id.posterSaveBtn).setOnClickListener { savePosterToGallery() }
         findViewById<View>(R.id.posterShareBtn).setOnClickListener { sharePoster() }
 
@@ -168,7 +168,7 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterWatermark.setTextColor(Color.parseColor("#6E6254"))
                 posterDateText.setTextColor(Color.parseColor("#6E6254"))
                 posterSealStamp.setBackgroundResource(R.drawable.bg_status_chip_selected)
-                posterSealStamp.setTextColor(getColor(R.color.readtrace_accent_text))
+                posterSealStamp.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText))
             }
             PosterTheme.COSMOS -> {
                 posterCardContainer.setBackgroundColor(Color.parseColor("#0F172A"))
@@ -182,7 +182,7 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterWatermark.setTextColor(Color.parseColor("#94A3B8"))
                 posterDateText.setTextColor(Color.parseColor("#94A3B8"))
                 posterSealStamp.setBackgroundResource(R.drawable.bg_solid_accent_button)
-                posterSealStamp.setTextColor(getColor(R.color.readtrace_on_accent))
+                posterSealStamp.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent))
             }
             PosterTheme.JADE -> {
                 posterCardContainer.setBackgroundColor(Color.parseColor("#F0FDF4"))
@@ -196,7 +196,7 @@ class QuotePosterActivity : AppCompatActivity() {
                 posterWatermark.setTextColor(Color.parseColor("#4B7A5A"))
                 posterDateText.setTextColor(Color.parseColor("#4B7A5A"))
                 posterSealStamp.setBackgroundResource(R.drawable.bg_status_chip_selected)
-                posterSealStamp.setTextColor(getColor(R.color.readtrace_accent_text))
+                posterSealStamp.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText))
             }
             PosterTheme.GRAPHITE -> {
                 posterCardContainer.setBackgroundColor(Color.parseColor("#18181B"))
@@ -225,7 +225,7 @@ class QuotePosterActivity : AppCompatActivity() {
         buttons.forEach { (btn, theme) ->
             val isSelected = currentTheme == theme
             btn.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            btn.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+            btn.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
         }
     }
 
@@ -293,7 +293,7 @@ class QuotePosterActivity : AppCompatActivity() {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
-                putExtra(Intent.EXTRA_SUBJECT, "《$bookTitle》金句印记 · 阅痕 ReadTrace")
+                putExtra(Intent.EXTRA_SUBJECT, "《$bookTitle》摘录 · 阅痕 ReadTrace")
                 putExtra(Intent.EXTRA_TEXT, "《$bookTitle》：$quoteContent")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }

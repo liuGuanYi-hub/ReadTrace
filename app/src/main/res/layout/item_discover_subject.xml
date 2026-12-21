@@ -53,7 +53,7 @@
             android:paddingTop="3dp"
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtAccentText"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -70,7 +70,7 @@
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
             android:text="@string/discover_owned_badge"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtAccentText"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -88,7 +88,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="＋"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtAccentText"
             android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -98,7 +98,7 @@
             android:id="@+id/itemDiscoverSelectOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/readtrace_gold_soft"
+            android:background="?attr/rtGoldSoft"
             android:visibility="gone" />
 
         <!-- 批量模式复选框（未选中为空环，选中为高光金色对勾徽章） -->
@@ -126,7 +126,7 @@
         android:paddingStart="10dp"
         android:paddingTop="8dp"
         android:paddingEnd="10dp"
-        android:textColor="@color/readtrace_ink"
+        android:textColor="?attr/rtInk"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -140,6 +140,6 @@
         android:paddingTop="2dp"
         android:paddingEnd="10dp"
         android:paddingBottom="10dp"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="11sp" />
 </LinearLayout>

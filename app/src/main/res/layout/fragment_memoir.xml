@@ -43,7 +43,7 @@
             android:fontFamily="sans"
             android:letterSpacing="0.2"
             android:text="MEMOIR WORKSHOP"
-            android:textColor="@color/readtrace_accent"
+            android:textColor="?attr/rtAccent"
             android:textSize="10sp"
             android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
             android:layout_marginTop="6dp"
             android:fontFamily="sans"
             android:text="纪念创享工坊"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="28sp"
             android:textStyle="bold" />
 
@@ -64,7 +64,7 @@
             android:fontFamily="sans"
             android:lineSpacingExtra="4dp"
             android:text="把每一次阅读、追番、观影与通关，做成可以拿在手里的东西。"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="13sp" />
 
         <!-- ============ 01 主推大卡 ============ -->
@@ -95,7 +95,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="01"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -105,14 +105,14 @@
                     android:layout_marginStart="10dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="1"
-                    android:background="@color/readtrace_accent_tint_bg" />
+                    android:background="?attr/rtAccentTintBg" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="打开护照 →"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -122,8 +122,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:fontFamily="sans"
-                android:text="精神巡礼护照盖章簿"
-                android:textColor="@color/readtrace_ink"
+                android:text="观影与游戏护照"
+                android:textColor="?attr/rtInk"
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
@@ -134,8 +134,8 @@
                 android:layout_marginTop="7dp"
                 android:fontFamily="sans"
                 android:lineSpacingExtra="3dp"
-                android:text="深蓝烫金首页 · 72 部番剧入境签证 · 67 款游戏白金戳印"
-                android:textColor="@color/readtrace_muted"
+                android:text="番剧与游戏印章记录"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -165,7 +165,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="02"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -175,8 +175,8 @@
                     android:layout_marginTop="10dp"
                     android:fontFamily="sans"
                     android:lineSpacingExtra="2dp"
-                    android:text="典藏藏书票工坊"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="藏书票"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -188,8 +188,8 @@
                     android:fontFamily="sans"
                     android:lineSpacingExtra="3dp"
                     android:maxLines="2"
-                    android:text="瑞士网格版式，生成火漆藏书票与版画藏印"
-                    android:textColor="@color/readtrace_muted"
+                    android:text="生成火漆印章与版画藏书票"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -197,7 +197,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="印章工坊 →"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -224,7 +224,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="03"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -235,7 +235,7 @@
                     android:fontFamily="sans"
                     android:lineSpacingExtra="2dp"
                     android:text="复古电影票根"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -248,7 +248,7 @@
                     android:lineSpacingExtra="3dp"
                     android:maxLines="2"
                     android:text="16:9 双联撕票打孔票根，影史评分与台词海报"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -256,7 +256,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="一键生成 →"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -288,7 +288,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="04"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -299,7 +299,7 @@
                     android:fontFamily="sans"
                     android:lineSpacingExtra="2dp"
                     android:text="拟真黑胶唱机"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -312,7 +312,7 @@
                     android:lineSpacingExtra="3dp"
                     android:maxLines="2"
                     android:text="Hi-Res 唱臂与律动粒子，模拟黑胶唱针微光"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -320,7 +320,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="黑胶唱机 →"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -347,7 +347,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="05"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -357,8 +357,8 @@
                     android:layout_marginTop="10dp"
                     android:fontFamily="sans"
                     android:lineSpacingExtra="2dp"
-                    android:text="游戏白金典藏卡带"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="游戏卡带"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -370,16 +370,16 @@
                     android:fontFamily="sans"
                     android:lineSpacingExtra="3dp"
                     android:maxLines="2"
-                    android:text="3:4 实体卡带盒，赛博光泽与白金印记"
-                    android:textColor="@color/readtrace_muted"
+                    android:text="3:4 实体卡带封面与评分记录"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11.5sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
-                    android:text="典藏卡带 →"
-                    android:textColor="@color/readtrace_accent"
+                    android:text="打开 →"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -411,7 +411,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="06"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -425,7 +425,7 @@
                     android:lineSpacingExtra="2dp"
                     android:maxLines="2"
                     android:text="追番编年画卷"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -438,8 +438,8 @@
                     android:fontFamily="sans"
                     android:lineSpacingExtra="3dp"
                     android:maxLines="2"
-                    android:text="和纸材质全景长图，纵览整部追番史"
-                    android:textColor="@color/readtrace_muted"
+                    android:text="按年份排列的长图时间线"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11.5sp" />
 
                 <!-- 两个角标保留 id 供代码写入，视觉上压成一行极轻的脚注 -->
@@ -455,7 +455,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="72 部动漫"
-                        android:textColor="@color/readtrace_accent"
+                        android:textColor="?attr/rtAccent"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
 
@@ -466,8 +466,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:fontFamily="sans"
-                        android:text="跨越编年时光"
-                        android:textColor="@color/readtrace_muted"
+                        android:text="按年份"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="11sp"
                         android:visibility="gone" />
 
@@ -481,7 +481,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="→"
-                        android:textColor="@color/readtrace_accent"
+                        android:textColor="?attr/rtAccent"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -509,7 +509,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="07"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -521,7 +521,7 @@
                     android:lineSpacingExtra="2dp"
                     android:maxLines="2"
                     android:text="全屏纯净封面画廊"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -534,7 +534,7 @@
                     android:lineSpacingExtra="3dp"
                     android:maxLines="2"
                     android:text="磁吸滑动封面流，动态环境光晕，221 张超清壁纸"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -542,7 +542,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="封面画廊 →"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>

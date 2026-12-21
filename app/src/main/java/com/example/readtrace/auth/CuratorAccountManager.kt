@@ -68,24 +68,24 @@ class CuratorAccountManager private constructor(context: Context) {
      */
     fun login(
         email: String,
-        nickname: String = "阅读策展人",
-        avatarKey: String = "statue_david",
+        nickname: String = "阅痕用户",
+        avatarKey: String = "default_yue",
         loginType: LoginType = LoginType.MANUAL,
         wechatOpenId: String = "",
         phoneMasked: String = "",
         thirdPartyAvatarEmoji: String = "",
-        curatorTitle: String = "终身荣誉馆长",
+        curatorTitle: String = "个人档案",
         onSuccess: (CuratorAccount) -> Unit,
     ) {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         val account = CuratorAccount(
             userId = "RT-${(1000..9999).random()}-2026",
             email = email,
-            nickname = if (nickname.isBlank()) "星河馆长" else nickname,
-            bio = "在书海与光影中，雕刻精神的永恒轮廓。",
+            nickname = if (nickname.isBlank()) "阅痕用户" else nickname,
+            bio = "记录看过的作品，也记录当时的自己。",
             avatarKey = avatarKey,
             curatorTitle = curatorTitle,
-            cardTheme = CuratorCardTheme.OBSIDIAN_GOLD,
+            cardTheme = CuratorCardTheme.PARCHMENT_WOOD,
             joinedDate = today,
             lastSyncTime = System.currentTimeMillis(),
             isBiometricEnabled = false,
@@ -189,10 +189,10 @@ class CuratorAccountManager private constructor(context: Context) {
         return CuratorAccount(
             userId = "RT-GUEST-2026",
             email = "",
-            nickname = "自由漫游策展人",
-            bio = "纯本地掌控 · 尚未绑定云端通行证",
-            avatarKey = "statue_david",
-            curatorTitle = "本地自由馆长",
+            nickname = "本地访客",
+            bio = "仅保存在本机，未绑定账号",
+            avatarKey = "default_yue",
+            curatorTitle = "未绑定账号",
             cardTheme = CuratorCardTheme.PARCHMENT_WOOD,
             joinedDate = "2026-09-01",
             lastSyncTime = 0L,
@@ -223,19 +223,19 @@ class CuratorAccountManager private constructor(context: Context) {
     private fun parseAccountJson(jsonStr: String): CuratorAccount {
         return try {
             val json = JSONObject(jsonStr)
-            val themeName = json.optString("cardTheme", CuratorCardTheme.OBSIDIAN_GOLD.name)
+            val themeName = json.optString("cardTheme", CuratorCardTheme.PARCHMENT_WOOD.name)
             val theme = try {
                 CuratorCardTheme.valueOf(themeName)
             } catch (e: Exception) {
-                CuratorCardTheme.OBSIDIAN_GOLD
+                CuratorCardTheme.PARCHMENT_WOOD
             }
             CuratorAccount(
                 userId = json.optString("userId", "RT-8848-2026"),
                 email = json.optString("email", ""),
-                nickname = json.optString("nickname", "阅读策展人"),
-                bio = json.optString("bio", "在书海与光影中，雕刻精神的永恒轮廓。"),
-                avatarKey = json.optString("avatarKey", "statue_david"),
-                curatorTitle = json.optString("curatorTitle", "特约星河馆长"),
+                nickname = json.optString("nickname", "阅痕用户"),
+                bio = json.optString("bio", "记录看过的作品，也记录当时的自己。"),
+                avatarKey = json.optString("avatarKey", "default_yue"),
+                curatorTitle = json.optString("curatorTitle", "个人档案"),
                 cardTheme = theme,
                 joinedDate = json.optString("joinedDate", "2026-09-01"),
                 lastSyncTime = json.optLong("lastSyncTime", 0L),

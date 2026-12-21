@@ -5,21 +5,10 @@
     android:id="@+id/detailRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_readtrace_home"
+    android:background="#131A1D"
     tools:context=".BookDetailActivity">
 
-    <!-- 🎞️ 35mm 胶片感光颗粒微着色器 (35mm Analog Film Grain Overlay) -->
-    <com.example.readtrace.widget.FilmGrainOverlayView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-    <!-- 🌌 自适应封面极光漫射背景层 (Palette Aurora Diffusion Layer) -->
-    <View
-        android:id="@+id/detailAuroraGlow"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:alpha="0" />
-
+    <!-- 整屏无框海报内容流 -->
     <ScrollView
         android:id="@+id/detailScrollView"
         android:layout_width="0dp"
@@ -27,10 +16,11 @@
         android:clipToPadding="false"
         android:fillViewport="true"
         android:overScrollMode="never"
-        android:paddingStart="20dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="30dp"
+        android:scrollbars="none"
+        android:paddingStart="24dp"
+        android:paddingTop="68dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="48dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -42,659 +32,563 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- ═══ 1. 非对称海报 Hero：左 2:3 封面 + 右下对齐标题与作者 ═══ -->
             <LinearLayout
+                android:id="@+id/detailHeroRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+                android:layout_marginTop="12dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="bottom"
                 android:orientation="horizontal">
+
+                <!-- 2.5D 轻展台封面（保留共享元素转场与玻璃折射层，零多余边框底托） -->
+                <com.example.readtrace.widget.DioramaBoxView
+                    android:id="@+id/detailCoverDiorama"
+                    android:layout_width="112dp"
+                    android:layout_height="168dp"
+                    android:clickable="true"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:id="@+id/detailCoverContainer"
+                        android:layout_width="112dp"
+                        android:layout_height="168dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_book_placeholder"
+                        android:clipToOutline="true"
+                        android:elevation="12dp"
+                        android:outlineProvider="background">
+
+                        <ImageView
+                            android:id="@+id/detailCoverImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone"
+                            tools:visibility="visible" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:layout_width="112dp"
+                        android:layout_height="168dp"
+                        android:layout_gravity="center"
+                        android:clipToOutline="true"
+                        android:outlineProvider="background">
+
+                        <com.example.readtrace.widget.GlassRefractionOverlay
+                            android:id="@+id/detailCoverGlassOverlay"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:alpha="0.45" />
+
+                        <com.example.readtrace.widget.HolographicSpecularOverlayView
+                            android:id="@+id/detailCoverSpecularOverlay"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:alpha="0.28" />
+                    </FrameLayout>
+                </com.example.readtrace.widget.DioramaBoxView>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="48dp"
+                    android:layout_marginStart="20dp"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingBottom="4dp">
 
                     <TextView
-                        android:id="@+id/detailHeaderTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans"
-                        android:text="@string/detail_title"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="26sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/detailHeaderSubtitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:fontFamily="sans"
-                        android:text="@string/detail_subtitle"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/btnToggleFavorite"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="我的最爱"
-                    android:focusable="true"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_heart_outline" />
-            </LinearLayout>
-
-            <com.example.readtrace.widget.BorderBeamFrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:clipChildren="false"
-                android:clipToPadding="false">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card_clean"
-                    android:padding="20dp"
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:elevation="10dp"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <!-- 2.5D 四层封面展台：Layer 0 背板 / Layer 1 衬边 / Layer 2 96×144 真实封面（承接共享转场）/ Layer 3 光学折射层 -->
-                    <com.example.readtrace.widget.DioramaBoxView
-                        android:id="@+id/detailCoverDiorama"
-                        android:layout_width="116dp"
-                        android:layout_height="164dp"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <!-- Layer 0：立体阴影底托 -->
-                        <View
-                            android:layout_width="102dp"
-                            android:layout_height="150dp"
-                            android:layout_gravity="center"
-                            android:alpha="0.20"
-                            android:background="@drawable/bg_book_card" />
-
-                        <!-- Layer 1：纸感衬边层 -->
-                        <View
-                            android:layout_width="98dp"
-                            android:layout_height="146dp"
-                            android:layout_gravity="center"
-                            android:alpha="0.50"
-                            android:background="@drawable/bg_book_placeholder" />
-
-                        <!-- Layer 2：96×144 = 2:3，与列表卡片（66×99）和策展位（78×117）同比例，
-                             保证 Hero 飞行途中 centerCrop 不会重新裁剪。
-                             transitionName 不写死在这里：由 BookDetailActivity 从 Intent 取
-                             发起方生成的唯一名字（bookCover_<id>）后动态设置，
-                             写死会与源端名字不匹配而使转场静默失效。 -->
-                        <FrameLayout
-                            android:id="@+id/detailCoverContainer"
-                            android:layout_width="96dp"
-                            android:layout_height="144dp"
-                            android:layout_gravity="center"
-                            android:background="@drawable/bg_book_placeholder"
-                            android:clipToOutline="true"
-                            android:elevation="4dp"
-                            android:outlineProvider="background">
-
-                            <ImageView
-                                android:id="@+id/detailCoverImage"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:scaleType="centerCrop"
-                                android:visibility="gone"
-                                tools:visibility="visible" />
-                        </FrameLayout>
-
-                        <!-- Layer 3：光学玻璃折射与轻全息高光 -->
-                        <FrameLayout
-                            android:layout_width="96dp"
-                            android:layout_height="144dp"
-                            android:layout_gravity="center"
-                            android:clipToOutline="true"
-                            android:outlineProvider="background">
-
-                            <com.example.readtrace.widget.GlassRefractionOverlay
-                                android:id="@+id/detailCoverGlassOverlay"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent" />
-
-                            <com.example.readtrace.widget.HolographicSpecularOverlayView
-                                android:id="@+id/detailCoverSpecularOverlay"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:alpha="0.55" />
-                        </FrameLayout>
-                    </com.example.readtrace.widget.DioramaBoxView>
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.example.readtrace.widget.EditorialBadgeView
-                            android:id="@+id/detailEditorialBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp" />
-
-                        <TextView
-                            android:id="@+id/detailMediaBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_secondary_button"
-                            android:fontFamily="sans"
-                            android:paddingStart="12dp"
-                            android:paddingTop="3dp"
-                            android:paddingEnd="12dp"
-                            android:paddingBottom="3dp"
-                            android:textColor="@color/readtrace_ink"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            tools:text="🎬 影视" />
-                    </LinearLayout>
-
-                    <com.example.readtrace.widget.ScrambleTextView
                         android:id="@+id/detailBookTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="23sp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="-0.015"
+                        android:lineSpacingExtra="2dp"
+                        android:maxLines="3"
+                        android:tag="poster_ink"
+                        android:textColor="#F4F3EE"
+                        android:textSize="26sp"
                         android:textStyle="bold"
-                        tools:text="海边的卡夫卡" />
+                        tools:text="纳瓦尔宝典" />
 
                     <TextView
                         android:id="@+id/detailBookAuthor"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
+                        android:ellipsize="end"
                         android:fontFamily="sans"
-                        android:gravity="center"
-                        android:textColor="@color/readtrace_muted"
-                        android:textSize="15sp"
-                        tools:text="村上春树" />
-
-                    <com.example.readtrace.widget.HolographicRatingView
-                        android:id="@+id/detailHolographicRating"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="10dp" />
+                        android:maxLines="2"
+                        android:tag="poster_muted"
+                        android:textColor="#C2F4F3EE"
+                        android:textSize="13.5sp"
+                        tools:text="埃里克·乔根森" />
 
                     <TextView
-                        android:id="@+id/detailHeroMeta"
+                        android:id="@+id/detailBookMetaSub"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_status_pill"
-                        android:clickable="true"
-                        android:focusable="true"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
                         android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:textColor="@color/readtrace_accent"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        tools:text="在读 ▾ · ★ 8.5 / 10 · 小说" />
-
-                    <TextView
-                        android:id="@+id/detailRead3DButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="20dp"
-                        android:background="@drawable/bg_primary_button"
-                        android:clickable="true"
-                        android:elevation="4dp"
-                        android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:text="@string/action_3d_read"
-                        android:textColor="@color/readtrace_accent_text"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
-
-
-                        <TextView
-                            android:id="@+id/detailEditButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_marginStart="4dp"
-                            android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_secondary_button"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans"
-                            android:gravity="center"
-                            android:text="@string/action_edit"
-                            android:textColor="@color/readtrace_ink"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/detailArchiveButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_marginStart="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_danger_button"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans"
-                            android:gravity="center"
-                            android:text="@string/action_archive"
-                            android:textColor="@color/readtrace_on_danger"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/detailQuotePosterButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_status_chip_selected"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans"
-                            android:gravity="center"
-                            android:text="金句印记海报"
-                            android:textColor="@color/readtrace_accent_text"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/detailExLibrisButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_marginStart="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_secondary_button"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="serif"
-                            android:gravity="center"
-                            android:text="刻印专属藏书票"
-                            android:textColor="@color/readtrace_ink"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:tag="poster_tertiary"
+                        android:textColor="#8AF4F3EE"
+                        android:textSize="12sp"
+                        tools:text="2020 · 国漫 / 民俗玄幻" />
                 </LinearLayout>
-            </com.example.readtrace.widget.BorderBeamFrameLayout>
+            </LinearLayout>
 
-            <!-- 📑 轻量组件化多板块快捷导航条 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="24dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 2. 三列无框大号核心指标（对标参考图 5.29万 / 4.12 / 7.4） ═══ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/metricRatingBlock"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        android:id="@+id/detailMetricRatingValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
+                        android:tag="poster_ink"
+                        android:textColor="#F4F3EE"
+                        android:textSize="26sp"
+                        android:textStyle="bold"
+                        tools:text="7.7" />
+
+                    <TextView
+                        android:id="@+id/detailMetricRatingLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:fontFamily="sans"
+                        android:tag="poster_tertiary"
+                        android:text="个人评分 · 点击打分"
+                        android:textColor="#8AF4F3EE"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/metricStatusBlock"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        android:id="@+id/detailMetricStatusValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:tag="poster_ink"
+                        android:textColor="#F4F3EE"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        tools:text="补完 ▾" />
+
+                    <TextView
+                        android:id="@+id/detailMetricStatusLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:fontFamily="sans"
+                        android:tag="poster_tertiary"
+                        android:text="当前状态"
+                        android:textColor="#8AF4F3EE"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/metricNotesBlock"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.85"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        android:id="@+id/detailMetricNotesValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
+                        android:tag="poster_ink"
+                        android:textColor="#F4F3EE"
+                        android:textSize="26sp"
+                        android:textStyle="bold"
+                        tools:text="8.3" />
+
+                    <TextView
+                        android:id="@+id/detailMetricNotesLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:fontFamily="sans"
+                        android:tag="poster_tertiary"
+                        android:text="摘录与笔记"
+                        android:textColor="#8AF4F3EE"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 远程评分采用提示（仅外部导入且个人未打分时显示） -->
+            <TextView
+                android:id="@+id/detailRemoteRatingAdopt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="参考评分 8.5 / 10 · 点击采用"
+                tools:visibility="visible" />
+
+            <!-- 单行轻量动作栏（取代原先 3 行厚重按钮） -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="18dp"
                 android:overScrollMode="never"
                 android:scrollbars="none">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/detailRead3DButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="10dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp"
+                        android:text="@string/action_3d_read"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        tools:text="追番画卷" />
+
+                    <TextView
+                        android:id="@+id/detailQuotePosterButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="10dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:text="金句海报"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/detailExLibrisButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans"
+                        android:gravity="center"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:tag="poster_muted"
+                        android:text="藏书票"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/detailQuickNoteBtn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans"
+                        android:gravity="center"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:tag="poster_muted"
+                        android:text="+ 记一笔"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="20dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 3. 极简下划线板块导航（无胶囊堆叠） ═══ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/navTabOverviewWrap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="22dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/navTabOverview"
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
-                        android:background="@drawable/bg_status_chip_selected"
                         android:clickable="true"
                         android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
                         android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="概览与雷达"
-                        android:textColor="@color/readtrace_accent_text"
-                        android:textSize="12sp"
+                        android:text="概览"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/navTabTimeline"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_status_chip"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="心路时间轴"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                    <View
+                        android:id="@+id/navUnderlineOverview"
+                        android:layout_width="18dp"
+                        android:layout_height="2dp"
+                        android:background="#DFB25C" />
+                </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/navTabCharacters"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_status_chip"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="角色与大纲"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                <LinearLayout
+                    android:id="@+id/navTabNotesWrap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="22dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/navTabNotes"
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_status_chip"
                         android:clickable="true"
                         android:focusable="true"
+                        android:fontFamily="sans"
                         android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="痕迹与摘录"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </HorizontalScrollView>
+                        android:text="摘录"
+                        android:textSize="13sp" />
 
+                    <View
+                        android:id="@+id/navUnderlineNotes"
+                        android:layout_width="18dp"
+                        android:layout_height="2dp"
+                        android:visibility="invisible" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/navTabCharactersWrap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="22dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/navTabCharacters"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans"
+                        android:gravity="center"
+                        android:text="角色大纲"
+                        android:textSize="13sp" />
+
+                    <View
+                        android:id="@+id/navUnderlineCharacters"
+                        android:layout_width="18dp"
+                        android:layout_height="2dp"
+                        android:visibility="invisible" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/navTabTimelineWrap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/navTabTimeline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans"
+                        android:gravity="center"
+                        android:text="时间轴"
+                        android:textSize="13sp" />
+
+                    <View
+                        android:id="@+id/navUnderlineTimeline"
+                        android:layout_width="18dp"
+                        android:layout_height="2dp"
+                        android:visibility="invisible" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ═══ 4. 核心感悟与观点（无框直排，无怪异 DropCap） ═══ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
+                android:layout_marginTop="24dp"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/detailSectionIdentityTitle"
-                    style="@style/ReadTraceFieldLabel"
-                    android:text="@string/detail_section_identity"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/detailLabelCategory"
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="18dp"
-                    android:text="@string/detail_category" />
-
-                <TextView
-                    android:id="@+id/detailCategory"
-                    style="@style/ReadTraceDetailValue"
-                    tools:text="小说" />
-
-                <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/detail_cover_url" />
-
-                <TextView
-                    android:id="@+id/detailCoverUrl"
-                    style="@style/ReadTraceDetailValue"
-                    tools:text="https://example.com/cover.jpg" />
-
                 <LinearLayout
-                    android:id="@+id/detailDescriptionHeaderRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/detailDescriptionLabel"
-                        style="@style/ReadTraceDetailLabel"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="@string/detail_description" />
-
-                    <TextView
-                        android:id="@+id/btnAiStoryAssistant"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_dark_chip_selected"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:text="AI 角色大纲"
-                        android:textColor="@android:color/white"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/detailDescription"
-                    style="@style/ReadTraceDetailValue"
-                    android:layout_marginTop="6dp"
-                    android:ellipsize="end"
-                    android:maxLines="3"
-                    android:visibility="gone"
-                    tools:text="作品简介正文，超过三行时默认折叠，点击可展开阅读全文。"
-                    tools:visibility="visible" />
-
-                <TextView
-                    android:id="@+id/detailDescriptionToggle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:text="@string/detail_description_expand"
-                    android:textColor="@color/readtrace_accent"
-                    android:textSize="12sp"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
-
-                <TextView
-                    android:id="@+id/detailDescriptionSource"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:textColor="@color/readtrace_muted"
-                    android:textSize="10sp"
-                    android:visibility="gone"
-                    tools:text="简介来自 Bangumi"
-                    tools:visibility="visible" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/detailSectionReadingTitle"
-                    style="@style/ReadTraceFieldLabel"
-                    android:text="@string/detail_section_reading"
-                    android:textSize="18sp" />
-
-                <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="18dp"
-                    android:text="@string/detail_status" />
-
-                <TextView
-                    android:id="@+id/detailStatus"
-                    style="@style/ReadTraceDetailValue"
-                    android:clickable="true"
-                    android:focusable="true"
-                    tools:text="在读 ▾" />
-
-                <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/detail_rating" />
-
-                <com.example.readtrace.widget.HolographicRatingView
-                    android:id="@+id/detailRatingHolo"
-                    android:layout_width="wrap_content"
-                    android:layout_height="32dp"
-                    android:layout_marginTop="4dp" />
-
-                <TextView
-                    android:id="@+id/detailRating"
-                    style="@style/ReadTraceDetailValue"
-                    android:visibility="gone"
-                    tools:text="8.5 / 10" />
-
-                <TextView
-                    android:id="@+id/detailRemoteRatingAdopt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_card_clean"
-                    android:elevation="4dp"
-                    android:padding="10dp"
-                    android:textColor="@color/readtrace_accent"
-                    android:textSize="12sp"
-                    android:visibility="gone"
-                    tools:text="远程评分 8.5 / 10 · 点击采用"
-                    tools:visibility="visible" />
-
-                <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/detail_tags" />
-
-                <TextView
-                    android:id="@+id/detailTags"
-                    style="@style/ReadTraceDetailValue"
-                    tools:text="成长 · 日本文学" />
-
-                <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/detail_start_date" />
-
-                <TextView
-                    android:id="@+id/detailStartDate"
-                    style="@style/ReadTraceDetailValue"
-                    tools:text="2026-06-01" />
-
-                <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/detail_finish_date" />
-
-                <TextView
-                    android:id="@+id/detailFinishDate"
-                    style="@style/ReadTraceDetailValue"
-                    tools:text="2026-06-07" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
-                android:orientation="vertical">
-
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
                         android:id="@+id/detailSectionThoughtsTitle"
-                        style="@style/ReadTraceFieldLabel"
-                        android:text="@string/detail_section_thoughts"
-                        android:textSize="18sp" />
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans"
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
+                        android:text="核心感悟"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/btnDetailThoughtPolisher"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:background="@drawable/bg_gold_badge"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="5dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
                         android:text="文心雕龙"
-                        android:textColor="@color/readtrace_gold_text"
                         android:textSize="12sp"
                         android:textStyle="bold" />
-                </RelativeLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/detailShortCommentLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:tag="poster_tertiary"
+                    android:text="@string/detail_short_comment"
+                    android:textSize="11.5sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/detailShortComment"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans"
+                    android:lineSpacingExtra="6dp"
+                    android:tag="poster_ink"
+                    android:textSize="16.5sp"
+                    tools:text="靠出租时间永远变不了富。真正的财富来自不可替代的专长、敢用真名担责的信用，加上代码和媒体这种不用求人的杠杆。" />
 
                 <TextView
                     android:id="@+id/detailThoughtsEmptyHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_card_clean"
-                    android:elevation="4dp"
-                    android:lineSpacingExtra="3dp"
-                    android:padding="12dp"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="4dp"
+                    android:tag="poster_muted"
                     android:text="@string/detail_thoughts_empty_hint"
-                    android:textColor="@color/readtrace_muted"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:visibility="gone"
                     tools:visibility="visible" />
 
                 <TextView
-                    android:id="@+id/detailShortCommentLabel"
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="18dp"
-                    android:text="@string/detail_short_comment" />
-
-                <com.example.readtrace.widget.DropCapTextView
-                    android:id="@+id/detailShortComment"
-                    style="@style/ReadTraceDetailValue"
-                    android:layout_marginTop="6dp"
-                    tools:text="“像潮水一样缓慢地留下来。”" />
+                    android:id="@+id/detailReviewLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:tag="poster_tertiary"
+                    android:text="@string/detail_review"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/detailReviewLabel"
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/detail_review" />
-
-                <com.example.readtrace.widget.DropCapTextView
                     android:id="@+id/detailReview"
-                    style="@style/ReadTraceDetailValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    tools:text="“读完后仍然会想起其中的海风和沉默。”" />
+                    android:fontFamily="sans"
+                    android:lineSpacingExtra="6dp"
+                    android:tag="poster_muted"
+                    android:textSize="14.5sp"
+                    tools:text="看完后久久不能平静，那种压抑又荒诞的宿命感一直萦绕在脑海。" />
 
-                <!-- P12 🌌 双向概念脉络 chips -->
+                <!-- 双向概念脉络轻量标签 -->
                 <HorizontalScrollView
                     android:id="@+id/conceptWebScroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
+                    android:overScrollMode="never"
                     android:scrollbars="none"
                     android:visibility="gone">
 
@@ -704,15 +598,104 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal" />
                 </HorizontalScrollView>
+
+                <!-- 作品简介（折叠直排，不单独关盒子） -->
+                <LinearLayout
+                    android:id="@+id/detailDescriptionHeaderRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/detailDescriptionLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
+                        android:text="@string/detail_description"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnAiStoryAssistant"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
+                        android:text="AI 角色大纲"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/detailDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans"
+                    android:lineSpacingExtra="5dp"
+                    android:maxLines="4"
+                    android:tag="poster_muted"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    tools:text="作品简介正文，超过四行时默认折叠，点击展开全文。"
+                    tools:visibility="visible" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/detailDescriptionToggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="2dp"
+                        android:tag="poster_ink"
+                        android:text="@string/detail_description_expand"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/detailDescriptionSource"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:tag="poster_tertiary"
+                        android:textSize="11sp"
+                        android:visibility="gone"
+                        tools:text="简介来自 Bangumi"
+                        tools:visibility="visible" />
+                </LinearLayout>
             </LinearLayout>
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="24dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 5. 摘录与笔记（参考图灵魂：01 高亮方标 + 02/03 细描边方标） ═══ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
+                android:layout_marginTop="22dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -723,159 +706,80 @@
 
                     <TextView
                         android:id="@+id/detailSectionNotesTitle"
-                        style="@style/ReadTraceFieldLabel"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
                         android:text="@string/detail_section_notes"
-                        android:textSize="18sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/detailNotesCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:tag="poster_tertiary"
+                        android:textSize="11.5sp"
+                        android:visibility="gone"
+                        tools:text="· 3 条"
+                        tools:visibility="visible" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
 
                     <TextView
                         android:id="@+id/detailNotesAddButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_secondary_button"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
+                        android:paddingStart="6dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="0dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
                         android:text="@string/action_add_note"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="13sp"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
-                    android:id="@+id/detailNotesCount"
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="6dp"
-                    android:visibility="gone"
-                    tools:text="共 3 条"
-                    tools:visibility="visible" />
-
-                <TextView
                     android:id="@+id/detailNotesEmpty"
-                    style="@style/ReadTraceDetailValue"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/notes_empty_body" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="4dp"
+                    android:tag="poster_muted"
+                    android:text="@string/notes_empty_body"
+                    android:textSize="14sp" />
 
                 <LinearLayout
                     android:id="@+id/detailNotesContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical"
                     android:visibility="gone"
                     tools:visibility="visible" />
             </LinearLayout>
 
-
-            <!-- 💰 实体馆藏与藏本印记卡片 -->
-            <LinearLayout
-                android:id="@+id/detailCollectionCard"
+            <View
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
-                android:orientation="vertical">
+                android:layout_height="0.7dp"
+                android:layout_marginTop="24dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
 
-                <TextView
-                    android:id="@+id/detailCollectionTitle"
-                    style="@style/ReadTraceFieldLabel"
-                    android:text="实体馆藏与藏本印记"
-                    android:textSize="18sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/ReadTraceDetailLabel"
-                            android:text="购买渠道" />
-
-                        <TextView
-                            android:id="@+id/detailBuyChannel"
-                            style="@style/ReadTraceDetailValue"
-                            tools:text="多抓鱼 / 二手" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/ReadTraceDetailLabel"
-                            android:text="物理位置" />
-
-                        <TextView
-                            android:id="@+id/detailShelfLocation"
-                            style="@style/ReadTraceDetailValue"
-                            tools:text="客厅书架第 2 层" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/ReadTraceDetailLabel"
-                            android:text="装帧版次" />
-
-                        <TextView
-                            android:id="@+id/detailBindingType"
-                            style="@style/ReadTraceDetailValue"
-                            tools:text="精装锁线特装本" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/ReadTraceDetailLabel"
-                            android:text="购入价格" />
-
-                        <TextView
-                            android:id="@+id/detailBuyPrice"
-                            style="@style/ReadTraceDetailValue"
-                            tools:text="¥ 49.80" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- 👥 人物角色谱卡片 -->
+            <!-- ═══ 6. 人物角色谱（无框横向流） ═══ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
+                android:layout_marginTop="22dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -886,34 +790,39 @@
 
                     <TextView
                         android:id="@+id/detailSectionCharTitle"
-                        style="@style/ReadTraceFieldLabel"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
                         android:text="人物角色谱"
-                        android:textSize="18sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/detailAddCharButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_secondary_button"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
                         android:text="+ 添加角色"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="13sp"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/detailCharsEmpty"
-                    style="@style/ReadTraceDetailValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="暂无人物角色，点击右上角为作品建立出场角色谱。" />
+                    android:lineSpacingExtra="4dp"
+                    android:tag="poster_muted"
+                    android:text="暂无人物角色，点击右上角为作品建立出场角色谱。"
+                    android:textSize="14sp" />
 
                 <HorizontalScrollView
                     android:layout_width="match_parent"
@@ -932,16 +841,20 @@
                 </HorizontalScrollView>
             </LinearLayout>
 
-            <!-- 🗺️ 章节大纲与思维脑图卡片 -->
+            <!-- ═══ 7. 章节大纲（竖向 01/02/03 海报编号清单） ═══ -->
             <LinearLayout
                 android:id="@+id/detailOutlineSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
+                android:layout_marginTop="24dp"
                 android:orientation="vertical">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.7dp"
+                    android:layout_marginBottom="22dp"
+                    android:background="#24F4F3EE"
+                    android:tag="poster_divider" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -950,163 +863,63 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        style="@style/ReadTraceFieldLabel"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="章节大纲与脑图"
-                        android:textSize="18sp" />
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
+                        android:text="章节大纲与脉络"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/detailAddOutlineButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_secondary_button"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
                         android:text="+ 添加大纲"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="13sp"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/detailOutlinesEmpty"
-                    style="@style/ReadTraceDetailValue"
-                    android:layout_marginTop="12dp"
-                    android:text="暂无章节大纲，点击右上角梳理作品情节脉络与脑图要点。" />
-
-                <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:overScrollMode="never"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/detailOutlinesContainer"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:visibility="gone"
-                        tools:visibility="visible" />
-                </HorizontalScrollView>
-            </LinearLayout>
-
-            <!-- ⏳ 作品全息心路时间轴板块 -->
-            <LinearLayout
-                android:id="@+id/detailTimelineSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
-                android:orientation="vertical">
+                    android:lineSpacingExtra="4dp"
+                    android:tag="poster_muted"
+                    android:text="暂无章节大纲，点击右上角梳理作品情节脉络。"
+                    android:textSize="14sp" />
 
                 <LinearLayout
+                    android:id="@+id/detailOutlinesContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        style="@style/ReadTraceFieldLabel"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="作品时间轴"
-                        android:textSize="18sp" />
-
-                    <TextView
-                        android:id="@+id/detailTimelineFilterAll"
-                        android:layout_width="wrap_content"
-                        android:layout_height="28dp"
-                        android:background="@drawable/bg_status_chip_selected"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:text="全部"
-                        android:textColor="@color/readtrace_accent_text"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/detailTimelineFilterSessions"
-                        android:layout_width="wrap_content"
-                        android:layout_height="28dp"
-                        android:layout_marginStart="4dp"
-                        android:background="@drawable/bg_status_chip"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:text="打卡"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/detailTimelineFilterNotes"
-                        android:layout_width="wrap_content"
-                        android:layout_height="28dp"
-                        android:layout_marginStart="4dp"
-                        android:background="@drawable/bg_status_chip"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:text="摘录"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/detailTimelineExportBtn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="28dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_secondary_button"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:text="导出长图"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/detailTimelineEmpty"
-                    style="@style/ReadTraceDetailValue"
-                    android:layout_marginTop="12dp"
-                    android:text="暂无心路历程，记录阅读打卡或摘录后将自动生成时间轴。" />
-
-                <LinearLayout
-                    android:id="@+id/detailTimelineContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical"
                     android:visibility="gone"
                     tools:visibility="visible" />
             </LinearLayout>
 
-            <!-- 🕸️ 六维心智评价雷达卡片 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="24dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 8. 六维评分雷达（透明画布直融海报背景） ═══ -->
             <LinearLayout
                 android:id="@+id/detailMindprintCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
+                android:layout_marginTop="22dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -1116,88 +929,83 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        style="@style/ReadTraceFieldLabel"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="六维心智雷达"
-                        android:textSize="18sp" />
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
+                        android:text="六维评分雷达"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/detailExportWidgetBtn"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_secondary_button"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="14dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_muted"
                         android:text="微卡"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
+                        android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/detailCompareMindprintBtn"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_secondary_button"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="14dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_muted"
                         android:text="对比"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
+                        android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/detailEditMindprintBtn"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_secondary_button"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
                         android:text="评分"
-                        android:textColor="@color/readtrace_ink"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/detailMindprintSummary"
-                    style="@style/ReadTraceDetailLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:textColor="@color/readtrace_accent"
-                    android:textSize="13sp"
+                    android:fontFeatureSettings="tnum"
+                    android:tag="poster_ink"
+                    android:textSize="15sp"
                     android:textStyle="bold"
-                    tools:text="🌟 综合认知深度指数：8.2 / 10 · 深刻思辨型" />
+                    tools:text="综合指数：8.2 / 10 · 值得一读" />
 
-                <!-- 原生 Canvas 自绘制六维蛛网雷达图 -->
                 <com.example.readtrace.widget.MindprintRadarView
                     android:id="@+id/detailMindprintRadar"
                     android:layout_width="match_parent"
                     android:layout_height="220dp"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="4dp" />
 
-                <!-- 6 维进度指标网格 -->
+                <!-- 3×2 无框数据网格 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical">
 
-                    <!-- 思想深度 & 文笔意境 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1206,139 +1014,176 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
-
-                            <TextView
-                                style="@style/ReadTraceDetailLabel"
-                                android:text="思想深度" />
 
                             <TextView
                                 android:id="@+id/detailScoreDepth"
-                                style="@style/ReadTraceDetailValue"
-                                tools:text="9.0 / 10" />
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:tag="poster_ink"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                tools:text="9.0" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:tag="poster_tertiary"
+                                android:text="思想深度"
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
-
-                            <TextView
-                                style="@style/ReadTraceDetailLabel"
-                                android:text="文笔意境" />
 
                             <TextView
                                 android:id="@+id/detailScoreArtistry"
-                                style="@style/ReadTraceDetailValue"
-                                tools:text="8.5 / 10" />
-                        </LinearLayout>
-                    </LinearLayout>
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:tag="poster_ink"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                tools:text="8.5" />
 
-                    <!-- 情感共鸣 & 逻辑构架 -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:tag="poster_tertiary"
+                                android:text="文笔意境"
+                                android:textSize="11sp" />
+                        </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
-
-                            <TextView
-                                style="@style/ReadTraceDetailLabel"
-                                android:text="情感共鸣" />
 
                             <TextView
                                 android:id="@+id/detailScoreEmotion"
-                                style="@style/ReadTraceDetailValue"
-                                tools:text="9.5 / 10" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:tag="poster_ink"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                tools:text="9.5" />
 
                             <TextView
-                                style="@style/ReadTraceDetailLabel"
-                                android:text="逻辑构架" />
-
-                            <TextView
-                                android:id="@+id/detailScoreLogic"
-                                style="@style/ReadTraceDetailValue"
-                                tools:text="8.0 / 10" />
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:tag="poster_tertiary"
+                                android:text="情感共鸣"
+                                android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- 阅读阻力 & 心灵治愈 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:orientation="horizontal">
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/ReadTraceDetailLabel"
-                                android:text="阅读门槛" />
+                                android:id="@+id/detailScoreLogic"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:tag="poster_ink"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                tools:text="8.0" />
 
                             <TextView
-                                android:id="@+id/detailScoreDifficulty"
-                                style="@style/ReadTraceDetailValue"
-                                tools:text="4.0 / 10 (低门槛)" />
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:tag="poster_tertiary"
+                                android:text="逻辑构架"
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/ReadTraceDetailLabel"
-                                android:text="心灵治愈" />
+                                android:id="@+id/detailScoreDifficulty"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:tag="poster_ink"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                tools:text="4.0" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:tag="poster_tertiary"
+                                android:text="阅读门槛"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
                             <TextView
                                 android:id="@+id/detailScoreHealing"
-                                style="@style/ReadTraceDetailValue"
-                                tools:text="10.0 / 10" />
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:tag="poster_ink"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                tools:text="10.0" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:tag="poster_tertiary"
+                                android:text="心灵治愈"
+                                android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 🔮 美学情绪胶囊互动区 (P39 Phase 3) -->
+                <!-- 情绪标签 -->
                 <LinearLayout
                     android:id="@+id/detailVibeSection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="18dp"
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/ReadTraceDetailLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="美学情绪胶囊 · 点击动态注入雷达"
-                        android:textColor="@color/readtrace_accent"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
+                        android:tag="poster_tertiary"
+                        android:text="情绪标签 · 点按联动雷达"
+                        android:textSize="11.5sp" />
 
                     <com.example.readtrace.widget.FlowLayout
                         android:id="@+id/detailVibeChipsGroup"
@@ -1348,14 +1193,19 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 🗺️ 空间叙事足迹卡片 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="24dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 9. 作品时间轴（细竖线直铺画布） ═══ -->
             <LinearLayout
+                android:id="@+id/detailTimelineSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
+                android:layout_marginTop="22dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -1365,120 +1215,478 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        style="@style/ReadTraceFieldLabel"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="空间叙事足迹"
-                        android:textSize="18sp" />
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
+                        android:text="心路时间轴"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/detailAddLocationBtn"
+                        android:id="@+id/detailTimelineFilterAll"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_secondary_button"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="sans"
-                        android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:text="+ 添加地标"
-                        android:textColor="@color/readtrace_ink"
-                        android:textSize="13sp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="全部"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/detailTimelineFilterSessions"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="打卡"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/detailTimelineFilterNotes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="14dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="摘录"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/detailTimelineExportBtn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
+                        android:text="导出"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
-                    android:id="@+id/detailLocationsEmpty"
-                    style="@style/ReadTraceDetailValue"
-                    android:layout_marginTop="12dp"
-                    android:text="暂无空间地标，点击右上角记录与这部作品相关的地方。" />
-
-                <LinearLayout
-                    android:id="@+id/detailLocationsContainer"
+                    android:id="@+id/detailTimelineEmpty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:tag="poster_muted"
+                    android:text="暂无心路历程，记录打卡或摘录后自动生成。"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/detailTimelineContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
                     android:orientation="vertical"
                     android:visibility="gone"
                     tools:visibility="visible" />
             </LinearLayout>
 
-            <!-- 🔗 灵犀共鸣 · 相似心智作品推荐 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="20dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 10. 空间叙事足迹 ═══ -->
+            <LinearLayout
+                android:id="@+id/detailLocationsSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.04"
+                        android:tag="poster_tertiary"
+                        android:text="空间叙事足迹"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/detailAddLocationBtn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:tag="poster_accent_text"
+                        android:text="+ 添加地标"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/detailLocationsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:tag="poster_muted"
+                    android:text="暂无空间地标，点击右上角记录与作品相关的地点。"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/detailLocationsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="24dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 11. 相似作品（点按切换进入另一部作品的专属全屏色彩世界） ═══ -->
             <LinearLayout
                 android:id="@+id/detailSimilarSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
+                android:layout_marginTop="22dp"
                 android:orientation="vertical">
 
                 <TextView
-                    style="@style/ReadTraceFieldLabel"
-                    android:text="心智相似作品"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFamily="sans"
-                    android:text="基于六维认知雷达、媒介分类与作者文化源流智能匹配"
-                    android:textColor="@color/readtrace_muted"
-                    android:textSize="12.5sp" />
+                    android:letterSpacing="0.04"
+                    android:tag="poster_tertiary"
+                    android:text="相似作品"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/detailSimilarEmpty"
-                    style="@style/ReadTraceDetailValue"
-                    android:layout_marginTop="12dp"
-                    android:text="书架藏书不足或暂无足够心智样本进行相似推荐。"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:tag="poster_muted"
+                    android:text="作品数量不足，暂无相似推荐。"
+                    android:textSize="13.5sp"
                     android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/detailSimilarContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical" />
             </LinearLayout>
 
+            <!-- ═══ 12. 实体收藏（仅书籍且有记录时出现） ═══ -->
+            <LinearLayout
+                android:id="@+id/detailCollectionCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.7dp"
+                    android:layout_marginBottom="20dp"
+                    android:background="#24F4F3EE"
+                    android:tag="poster_divider" />
+
+                <TextView
+                    android:id="@+id/detailCollectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.04"
+                    android:tag="poster_tertiary"
+                    android:text="实体收藏"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="poster_tertiary"
+                            android:text="购买渠道"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/detailBuyChannel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:tag="poster_muted"
+                            android:textSize="13sp"
+                            tools:text="多抓鱼" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="poster_tertiary"
+                            android:text="位置"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/detailShelfLocation"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:tag="poster_muted"
+                            android:textSize="13sp"
+                            tools:text="客厅书架" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="poster_tertiary"
+                            android:text="装帧"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/detailBindingType"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:tag="poster_muted"
+                            android:textSize="13sp"
+                            tools:text="精装" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="poster_tertiary"
+                            android:text="价格"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/detailBuyPrice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFeatureSettings="tnum"
+                            android:tag="poster_muted"
+                            android:textSize="13sp"
+                            tools:text="¥ 49.80" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginTop="26dp"
+                android:background="#24F4F3EE"
+                android:tag="poster_divider" />
+
+            <!-- ═══ 13. 极简出版版权页脚（替代旧版 封面地址 + 时间信息 大卡片） ═══ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
-                android:background="@drawable/bg_card_clean"
-                    android:padding="16dp"
-                android:elevation="7dp"
                 android:orientation="vertical">
 
                 <TextView
-                    style="@style/ReadTraceFieldLabel"
-                    android:text="@string/detail_section_time"
-                    android:textSize="18sp" />
+                    android:id="@+id/detailTags"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="3dp"
+                    android:tag="poster_tertiary"
+                    android:textSize="12sp"
+                    tools:text="国漫 · 2026年 · 民俗玄幻 · 道诡异仙" />
 
                 <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="18dp"
-                    android:text="@string/detail_created_at" />
+                    android:id="@+id/detailColophonDates"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFeatureSettings="tnum"
+                    android:lineSpacingExtra="3dp"
+                    android:tag="poster_tertiary"
+                    android:textSize="11.5sp"
+                    tools:text="开始 2026-12-05 · 完成 尚未记录" />
 
                 <TextView
-                    android:id="@+id/detailCreatedAt"
-                    style="@style/ReadTraceDetailValue"
-                    tools:text="2026-06-07 15:20" />
-
-                <TextView
-                    style="@style/ReadTraceDetailLabel"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/detail_updated_at" />
-
-                <TextView
-                    android:id="@+id/detailUpdatedAt"
-                    style="@style/ReadTraceDetailValue"
-                    tools:text="2026-06-07 16:10" />
+                    android:id="@+id/detailColophonTimestamps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFeatureSettings="tnum"
+                    android:tag="poster_tertiary"
+                    android:textSize="11sp"
+                    tools:text="录入 2026-12-20 18:35 · 更新 2026-12-20 18:35" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+
+    <!-- ═══ 固定极简顶栏（滚过后渐显画布底色与作品标题，永不遮挡正文） ═══ -->
+    <LinearLayout
+        android:id="@+id/detailTopBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="14dp">
+
+            <ImageView
+                android:id="@+id/detailBackButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/action_back"
+                android:focusable="true"
+                android:padding="9dp"
+                android:src="@drawable/ic_poster_back" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/detailIndexLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="0.06"
+                    android:tag="poster_muted"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="NO.1228" />
+
+                <TextView
+                    android:id="@+id/detailTopBarTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alpha="0"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:tag="poster_ink"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    tools:text="火旺" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/detailMediaBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="sans"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                tools:text="番剧" />
+
+            <ImageView
+                android:id="@+id/btnToggleFavorite"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="我的最爱"
+                android:focusable="true"
+                android:padding="9dp"
+                android:src="@drawable/ic_heart_outline" />
+
+            <ImageView
+                android:id="@+id/detailMoreButton"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="更多操作"
+                android:focusable="true"
+                android:padding="8dp"
+                android:src="@drawable/ic_poster_more" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/detailTopBarDivider"
+            android:layout_width="match_parent"
+            android:layout_height="0.7dp"
+            android:alpha="0"
+            android:background="#24F4F3EE"
+            android:tag="poster_divider" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -50,7 +50,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="@string/trash_title"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="24sp"
                         android:textStyle="bold" />
 
@@ -60,7 +60,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="sans"
                         android:text="@string/trash_subtitle"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -68,7 +68,7 @@
                     android:id="@+id/trashClearAllButton"
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
-                    android:background="@drawable/bg_danger_button"
+                    android:background="@drawable/bg_danger_tinted_button"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans"
@@ -76,7 +76,7 @@
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
                     android:text="@string/action_clear_all_trash"
-                    android:textColor="@color/readtrace_on_danger"
+                    android:textColor="@color/readtrace_danger_text"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -98,7 +98,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="@string/trash_tab_books"
-                    android:textColor="@color/readtrace_accent_text" />
+                    android:textColor="?attr/rtAccentText" />
 
                 <TextView
                     android:id="@+id/trashTabNotes"
@@ -111,7 +111,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="@string/trash_tab_notes"
-                    android:textColor="@color/readtrace_ink" />
+                    android:textColor="?attr/rtInk" />
             </LinearLayout>
 
             <!-- 空状态提示 -->
@@ -123,7 +123,7 @@
                 android:fontFamily="sans"
                 android:gravity="center"
                 android:text="@string/trash_empty_books"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="15sp"
                 android:visibility="gone"
                 tools:visibility="visible" />

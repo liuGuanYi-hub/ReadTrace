@@ -24,9 +24,10 @@ object UserPreferencesManager {
     private const val KEY_PREFIX_GRID_LIBRARY = "pref_is_grid_view_library"
     private const val KEY_PREFIX_GRID_HUB = "pref_is_grid_view_hub_"
     private const val KEY_NIGHT_MODE = "night_mode"
+    private const val KEY_THEME_STYLE = "theme_style_id"
     private const val KEY_LAST_SHOWN_VERSION = "key_last_shown_version"
 
-    // --- 🌗 夜间模式 (readtrace_theme_prefs) ---
+    // --- 🌗 夜间模式与全局主题风格 (readtrace_theme_prefs) ---
 
     fun getNightMode(context: Context): Int =
         context.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE)
@@ -36,6 +37,18 @@ object UserPreferencesManager {
         context.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE)
             .edit()
             .putInt(KEY_NIGHT_MODE, mode)
+            .apply()
+    }
+
+    /** 全局主题风格编号：1=柔雾蓝（默认），2=宣纸苔绿，3=素纸墨炭，4=雾瓷靛蓝 */
+    fun getThemeStyleId(context: Context): Int =
+        context.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE)
+            .getInt(KEY_THEME_STYLE, 1)
+
+    fun setThemeStyleId(context: Context, styleId: Int) {
+        context.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_THEME_STYLE, styleId)
             .apply()
     }
 

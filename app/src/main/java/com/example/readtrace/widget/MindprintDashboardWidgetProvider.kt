@@ -37,18 +37,18 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
     private val classicTwinPairs = listOf(
         TwinResonancePreset("百年孤独", "EVA", "存在主义思辨 · 终极孤独", 94),
         TwinResonancePreset("小王子", "紫罗兰永恒花园", "爱的驯服 · 治愈救赎", 96),
-        TwinResonancePreset("三体", "魔法少女小圆", "宇宙宿命 · 哲学神域", 95),
-        TwinResonancePreset("挪威的森林", "孤独摇滚", "青春迷茫 · 孤独摇滚", 93),
-        TwinResonancePreset("老人与海", "强风吹拂", "坚韧意志 · 极限超越", 94),
-        TwinResonancePreset("解忧杂货店", "夏目友人帐", "人情温暖 · 羁绊守候", 95),
-        TwinResonancePreset("罪与罚", "灵能百分百", "正义边界 · 受难与救赎", 92),
-        TwinResonancePreset("白夜行", "来自深渊", "深渊互持 · 残酷救赎", 94),
-        TwinResonancePreset("基督山伯爵", "JOJO", "黄金精神 · 意志传承", 93),
-        TwinResonancePreset("边城", "夏日重现", "纯美爱恋 · 故乡清冽", 91),
-        TwinResonancePreset("晴る (Haru)", "紫罗兰永恒花园", "物哀音律 · 澄澈释怀", 98),
-        TwinResonancePreset("嘘じゃない (No Lie)", "孤独摇滚！", "疾走真夜中 · 放克共鸣", 97),
-        TwinResonancePreset("アポリア (Aporia)", "三体", "宇宙求索 · 真理追寻", 96),
-        TwinResonancePreset("花一匁 (Hanaichimonme)", "女神异闻录5皇家版", "叛逆放克 · 潮酷心声", 95),
+        TwinResonancePreset("三体", "魔法少女小圆", "科幻与哲学思辨", 95),
+        TwinResonancePreset("挪威的森林", "孤独摇滚", "青春与孤独", 93),
+        TwinResonancePreset("老人与海", "强风吹拂", "意志与坚持", 94),
+        TwinResonancePreset("解忧杂货店", "夏目友人帐", "温情与日常", 95),
+        TwinResonancePreset("罪与罚", "灵能百分百", "选择与成长", 92),
+        TwinResonancePreset("白夜行", "来自深渊", "沉重叙事与羁绊", 94),
+        TwinResonancePreset("基督山伯爵", "JOJO", "复仇与意志", 93),
+        TwinResonancePreset("边城", "夏日重现", "故乡与青春", 91),
+        TwinResonancePreset("晴る (Haru)", "紫罗兰永恒花园", "柔和抒情", 98),
+        TwinResonancePreset("嘘じゃない (No Lie)", "孤独摇滚！", "轻快摇滚", 97),
+        TwinResonancePreset("アポリア (Aporia)", "三体", "探索与求知", 96),
+        TwinResonancePreset("花一匁 (Hanaichimonme)", "女神异闻录5皇家版", "风格鲜明", 95),
     )
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -82,7 +82,7 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
 
         var singleBook: Book? = null
         var singleMindprint = BookMindprint(bookId = -1)
-        var singleQuote = "“每一道心智印记，都是与文字的永恒交汇。”"
+        var singleQuote = "记录看过的作品，也记录当时的自己。"
 
         if (isTwinMode) {
             val preset = classicTwinPairs[(rotationSlot - 1) % classicTwinPairs.size]
@@ -121,18 +121,18 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
             views.setImageViewBitmap(R.id.widgetRadarImage, radarBitmap)
 
             if (isTwinMode && twinBookA != null && twinBookB != null) {
-                views.setTextViewText(R.id.widgetDashboardHeaderTitle, "✨ 跨媒介双生共鸣 · ${twinSimilarity}%")
+                views.setTextViewText(R.id.widgetDashboardHeaderTitle, "作品对比 · 相似度 ${twinSimilarity}%")
                 views.setTextViewText(
                     R.id.widgetDashboardBookTitle,
                     "${twinBookA.mediaType.emoji}《${twinBookA.title}》⇋ ${twinBookB.mediaType.emoji}《${twinBookB.title}》",
                 )
                 views.setTextViewText(
                     R.id.widgetDashboardBookAuthor,
-                    "★ $twinTrait ★",
+                    twinTrait,
                 )
 
-                val quoteA = twinBookA.shortComment?.takeIf { it.isNotBlank() } ?: "沉思于此"
-                val quoteB = twinBookB.shortComment?.takeIf { it.isNotBlank() } ?: "共鸣于心"
+                val quoteA = twinBookA.shortComment?.takeIf { it.isNotBlank() } ?: "暂无短评"
+                val quoteB = twinBookB.shortComment?.takeIf { it.isNotBlank() } ?: "暂无短评"
                 views.setTextViewText(
                     R.id.widgetDashboardQuote,
                     "“$quoteA” ⇋ “$quoteB”",
@@ -159,14 +159,14 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.widgetDashboardRoot, pendingIntent)
             } else {
-                views.setTextViewText(R.id.widgetDashboardHeaderTitle, "✨ 阅痕 · 心智看板")
+                views.setTextViewText(R.id.widgetDashboardHeaderTitle, "阅痕 · 作品看板")
                 views.setTextViewText(
                     R.id.widgetDashboardBookTitle,
-                    if (singleBook != null) "${singleBook.mediaType.emoji} 《${singleBook.title}》" else "📖 阅痕书房",
+                    if (singleBook != null) "${singleBook.mediaType.emoji} 《${singleBook.title}》" else "阅痕",
                 )
                 views.setTextViewText(
                     R.id.widgetDashboardBookAuthor,
-                    if (singleBook != null) "${singleBook.author ?: "未知作者"} · ${singleBook.category ?: "典藏"}" else "暂无在读书籍",
+                    if (singleBook != null) "${singleBook.author ?: "未知作者"} · ${singleBook.category ?: "未分类"}" else "暂无在读书籍",
                 )
                 views.setTextViewText(R.id.widgetDashboardQuote, "“$singleQuote”")
                 views.setTextViewText(

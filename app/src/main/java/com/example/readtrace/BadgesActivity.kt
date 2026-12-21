@@ -43,7 +43,7 @@ class BadgesActivity : AppCompatActivity() {
         badgeOverallPrompt = findViewById(R.id.badgeOverallPrompt)
         badgesContainer = findViewById(R.id.badgesContainer)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         renderBadges()
 
@@ -87,12 +87,12 @@ class BadgesActivity : AppCompatActivity() {
             if (badge.isUnlocked) {
                 statusPill.setText(R.string.badge_status_unlocked)
                 statusPill.setBackgroundResource(R.drawable.bg_status_pill)
-                statusPill.setTextColor(ContextCompat.getColor(this, R.color.readtrace_accent))
+                statusPill.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccent))
                 card.alpha = 1.0f
             } else {
                 statusPill.setText(R.string.badge_status_locked)
                 statusPill.setBackgroundResource(R.drawable.bg_secondary_button)
-                statusPill.setTextColor(ContextCompat.getColor(this, R.color.readtrace_muted))
+                statusPill.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtMuted))
                 card.alpha = 0.85f
             }
 

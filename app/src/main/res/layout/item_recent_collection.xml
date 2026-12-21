@@ -37,7 +37,7 @@
             android:fontFamily="serif"
             android:gravity="center"
             android:padding="4dp"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="11sp"
             android:visibility="gone" />
     </FrameLayout>
@@ -63,7 +63,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans"
                 android:maxLines="1"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 tools:text="影之刃零" />
@@ -79,7 +79,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="7dp"
                 android:paddingBottom="2dp"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 tools:text="今天 18:35" />
@@ -93,7 +93,7 @@
             android:ellipsize="end"
             android:fontFamily="sans"
             android:maxLines="1"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12sp"
             tools:text="游戏 · 灵游坊 (S-GAME)" />
 
@@ -109,7 +109,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_gold_text"
+                android:textColor="?attr/rtGoldText"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="★ 9.0" />
@@ -120,7 +120,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11.5sp"
                 tools:text="已通关" />
         </LinearLayout>

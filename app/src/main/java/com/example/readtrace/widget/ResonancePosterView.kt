@@ -89,7 +89,7 @@ class ResonancePosterView @JvmOverloads constructor(
             Color.parseColor("#33C84B31"),
         ),
         CYBER(
-            "⚡ 赛博双生",
+            "霓虹",
             intArrayOf(Color.parseColor("#080B10"), Color.parseColor("#0D1424"), Color.parseColor("#140A1E")),
             Color.parseColor("#0F172A"),
             Color.parseColor("#16223A"),
@@ -140,7 +140,7 @@ class ResonancePosterView @JvmOverloads constructor(
     private var bookB: Book? = null
     private var mindprintB: BookMindprint? = null
     private var similarity: Int = 96
-    private var resonanceTrait: String = "跨媒介关联 · 心智契合"
+    private var resonanceTrait: String = "跨媒介关联"
 
     private var cachedCoverA: Bitmap? = null
     private var cachedCoverB: Bitmap? = null
@@ -352,7 +352,7 @@ class ResonancePosterView @JvmOverloads constructor(
         textPaint.color = t.accentAColor
         textPaint.textSize = 38f * scale
         textPaint.isFakeBoldText = true
-        canvas.drawText("READTRACE RESONANCE · 双生心智联票", box.left + pad, headerY, textPaint)
+        canvas.drawText("READTRACE · 作品对比海报", box.left + pad, headerY, textPaint)
 
         val lineY = headerY + 20f * scale
         paint.color = t.perforationColor
@@ -361,7 +361,7 @@ class ResonancePosterView @JvmOverloads constructor(
         canvas.drawLine(box.left + pad, lineY, box.right - pad, lineY, paint)
 
         // B. 顶部契合度微胶囊（特质文案过长时自动缩字号适配，避免胶囊超宽、文字溢出重叠）
-        val badgeText = "★ $resonanceTrait · $similarity% 心智契合 ★"
+        val badgeText = "$resonanceTrait · 相似度 $similarity%"
         val badgePad = 44f * scale
         val maxBadgeW = w - pad * 2
         var badgeTextSize = 29f * scale
@@ -601,7 +601,7 @@ class ResonancePosterView @JvmOverloads constructor(
         textPaint.isFakeBoldText = false
         textPaint.color = t.subTextColor
 
-        val metaText = "${book.author ?: "佚名"} · ${book.category ?: "典藏作品"} · ★ $ratingStr"
+        val metaText = "${book.author ?: "佚名"} · ${book.category ?: "作品"} · ★ $ratingStr"
         val metaEllip = TextUtils.ellipsize(metaText, TextPaint(textPaint), width - 40f * scale, TextUtils.TruncateAt.END).toString()
         canvas.drawText(metaEllip, contentCenterX, metaY + 26f * scale, textPaint)
 
@@ -609,7 +609,7 @@ class ResonancePosterView @JvmOverloads constructor(
         val quoteY = metaY + 52f * scale
         val rawQuote = book.shortComment.takeUnless { it.isNullOrBlank() }
             ?: book.review.takeUnless { it.isNullOrBlank() }
-            ?: "精神印记，静默于心底。"
+            ?: "暂无短评"
         val cleanQuote = rawQuote.trim('“', '”', '"', ' ')
         val formattedQuote = "“$cleanQuote”"
 
@@ -688,7 +688,7 @@ class ResonancePosterView @JvmOverloads constructor(
         textPaint.textSize = 38f * scale
         textPaint.isFakeBoldText = true
         textPaint.color = t.textColor
-        canvas.drawText("🌌 双星深度心智共鸣与六维雷达", left + 28f * scale, headY, textPaint)
+        canvas.drawText("六维评分对比", left + 28f * scale, headY, textPaint)
 
         // 图例：ALPHA 琥珀金 vs OMEGA 幻夜紫 (加大至 28sp)
         textPaint.textAlign = Paint.Align.RIGHT
@@ -864,7 +864,7 @@ class ResonancePosterView @JvmOverloads constructor(
         drawPolygon(canvas, cx, cy, radius, scoresB, t.accentBColor, 80, scale)
 
         // 5. 中心共鸣星核胶囊 (加大至 58px 高度，28sp 加粗文字)
-        val centerText = "⚡ $similarity% 共鸣星核"
+        val centerText = "相似度 $similarity%"
         textPaint.textSize = 28f * scale
         val cW = textPaint.measureText(centerText) + 48f * scale
         val cH = 58f * scale
@@ -886,7 +886,7 @@ class ResonancePosterView @JvmOverloads constructor(
         canvas.drawText(centerText, cx, cy + 9.5f * scale, textPaint)
 
         // 6. 双生共鸣心智特质解析微文案 (加大至 29sp)
-        val insightText = "「 跨越媒介叙事容器 · 殊途同归的精神共鸣 」"
+        val insightText = "跨媒介评分特征对比"
         textPaint.color = t.accentAColor
         textPaint.textSize = 29f * scale
         textPaint.isFakeBoldText = false
@@ -966,7 +966,7 @@ class ResonancePosterView @JvmOverloads constructor(
         textPaint.color = t.subTextColor
         textPaint.textSize = 20f * scale
         textPaint.isFakeBoldText = false
-        val curDate = SimpleDateFormat("yyyy.MM.dd · 精神印记", Locale.getDefault()).format(Date())
+        val curDate = SimpleDateFormat("yyyy.MM.dd · 阅痕", Locale.getDefault()).format(Date())
         canvas.drawText(curDate, stampRect.centerX(), top + stampH + 64f * scale, textPaint)
 
         val codeNum = ((bookA?.id ?: 100) * 1000 + (bookB?.id ?: 200)) % 9000 + 1000
@@ -1000,7 +1000,7 @@ class ResonancePosterView @JvmOverloads constructor(
         textPaint.color = t.accentBColor
         textPaint.textSize = 20f * scale
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("双生契印", sealCX, sealCY + 7f * scale, textPaint)
+        canvas.drawText("阅痕对比", sealCX, sealCY + 7f * scale, textPaint)
     }
 
     private fun drawBarcode(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, color: Int, scale: Float) {

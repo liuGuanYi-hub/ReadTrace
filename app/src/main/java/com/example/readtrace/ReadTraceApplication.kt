@@ -33,6 +33,11 @@ class ReadTraceApplication : Application() {
         // 幂等（ExistingPeriodicWorkPolicy.KEEP），进程反复重启也不会堆积任务。
         com.example.readtrace.work.ContentRefreshWorker.schedule(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
+                // 全局主题风格叠加必须在每个 Activity setContentView 之前完成
+                ThemeHelper.applyPaletteOverlay(activity)
+            }
+
             override fun onActivityResumed(activity: Activity) {
                 // 唱机在其他页面持续播放时，悬浮「返回唱机」胶囊随页面自动挂载
                 VinylNowPlayingFloat.install(activity)

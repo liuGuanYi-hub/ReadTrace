@@ -36,7 +36,7 @@ enum class WidgetCardTheme(
     ),
     OBSIDIAN_GOLD(
         displayName = "👑 深邃黑曜金",
-        description = "纯粹黑曜石 · 流光琥珀金 · 高贵典藏质感",
+        description = "深黑底色与暖金点缀",
         bgColor = Color.parseColor("#0E110F"),
         cardBgColor = Color.parseColor("#181C19"),
         strokeColor = Color.parseColor("#33E0A96D"),
@@ -51,7 +51,7 @@ enum class WidgetCardTheme(
         radarAxisColor = Color.parseColor("#2C261D"),
     ),
     CYBER_EMERALD(
-        displayName = "🧪 赛博荧光绿",
+        displayName = "荧光绿",
         description = "深邃夜蓝 · 极光荧光绿 · 前沿科幻感",
         bgColor = Color.parseColor("#0B1210"),
         cardBgColor = Color.parseColor("#111D19"),

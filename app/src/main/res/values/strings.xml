@@ -87,10 +87,10 @@
     <string name="detail_description">作品简介</string>
     <string name="detail_description_expand">展开全文 ▾</string>
     <string name="detail_description_collapse">收起 ▴</string>
-    <string name="detail_thoughts_empty_hint">✦ 这是从外部导入的骨架档案，还没有留下你的想法。点这里补上简短评价或读后感，让它真正属于你。</string>
+    <string name="detail_thoughts_empty_hint">这是从外部导入的条目，还没有写下想法。点这里补上短评或感想。</string>
     <string name="detail_created_at">创建时间</string>
     <string name="detail_updated_at">更新时间</string>
-    <string name="detail_remote_rating_adopt">✦ 远程评分 %1$s / 5（%2$s）· 点击采用</string>
+    <string name="detail_remote_rating_adopt">外部评分 %1$s / 5（%2$s）· 点击采用</string>
     <string name="detail_remote_rating_adopted">已采用远程评分</string>
     <string name="not_recorded">尚未记录</string>
     <string name="book_not_found">这本书已经不在当前书架中</string>
@@ -147,8 +147,8 @@
     <string name="cover_selected_success">封面已选择并裁切</string>
     <string name="cover_selected_failed">图片处理失败，请重试</string>
     <string name="cover_removed">已移除封面</string>
-    <string name="badges_activity_title">成就勋章大厅</string>
-    <string name="badges_activity_subtitle">每一次阅读与记录，都是时光的加冕</string>
+    <string name="badges_activity_title">成就勋章</string>
+    <string name="badges_activity_subtitle">记录每一次完成与摘录</string>
     <string name="badge_status_unlocked">已解锁</string>
     <string name="badge_status_locked">未解锁</string>
     <string name="media_type_book">书籍</string>
@@ -158,7 +158,7 @@
     <string name="media_type_music">音乐</string>
     <string name="field_media_type">作品载体类型</string>
     <string name="backup_activity_title">数据备份与导出</string>
-    <string name="backup_activity_subtitle">数据安全至上，让个人精神财富随身带走</string>
+    <string name="backup_activity_subtitle">本地数据随时导出与恢复</string>
     <string name="backup_section_export">全量导出与跨平台文集</string>
     <string name="backup_json_title">全量 JSON 备份包 (.json)</string>
     <string name="backup_json_desc">完整打包所有作品、评分、标签、评论及全部关联笔记，支持跨设备一键迁移无损复原</string>
@@ -179,7 +179,7 @@
 
     <!-- 桌面小组件 (AppWidgets) -->
     <string name="widget_daily_quote_name">阅痕 · 每日金句便签</string>
-    <string name="widget_daily_quote_desc">典雅桌面便签，展示金句摘录，支持一键「换一句」轮播与直达作品印记</string>
+    <string name="widget_daily_quote_desc">桌面便签，展示摘录金句，支持换一句与直达作品详情</string>
     <string name="widget_currently_reading_name">阅痕 · 在读作品进度</string>
     <string name="widget_currently_reading_desc">展示当前在读书目与进度条，支持一键直达作品详情</string>
 </resources>

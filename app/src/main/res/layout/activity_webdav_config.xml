@@ -4,7 +4,7 @@
     android:id="@+id/webdavRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/readtrace_background"
+    android:background="?attr/rtBackground"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -14,7 +14,7 @@
         android:layout_marginTop="12dp"
         android:fontFamily="sans"
         android:text="WebDAV 数据主权同步"
-        android:textColor="@color/readtrace_ink"
+        android:textColor="?attr/rtInk"
         android:textSize="22sp"
         android:textStyle="bold" />
 
@@ -24,7 +24,7 @@
         android:layout_marginTop="6dp"
         android:lineSpacingExtra="2dp"
         android:text="兼容坚果云 / Nextcloud / 群晖威联通 NAS。数据仅存你自己的服务器，拉推双向内容级去重合并。"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="12.5sp" />
 
     <EditText
@@ -37,8 +37,8 @@
         android:inputType="textUri"
         android:paddingHorizontal="14dp"
         android:paddingVertical="13dp"
-        android:textColor="@color/readtrace_ink"
-        android:textColorHint="@color/readtrace_muted"
+        android:textColor="?attr/rtInk"
+        android:textColorHint="?attr/rtMuted"
         android:textSize="13.5sp" />
 
     <EditText
@@ -51,8 +51,8 @@
         android:inputType="text"
         android:paddingHorizontal="14dp"
         android:paddingVertical="13dp"
-        android:textColor="@color/readtrace_ink"
-        android:textColorHint="@color/readtrace_muted"
+        android:textColor="?attr/rtInk"
+        android:textColorHint="?attr/rtMuted"
         android:textSize="13.5sp" />
 
     <EditText
@@ -65,8 +65,8 @@
         android:inputType="textPassword"
         android:paddingHorizontal="14dp"
         android:paddingVertical="13dp"
-        android:textColor="@color/readtrace_ink"
-        android:textColorHint="@color/readtrace_muted"
+        android:textColor="?attr/rtInk"
+        android:textColorHint="?attr/rtMuted"
         android:textSize="13.5sp" />
 
     <TextView
@@ -74,7 +74,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="12.5sp" />
 
     <LinearLayout
@@ -95,7 +95,7 @@
             android:gravity="center"
             android:padding="13dp"
             android:text="测试连接"
-            android:textColor="@color/readtrace_ink"
+            android:textColor="?attr/rtInk"
             android:textSize="13.5sp"
             android:textStyle="bold" />
 
@@ -111,7 +111,7 @@
             android:gravity="center"
             android:padding="13dp"
             android:text="立即同步"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtPrimaryBtnText"
             android:textSize="13.5sp"
             android:textStyle="bold" />
     </LinearLayout>

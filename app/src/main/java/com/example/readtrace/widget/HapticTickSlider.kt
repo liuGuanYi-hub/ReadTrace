@@ -77,7 +77,7 @@ class HapticTickSlider @JvmOverloads constructor(
     private val thumbRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3f
-        color = Color.parseColor("#E5C07B")
+        color = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor("#64B5FF"))
     }
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -97,9 +97,11 @@ class HapticTickSlider @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        val c1 = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccent, Color.parseColor("#0A84FF"))
+        val c2 = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor("#64B5FF"))
         activeTrackPaint.shader = LinearGradient(
             0f, 0f, w.toFloat(), 0f,
-            intArrayOf(Color.parseColor("#5E9E71"), Color.parseColor("#E5C07B")),
+            intArrayOf(c1, c2),
             null,
             Shader.TileMode.CLAMP,
         )

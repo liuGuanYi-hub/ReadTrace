@@ -80,7 +80,7 @@ object CommunityRepository {
         val comment = CommunityComment(
             id = UUID.randomUUID().toString(),
             exhibitionId = exhibitionId,
-            userName = userName.ifBlank { "漫游读者" },
+            userName = userName.ifBlank { "本地访客" },
             userAvatar = listOf("🌿", "🌌", "🕯️", "🌊", "🌙", "🦉", "🎨").random(),
             content = content,
             createdAt = now,
@@ -105,7 +105,7 @@ object CommunityRepository {
         val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
         val exhibition = CommunityExhibition(
             id = USER_EXHIBITION_PREFIX + UUID.randomUUID().toString(),
-            authorName = authorName.ifBlank { "深居漫步者" },
+            authorName = authorName.ifBlank { "本地访客" },
             authorAvatar = authorAvatar.ifBlank { "🦉" },
             title = title,
             themeDescription = description,
@@ -154,20 +154,20 @@ object CommunityRepository {
         )
 
         val booksGroup3 = listOf(
-            Book(id = 301, title = "白夜行", author = "东野圭吾", category = "悬疑", rating = 9.5, status = BookStatus.FINISHED, shortComment = "我的天空里没有太阳，总是黑夜，但并不暗，因为有东西代替了太阳。", review = "残酷而深沉的灵魂共生悲歌。"),
+            Book(id = 301, title = "白夜行", author = "东野圭吾", category = "悬疑", rating = 9.5, status = BookStatus.FINISHED, shortComment = "我的天空里没有太阳，总是黑夜，但并不暗，因为有东西代替了太阳。", review = "两个人之间长达十九年的阴影与纠缠。"),
             Book(id = 302, title = "解忧杂货店", author = "东野圭吾", category = "治愈", rating = 9.1, status = BookStatus.FINISHED, shortComment = "如果把你的地图比作一张白纸，那么你才可以随心所欲地描绘任何壮丽的地图。", review = "跨越三十年的时空信箱，温暖人心的善良回响。"),
             Book(id = 303, title = "人间失格", author = "太宰治", category = "随笔", rating = 8.8, status = BookStatus.FINISHED, shortComment = "回首往事，我的一生充斥着可耻的记忆。在这个世间，唯一可以称得上真理的，是一切都会过去的。", review = "对脆弱心灵的极致解剖。"),
         )
 
         val booksGroup4 = listOf(
             Book(id = 401, title = "活着", author = "余华", category = "历史", rating = 9.6, status = BookStatus.FINISHED, shortComment = "人是为了活着本身而活着的，而不是为了活着之外的任何事物所活着。", review = "苦难中生生不息的中国民间生命力。"),
-            Book(id = 402, title = "老人与海", author = "海明威", category = "小说", rating = 9.4, status = BookStatus.FINISHED, shortComment = "一个人并不是生来要给打败的，你尽可以消灭他，可就是打不败他。", review = "坚硬硬汉灵魂对大海与命运的壮烈搏击。"),
+            Book(id = 402, title = "老人与海", author = "海明威", category = "小说", rating = 9.4, status = BookStatus.FINISHED, shortComment = "一个人并不是生来要给打败的，你尽可以消灭他，可就是打不败他。", review = "极简文字下的尊严与韧性。"),
         )
 
         memoryExhibitions.add(
             CommunityExhibition(
                 id = "ex-001",
-                authorName = "林栖阁主",
+                authorName = "林间",
                 authorAvatar = "🌌",
                 title = "荒谬与微光：存在主义思想展台",
                 themeDescription = "精选加缪、圣埃克苏佩里与毛姆的代表作。在荒谬的世界中寻得内心的平静与热爱。",
@@ -184,7 +184,7 @@ object CommunityRepository {
         memoryExhibitions.add(
             CommunityExhibition(
                 id = "ex-002",
-                authorName = "墨白书童",
+                authorName = "墨白",
                 authorAvatar = "🕯️",
                 title = "警世寓言：反乌托邦与群体反思",
                 themeDescription = "奥威尔与加缪笔下的极权预言与人道抗争，让人在沉思中保持清醒。",
@@ -201,7 +201,7 @@ object CommunityRepository {
         memoryExhibitions.add(
             CommunityExhibition(
                 id = "ex-003",
-                authorName = "秋水寻光",
+                authorName = "秋水",
                 authorAvatar = "🌿",
                 title = "东野圭吾的白夜与暖阳",
                 themeDescription = "从极致黑暗的《白夜行》到极致治愈的《解忧杂货店》，探索人性的两极。",
@@ -218,7 +218,7 @@ object CommunityRepository {
         memoryExhibitions.add(
             CommunityExhibition(
                 id = "ex-004",
-                authorName = "沧海一粟",
+                authorName = "阿海",
                 authorAvatar = "🌊",
                 title = "韧性与生生不息：大地上的搏击",
                 themeDescription = "从富贵到圣地亚哥，看普通生命如何在命运巨浪中活出不屈尊严。",
@@ -233,11 +233,11 @@ object CommunityRepository {
         )
 
         memoryComments["ex-001"] = mutableListOf(
-            CommunityComment("c-1", "ex-001", "风语者", "🌿", "3D 视角看这个展厅太有质感了！已转存《局外人》到我的书架。", "2026-08-20 19:10"),
-            CommunityComment("c-2", "ex-001", "素年锦时", "☕", "加缪和圣埃克苏佩里的组合深得我心，支持阁主！", "2026-08-21 08:30"),
+            CommunityComment("c-1", "ex-001", "阿川", "🌿", "这个书单整理得不错，已把《局外人》加入书架。", "2026-08-20 19:10"),
+            CommunityComment("c-2", "ex-001", "林间", "☕", "加缪和圣埃克苏佩里放在一起很合适。", "2026-08-21 08:30"),
         )
         memoryComments["ex-003"] = mutableListOf(
-            CommunityComment("c-3", "ex-003", "夜行船", "🌙", "白夜行的短评写得太戳心了，“我的天空里没有太阳，但并不暗”。", "2026-08-22 11:05"),
+            CommunityComment("c-3", "ex-003", "晚风", "🌙", "白夜行的短评很贴切，“我的天空里没有太阳，但并不暗”。", "2026-08-22 11:05"),
         )
 
         restoreUserData()

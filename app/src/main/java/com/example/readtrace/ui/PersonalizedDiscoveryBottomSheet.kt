@@ -50,7 +50,7 @@ object PersonalizedDiscoveryBottomSheet {
         val mediaChip = TextView(activity).apply {
             text = "✨ 主导媒介：${taste.dominantMediaType.displayName}"
             textSize = 11.5f
-            setTextColor(Color.WHITE)
+            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtOnAccent))
             setBackgroundResource(R.drawable.bg_dark_chip_selected)
             setPadding(dp(10), dp(4), dp(10), dp(4))
             val lp = LinearLayout.LayoutParams(
@@ -65,7 +65,7 @@ object PersonalizedDiscoveryBottomSheet {
             val tagChip = TextView(activity).apply {
                 text = "#$tag ($count)"
                 textSize = 11.5f
-                setTextColor(activity.getColor(R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
                 setBackgroundResource(R.drawable.bg_status_chip)
                 setPadding(dp(10), dp(4), dp(10), dp(4))
                 val lp = LinearLayout.LayoutParams(
@@ -83,7 +83,7 @@ object PersonalizedDiscoveryBottomSheet {
                 val emptyTv = TextView(activity).apply {
                     text = "暂无更多未收录的推荐作品，去书库探索更多吧。"
                     textSize = 13f
-                    setTextColor(activity.getColor(R.color.readtrace_muted))
+                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                     setPadding(0, dp(24), 0, dp(24))
                 }
                 cardsContainer.addView(emptyTv)
@@ -110,13 +110,13 @@ object PersonalizedDiscoveryBottomSheet {
                             val tView = TextView(activity).apply {
                                 text = "${work.mediaType.emoji} 《${work.title}》"
                                 textSize = 15f
-                                setTextColor(activity.getColor(R.color.readtrace_ink))
+                                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
                                 setTypeface(null, android.graphics.Typeface.BOLD)
                             }
                             val aView = TextView(activity).apply {
                                 text = work.author
                                 textSize = 12f
-                                setTextColor(activity.getColor(R.color.readtrace_muted))
+                                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                                 setPadding(0, dp(2), 0, 0)
                             }
                             addView(tView)
@@ -125,7 +125,7 @@ object PersonalizedDiscoveryBottomSheet {
                         val ratingView = TextView(activity).apply {
                             text = "★ ${work.rating}"
                             textSize = 12.5f
-                            setTextColor(activity.getColor(R.color.readtrace_gold_text))
+                            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtGoldText))
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             setBackgroundResource(R.drawable.bg_gold_badge)
                             setPadding(dp(8), dp(3), dp(8), dp(3))
@@ -142,7 +142,7 @@ object PersonalizedDiscoveryBottomSheet {
                             val tv = TextView(activity).apply {
                                 text = "#$tag"
                                 textSize = 11f
-                                setTextColor(activity.getColor(R.color.readtrace_muted))
+                                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                                 setBackgroundResource(R.drawable.bg_status_chip)
                                 setPadding(dp(6), dp(2), dp(6), dp(2))
                                 val tlp = LinearLayout.LayoutParams(
@@ -159,7 +159,7 @@ object PersonalizedDiscoveryBottomSheet {
                     val reasonView = TextView(activity).apply {
                         text = work.matchReason
                         textSize = 12.5f
-                        setTextColor(activity.getColor(R.color.readtrace_ink))
+                        setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk))
                         setLineSpacing(0f, 1.2f)
                         setPadding(0, dp(8), 0, dp(8))
                     }
@@ -174,7 +174,7 @@ object PersonalizedDiscoveryBottomSheet {
                         }
                         text = "+ 想$verb"
                         textSize = 12.5f
-                        setTextColor(Color.WHITE)
+                        setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtOnAccent))
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setBackgroundResource(R.drawable.bg_dark_chip_selected)
                         gravity = android.view.Gravity.CENTER
@@ -200,7 +200,7 @@ object PersonalizedDiscoveryBottomSheet {
                             onWorkAdded()
                             text = "✓ 已加入愿望单"
                             setBackgroundResource(R.drawable.bg_status_chip)
-                            setTextColor(activity.getColor(R.color.readtrace_muted))
+                            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                             isEnabled = false
                             Toast.makeText(activity, "✨ 已收录《${work.title}》至愿望单", Toast.LENGTH_SHORT).show()
                         }

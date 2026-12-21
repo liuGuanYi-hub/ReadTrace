@@ -31,12 +31,18 @@ object FloatingBack {
     /** 滚动超过该距离（dp）即视为已离开页首，进入附着态 */
     private const val AFFIX_THRESHOLD_DP = 28f
 
-    fun install(activity: Activity, onBack: (() -> Unit)? = null) {
+    fun install(activity: Activity, lightInDayMode: Boolean = false, onBack: (() -> Unit)? = null) {
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         if (content.findViewWithTag<BackOrbView>(BACK_TAG) != null) return
 
         val orb = BackOrbView(activity)
         orb.tag = BACK_TAG
+        if (lightInDayMode) {
+            val isNight = (activity.resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            orb.setLightSurface(!isNight)
+        }
         content.addView(
             orb,
             FrameLayout.LayoutParams(

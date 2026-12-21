@@ -52,7 +52,7 @@ class TrashActivity : AppCompatActivity() {
         notesContainer = findViewById(R.id.trashNotesContainer)
         emptyText = findViewById(R.id.trashEmptyText)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
         findViewById<View>(R.id.trashClearAllButton).setOnClickListener { confirmClearAllTrash() }
 
         tabBooks.setOnClickListener { switchTab(true) }
@@ -79,14 +79,14 @@ class TrashActivity : AppCompatActivity() {
             if (currentTabIsBooks) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
         )
         tabBooks.setTextColor(
-            ContextCompat.getColor(this, if (currentTabIsBooks) R.color.readtrace_accent_text else R.color.readtrace_ink),
+            com.example.readtrace.util.ThemeHelper.resolveColor(this, if (currentTabIsBooks) R.attr.rtAccentText else R.attr.rtInk),
         )
 
         tabNotes.setBackgroundResource(
             if (!currentTabIsBooks) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
         )
         tabNotes.setTextColor(
-            ContextCompat.getColor(this, if (!currentTabIsBooks) R.color.readtrace_accent_text else R.color.readtrace_ink),
+            com.example.readtrace.util.ThemeHelper.resolveColor(this, if (!currentTabIsBooks) R.attr.rtAccentText else R.attr.rtInk),
         )
     }
 
@@ -159,10 +159,7 @@ class TrashActivity : AppCompatActivity() {
             item.findViewById<TextView>(R.id.trashNoteTypeBadge).apply {
                 text = note.noteType.displayName
                 setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        if (note.noteType == NoteType.QUOTE) R.color.readtrace_accent else R.color.readtrace_muted,
-                    ),
+                    com.example.readtrace.util.ThemeHelper.resolveColor(context, if (note.noteType == NoteType.QUOTE) R.attr.rtAccent else R.attr.rtMuted),
                 )
             }
             item.findViewById<TextView>(R.id.trashNoteBookTitle).text =

@@ -72,7 +72,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="PERSONAL ARCHIVE · EST. 2026"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
 
@@ -83,7 +83,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="VOL. I"
-                    android:textColor="@color/readtrace_gold_text"
+                    android:textColor="?attr/rtGoldText"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -93,7 +93,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="10dp"
-                android:background="@color/readtrace_glass_stroke" />
+                android:background="?attr/rtGlassStroke" />
 
             <!-- 大标题行 -->
             <LinearLayout
@@ -110,7 +110,7 @@
                     android:layout_weight="1"
                     android:fontFamily="serif"
                     android:text="@string/home_title"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="30sp"
                     android:textStyle="bold" />
 
@@ -133,25 +133,31 @@
                 android:layout_marginTop="6dp"
                 android:fontFamily="sans"
                 android:lineSpacingExtra="2dp"
-                android:text="美术馆策展空间 · 记录看过的作品，也记录当时的自己"
-                android:textColor="@color/readtrace_muted"
+                android:text="记录看过的作品，也记录当时的自己"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
 
-            <!-- ✦ 五媒介藏品统计网格（正方形腹地：一眼看到全部精神领土） -->
+            <!-- ✦ 五媒介藏品统计网格（可点击直达对应藏库分类） -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="20dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="14dp"
                 android:baselineAligned="false"
                 android:orientation="horizontal">
 
                 <LinearLayout
+                    android:id="@+id/arcStatBook"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp">
 
                     <TextView
                         android:id="@+id/arcCountBook"
@@ -159,7 +165,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="0"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -168,16 +174,22 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="书籍"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="10sp" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/arcStatAnime"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp">
 
                     <TextView
                         android:id="@+id/arcCountAnime"
@@ -185,7 +197,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="0"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -194,16 +206,22 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="动画"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="10sp" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/arcStatMovie"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp">
 
                     <TextView
                         android:id="@+id/arcCountMovie"
@@ -211,7 +229,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="0"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -220,16 +238,22 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="电影"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="10sp" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/arcStatGame"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp">
 
                     <TextView
                         android:id="@+id/arcCountGame"
@@ -237,7 +261,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="0"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -246,16 +270,22 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="游戏"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="10sp" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/arcStatMusic"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp">
 
                     <TextView
                         android:id="@+id/arcCountMusic"
@@ -263,7 +293,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="0"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -272,7 +302,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="音乐"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="10sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -281,7 +311,7 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="@color/readtrace_glass_stroke" />
+                android:background="?attr/rtGlassStroke" />
 
             <!-- 快速功能操作区（2 行网格：主按钮独占一行 + 副按钮等分一行，永不截断） -->
             <TextView
@@ -296,7 +326,7 @@
                 android:gravity="center"
                 android:letterSpacing="0.06"
                 android:text="＋ 添加新作"
-                android:textColor="@color/readtrace_accent_text"
+                android:textColor="?attr/rtPrimaryBtnText"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -319,7 +349,7 @@
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:text="@string/home_import_preset"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
@@ -327,7 +357,7 @@
                     android:layout_width="0.5dp"
                     android:layout_height="16dp"
                     android:layout_gravity="center_vertical"
-                    android:background="@color/readtrace_divider" />
+                    android:background="?attr/rtDivider" />
 
                 <TextView
                     android:id="@+id/backupButton"
@@ -340,7 +370,7 @@
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:text="备份"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
@@ -348,7 +378,7 @@
                     android:layout_width="0.5dp"
                     android:layout_height="16dp"
                     android:layout_gravity="center_vertical"
-                    android:background="@color/readtrace_divider" />
+                    android:background="?attr/rtDivider" />
 
                 <TextView
                     android:id="@+id/trashButton"
@@ -361,7 +391,7 @@
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:text="@string/home_trash"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -374,7 +404,7 @@
                 android:fontFamily="serif"
                 android:letterSpacing="0.08"
                 android:text="— 记录看过的作品，也记录当时的自己 —"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="10.5sp" />
             </LinearLayout>
         </FrameLayout>
@@ -418,7 +448,7 @@
                         android:fontFamily="serif"
                         android:letterSpacing="0.05"
                         android:text="策展主位"
-                        android:textColor="@color/readtrace_accent"
+                        android:textColor="?attr/rtAccent"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -431,7 +461,7 @@
                         android:paddingTop="2dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="2dp"
-                        android:textColor="@color/readtrace_accent"
+                        android:textColor="?attr/rtAccent"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
                         tools:text="📖 经典文学" />
@@ -497,7 +527,7 @@
                             android:ellipsize="end"
                             android:fontFamily="serif"
                             android:maxLines="2"
-                            android:textColor="@color/readtrace_ink"
+                            android:textColor="?attr/rtInk"
                             android:textSize="20sp"
                             android:textStyle="bold"
                             tools:text="《小王子》" />
@@ -510,7 +540,7 @@
                             android:ellipsize="end"
                             android:fontFamily="serif"
                             android:maxLines="1"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="12.5sp"
                             tools:text="安托万·德·圣-埃克苏佩里" />
 
@@ -524,7 +554,7 @@
                             android:paddingTop="2dp"
                             android:paddingEnd="8dp"
                             android:paddingBottom="2dp"
-                            android:textColor="@color/readtrace_gold_text"
+                            android:textColor="?attr/rtGoldText"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             tools:text="★ 9.8 · 精神珍藏" />
@@ -552,7 +582,7 @@
                         android:fontFamily="sans"
                         android:gravity="center"
                         android:text="回看阅读痕迹"
-                        android:textColor="@color/readtrace_accent_text"
+                        android:textColor="?attr/rtPrimaryBtnText"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
 
@@ -568,8 +598,8 @@
                         android:gravity="center"
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp"
-                        android:text="检视印记"
-                        android:textColor="@color/readtrace_ink"
+                        android:text="查看详情"
+                        android:textColor="?attr/rtInk"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -619,8 +649,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:fontFamily="sans"
-                        android:text="精神探索"
-                        android:textColor="@color/white"
+                        android:text="发现推荐"
+                        android:textColor="?attr/rtOnAccent"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -647,7 +677,7 @@
                         android:layout_marginStart="6dp"
                         android:fontFamily="sans"
                         android:text="伴读钟"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -674,7 +704,7 @@
                         android:layout_marginStart="6dp"
                         android:fontFamily="sans"
                         android:text="声学磁带"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -700,8 +730,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:fontFamily="sans"
-                        android:text="文化通行证"
-                        android:textColor="@color/readtrace_ink"
+                        android:text="作品护照"
+                        android:textColor="?attr/rtInk"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -728,7 +758,7 @@
                         android:layout_marginStart="6dp"
                         android:fontFamily="sans"
                         android:text="时光画卷"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -754,8 +784,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:fontFamily="sans"
-                        android:text="心智拓扑"
-                        android:textColor="@color/readtrace_ink"
+                        android:text="评分地形"
+                        android:textColor="?attr/rtInk"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -786,7 +816,7 @@
                     android:fontFamily="serif"
                     android:letterSpacing="0.03"
                     android:text="灵感随想 · 羊皮纸笺"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
@@ -802,7 +832,7 @@
                     android:paddingEnd="8dp"
                     android:paddingBottom="2dp"
                     android:text="换一句"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -812,7 +842,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="13.5sp"
                 tools:text="“生命中真正重要的不是你遭遇了什么，而是你记住了哪些事，又是如何铭记的。”" />
 
@@ -823,7 +853,7 @@
                 android:layout_marginTop="6dp"
                 android:fontFamily="serif"
                 android:gravity="end"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11.5sp"
                 android:textStyle="italic"
                 tools:text="——《百年孤独》· 加西亚·马尔克斯" />
@@ -847,7 +877,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="那年今日 · 时光回溯"
-                android:textColor="@color/readtrace_parchment_title"
+                android:textColor="?attr/rtParchmentTitle"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -857,7 +887,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingExtra="3dp"
-                android:textColor="@color/readtrace_parchment_body"
+                android:textColor="?attr/rtParchmentBody"
                 android:textSize="13.5sp" />
 
             <TextView
@@ -867,7 +897,7 @@
                 android:layout_marginTop="4dp"
                 android:gravity="end"
                 android:text="轻触唤醒那段记忆"
-                android:textColor="@color/readtrace_parchment_hint"
+                android:textColor="?attr/rtParchmentHint"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -894,7 +924,7 @@
                     android:drawablePadding="6dp"
                     android:fontFamily="serif"
                     android:text="近期收藏 · 最近添加"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -910,7 +940,7 @@
                     android:paddingEnd="10dp"
                     android:paddingBottom="4dp"
                     android:text="全部"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -953,8 +983,8 @@
                     android:fontFamily="serif"
                     android:drawableStart="@drawable/ic_heart_outline"
                     android:drawablePadding="6dp"
-                    android:text="我的最爱 · 心选展厅"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="我的最爱"
+                    android:textColor="?attr/rtInk"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -970,7 +1000,7 @@
                     android:paddingEnd="10dp"
                     android:paddingBottom="4dp"
                     android:text="全部"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -1013,8 +1043,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans"
-                    android:text="文化印记总览"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="数据总览"
+                    android:textColor="?attr/rtInk"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -1022,8 +1052,15 @@
                     android:id="@+id/statAverageValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:fontFamily="sans"
-                    android:textColor="@color/readtrace_accent"
+                    android:paddingStart="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="0dp"
+                    android:paddingBottom="4dp"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="均分 ★ 4.9" />
@@ -1032,21 +1069,26 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
                 android:orientation="horizontal">
 
                 <LinearLayout
+                    android:id="@+id/statTotalItem"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp">
 
                     <TextView
                         android:id="@+id/statTotalValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold"
                         tools:text="202" />
@@ -1056,22 +1098,27 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="总藏品"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/statReadingItem"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp">
 
                     <TextView
                         android:id="@+id/statReadingValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold"
                         tools:text="14" />
@@ -1081,22 +1128,27 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="进行中"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/statFinishedItem"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp">
 
                     <TextView
                         android:id="@+id/statFinishedValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="22sp"
                         android:textStyle="bold"
                         tools:text="170" />
@@ -1106,22 +1158,27 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="已完成"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/statWishlistItem"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp">
 
                     <TextView
                         android:id="@+id/statWishlistValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
-                        android:textColor="@color/readtrace_gold_accent"
+                        android:textColor="?attr/rtGoldAccent"
                         android:textSize="22sp"
                         android:textStyle="bold"
                         tools:text="18" />
@@ -1131,7 +1188,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="想看"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -1164,7 +1221,7 @@
                     android:layout_weight="1"
                     android:fontFamily="serif"
                     android:letterSpacing="0.03"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
                     tools:text="🕰️ 那年今日 · 时光漫忆" />
@@ -1178,7 +1235,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="2dp"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
                     tools:text="🌸 番剧" />
@@ -1187,7 +1244,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11sp"
                     android:text="➔" />
             </LinearLayout>
@@ -1243,7 +1300,7 @@
                         android:ellipsize="end"
                         android:fontFamily="serif"
                         android:maxLines="1"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="15.5sp"
                         android:textStyle="bold"
                         tools:text="《EVA (新世纪福音战士)》" />
@@ -1256,7 +1313,7 @@
                         android:ellipsize="end"
                         android:fontFamily="sans"
                         android:maxLines="1"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="12sp"
                         tools:text="庵野秀明 · Gainax · ★ 9.8" />
 
@@ -1273,7 +1330,7 @@
                         android:maxLines="2"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="12sp"
                         tools:text="“生命中真正重要的不是你遭遇了什么，而是你记住了哪些事。”" />
                 </LinearLayout>

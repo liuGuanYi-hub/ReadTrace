@@ -56,8 +56,8 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="心智大陆 · 单指俯仰旋转"
-                    android:textColor="#E5C07B"
+                    android:text="评分地形 · 单指俯仰旋转"
+                    android:textColor="#64B5FF"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -76,7 +76,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="11dp"
                     android:text="3D 等高线"
-                    android:textColor="#E5C07B"
+                    android:textColor="#64B5FF"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -114,7 +114,7 @@
                 android:id="@+id/tvSliceLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="精神海拔切片: 0m"
+                android:text="高度切片: 0m"
                 android:textColor="#D5DFEE"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -133,7 +133,7 @@
                 android:gravity="center"
                 android:paddingHorizontal="8dp"
                 android:text="复位"
-                android:textColor="#E5C07B"
+                android:textColor="#64B5FF"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -167,14 +167,14 @@
                         android:fontFamily="serif"
                         android:maxLines="1"
                         android:text="8848m"
-                        android:textColor="#E5C07B"
+                        android:textColor="#64B5FF"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="精神最高海拔峰"
+                        android:text="最高评分峰"
                         android:textColor="#8F9CAE"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -205,7 +205,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="心智地标信标"
+                        android:text="作品标点"
                         android:textColor="#8F9CAE"
                         android:textSize="11sp" />
                 </LinearLayout>

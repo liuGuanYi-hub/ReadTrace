@@ -12,7 +12,7 @@
         <item name="android:singleLine">true</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:textColor">@color/readtrace_ink</item>
+        <item name="android:textColor">?attr/rtInk</item>
         <item name="android:textSize">12.5sp</item>
     </style>
 
@@ -20,7 +20,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans</item>
-        <item name="android:textColor">@color/readtrace_ink</item>
+        <item name="android:textColor">?attr/rtInk</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
     </style>
@@ -36,8 +36,8 @@
         <item name="android:paddingTop">13dp</item>
         <item name="android:paddingEnd">16dp</item>
         <item name="android:paddingBottom">13dp</item>
-        <item name="android:textColor">@color/readtrace_ink</item>
-        <item name="android:textColorHint">@color/readtrace_muted</item>
+        <item name="android:textColor">?attr/rtInk</item>
+        <item name="android:textColorHint">?attr/rtMuted</item>
         <item name="android:textSize">15sp</item>
     </style>
 
@@ -51,7 +51,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans</item>
-        <item name="android:textColor">@color/readtrace_muted</item>
+        <item name="android:textColor">?attr/rtMuted</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
     </style>
@@ -62,7 +62,7 @@
         <item name="android:layout_marginTop">5dp</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:lineSpacingExtra">3dp</item>
-        <item name="android:textColor">@color/readtrace_ink</item>
+        <item name="android:textColor">?attr/rtInk</item>
         <item name="android:textSize">15sp</item>
     </style>
 </resources>

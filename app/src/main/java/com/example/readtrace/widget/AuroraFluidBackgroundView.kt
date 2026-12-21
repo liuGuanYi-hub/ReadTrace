@@ -6,9 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RadialGradient
-import android.graphics.RenderEffect
 import android.graphics.Shader
-import android.os.Build
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -22,14 +20,15 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
 
-    private val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private var animator: ValueAnimator? = null
     private var time = 0f
     private var animationPaused = false
+    private var darkModeActive = false
 
     /** 安静模式开关变更时立刻重判，否则要退出页面再进来才生效 */
     private val quietModeListener: () -> Unit = {
-        if (QuietMode.isQuiet()) cancelAnimator() else if (!animationPaused) startAnimation()
+        if (QuietMode.isQuiet() || darkModeActive) cancelAnimator() else if (!animationPaused) startAnimation()
     }
 
     // 默认日间高雅流体极光调色盘 (文艺草木绿、晨曦金曜、薄雾浅蓝、暖粉霞光)
@@ -51,37 +50,88 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
 
     init {
         setWillNotDraw(false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Android 12+ 原生高斯深度模糊着色器，将多色球融合为超平滑液体流动网格
-            try {
-                setRenderEffect(RenderEffect.createBlurEffect(130f, 130f, Shader.TileMode.CLAMP))
-            } catch (_: Exception) {}
-        }
+        // 不再叠加 RenderEffect.createBlurEffect(130f)：对已平滑衰减的 RadialGradient 做
+        // 8-bit 离屏大半径模糊不仅白耗 GPU，还会放大暗部量化色带（Banding）。
         updateThemePalette()
     }
 
     private fun rebuildShaders() {
         for (i in 0 until 4) {
-            val color = colors[i % colors.size]
-            val transparentColor = color and 0x00FFFFFF
+            val rgb = colors[i % colors.size] and 0x00FFFFFF
             orbShaders[i] = RadialGradient(
                 0f, 0f, 1f,
-                color, transparentColor,
+                intArrayOf(
+                    (0x18 shl 24) or rgb,
+                    (0x0E shl 24) or rgb,
+                    (0x04 shl 24) or rgb,
+                    rgb,
+                ),
+                floatArrayOf(0f, 0.34f, 0.68f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
     }
 
     fun updateThemePalette(darkMode: Boolean = isDarkTheme) {
-        colors = com.example.readtrace.util.CircadianLightingEngine.getCircadianColors(isDark = darkMode)
-        rebuildShaders()
+        darkModeActive = darkMode
+        colors = resolvePaletteColors(
+            com.example.readtrace.util.CircadianLightingEngine.getCurrentPhase(),
+            darkMode,
+        )
+        if (darkMode) {
+            cancelAnimator()
+        } else {
+            rebuildShaders()
+            if (isAttachedToWindow && !animationPaused && !QuietMode.isQuiet()) {
+                startAnimation()
+            }
+        }
         invalidate()
     }
 
     fun setCircadianPhase(phase: com.example.readtrace.util.CircadianLightingEngine.CircadianPhase, darkMode: Boolean = isDarkTheme) {
-        colors = com.example.readtrace.util.CircadianLightingEngine.getCircadianColors(phase, isDark = darkMode)
-        rebuildShaders()
+        darkModeActive = darkMode
+        colors = resolvePaletteColors(phase, darkMode)
+        if (darkMode) {
+            cancelAnimator()
+        } else {
+            rebuildShaders()
+            if (isAttachedToWindow && !animationPaused && !QuietMode.isQuiet()) {
+                startAnimation()
+            }
+        }
         invalidate()
+    }
+
+    private fun resolvePaletteColors(
+        phase: com.example.readtrace.util.CircadianLightingEngine.CircadianPhase,
+        darkMode: Boolean,
+    ): IntArray {
+        if (darkMode) {
+            return com.example.readtrace.util.CircadianLightingEngine.getCircadianColors(phase, isDark = true)
+        }
+        return when (com.example.readtrace.util.ThemeHelper.getThemeStyle(context)) {
+            com.example.readtrace.util.AppThemeStyle.MIST_BLUE ->
+                com.example.readtrace.util.CircadianLightingEngine.getCircadianColors(phase, isDark = false)
+            com.example.readtrace.util.AppThemeStyle.MOSS -> intArrayOf(
+                Color.parseColor("#DCE6D9"),
+                Color.parseColor("#ECE7DC"),
+                Color.parseColor("#E3EAD9"),
+                Color.parseColor("#F5F2EB"),
+            )
+            com.example.readtrace.util.AppThemeStyle.INK_PAPER -> intArrayOf(
+                Color.parseColor("#EAE6DC"),
+                Color.parseColor("#F0ECE4"),
+                Color.parseColor("#E8E1D6"),
+                Color.parseColor("#F4F2EC"),
+            )
+            com.example.readtrace.util.AppThemeStyle.PRUSSIAN -> intArrayOf(
+                Color.parseColor("#D8E1EE"),
+                Color.parseColor("#E5E9F0"),
+                Color.parseColor("#DEE4EE"),
+                Color.parseColor("#F1F2F4"),
+            )
+        }
     }
 
     /**
@@ -123,8 +173,8 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
     }
 
     fun startAnimation() {
-        // 安静模式：极光停在首帧成为静态渐变，不做 20s 无限流淌
-        if (QuietMode.isQuiet() || animationPaused) return
+        // 夜间 OLED 纯黑底不绘制极光，避免极暗区间 8-bit 量化断层（Banding）；安静模式同样停在首帧
+        if (darkModeActive || QuietMode.isQuiet() || animationPaused) return
         animator?.let { current ->
             if (current.isPaused) {
                 current.resume()
@@ -164,7 +214,7 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
     /** Resume the existing animation after scrolling has settled. */
     fun resumeAnimation() {
         animationPaused = false
-        if (QuietMode.isQuiet()) return
+        if (darkModeActive || QuietMode.isQuiet()) return
         if (animator == null) {
             startAnimation()
         } else {
@@ -174,6 +224,7 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (darkModeActive) return
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0 || h <= 0) return
@@ -190,7 +241,7 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
         if (radius <= 0f) return
         val shader = orbShaders[colorIndex % orbShaders.size] ?: return
         orbPaint.shader = shader
-        orbPaint.alpha = if (isDarkTheme) 38 else 24
+        orbPaint.alpha = 255
         canvas.save()
         canvas.translate(cx, cy)
         canvas.scale(radius, radius)

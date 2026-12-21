@@ -86,7 +86,11 @@ class EditorialBadgeView @JvmOverloads constructor(
         }
         val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        return if (isDark) Color.parseColor("#E5C07B") else Color.parseColor("#3A6348")
+        return com.example.readtrace.util.ThemeHelper.resolveColor(
+            context,
+            com.example.readtrace.R.attr.rtAccentText,
+            if (isDark) Color.parseColor("#64B5FF") else Color.parseColor("#0062CC"),
+        )
     }
 
     private fun updateColors() {

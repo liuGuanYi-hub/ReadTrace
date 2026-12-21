@@ -48,7 +48,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="@string/add_book_title"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="27sp"
                         android:textStyle="bold" />
 
@@ -60,7 +60,7 @@
                         android:fontFamily="sans"
                         android:lineSpacingExtra="2dp"
                         android:text="@string/add_book_subtitle"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -85,7 +85,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/discover_entry"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -94,7 +94,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:text="@string/discover_entry_hint"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -138,7 +138,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:text="@string/media_type_book"
-                            android:textColor="@color/readtrace_accent_text" />
+                            android:textColor="?attr/rtAccentText" />
 
                         <TextView
                             android:id="@+id/mediaTypeAnime"
@@ -214,7 +214,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans"
                             android:text="@string/action_cover_change"
-                            android:textColor="@color/readtrace_ink"
+                            android:textColor="?attr/rtInk"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -224,7 +224,7 @@
                             android:layout_marginTop="2dp"
                             android:fontFamily="sans"
                             android:text="2:3 黄金比例 · 自动中心裁剪"
-                            android:textColor="@color/readtrace_muted"
+                            android:textColor="?attr/rtMuted"
                             android:textSize="12sp" />
 
                         <LinearLayout
@@ -245,7 +245,7 @@
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="@string/action_pick_cover"
-                                android:textColor="@color/readtrace_ink"
+                                android:textColor="?attr/rtInk"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -262,7 +262,7 @@
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="@string/action_cover_remove"
-                                android:textColor="@color/readtrace_muted"
+                                android:textColor="?attr/rtMuted"
                                 android:textSize="12sp"
                                 android:visibility="gone"
                                 tools:visibility="visible" />
@@ -278,7 +278,7 @@
                     android:background="@drawable/bg_chip_picker_idle"
                     android:gravity="center"
                     android:text="＋ 补充详细信息（封面 / 作者 / 标签...）"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12.5sp"
                     android:visibility="gone" />
 
@@ -308,7 +308,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="AI 智能一键补齐"
-                        android:textColor="@android:color/white"
+                        android:textColor="?attr/rtOnAccent"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -409,7 +409,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:text="在读"
-                            android:textColor="@color/readtrace_accent_text" />
+                            android:textColor="?attr/rtAccentText" />
 
                         <TextView
                             android:id="@+id/chipStatusFinished"
@@ -460,7 +460,7 @@
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
                         android:text="多维细分"
-                        android:textColor="@android:color/white"
+                        android:textColor="?attr/rtOnAccent"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -522,7 +522,7 @@
                             android:id="@+id/startDateInput"
                             style="@style/ReadTraceDateInput"
                             android:text="@string/select_date"
-                            android:textColor="@color/readtrace_muted" />
+                            android:textColor="?attr/rtMuted" />
 
                         <TextView
                             android:id="@+id/clearStartDateButton"
@@ -536,7 +536,7 @@
                             android:paddingStart="4dp"
                             android:paddingEnd="4dp"
                             android:text="@string/action_clear_date"
-                            android:textColor="@color/readtrace_accent"
+                            android:textColor="?attr/rtAccent"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -557,7 +557,7 @@
                             android:id="@+id/finishDateInput"
                             style="@style/ReadTraceDateInput"
                             android:text="@string/select_date"
-                            android:textColor="@color/readtrace_muted" />
+                            android:textColor="?attr/rtMuted" />
 
                         <TextView
                             android:id="@+id/clearFinishDateButton"
@@ -571,7 +571,7 @@
                             android:paddingStart="4dp"
                             android:paddingEnd="4dp"
                             android:text="@string/action_clear_date"
-                            android:textColor="@color/readtrace_accent"
+                            android:textColor="?attr/rtAccent"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -608,7 +608,7 @@
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="5dp"
                         android:text="文心雕龙"
-                        android:textColor="@color/readtrace_gold_text"
+                        android:textColor="?attr/rtGoldText"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </RelativeLayout>
@@ -662,7 +662,7 @@
         android:fontFamily="sans"
         android:gravity="center"
         android:text="@string/action_save"
-        android:textColor="@color/readtrace_accent_text"
+        android:textColor="?attr/rtPrimaryBtnText"
         android:textSize="16sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"

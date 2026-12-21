@@ -1,23 +1,33 @@
 ﻿package com.example.readtrace.util
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import androidx.core.graphics.ColorUtils
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * 封面色彩与极光氛围提取引擎 (Palette & Aurora Ambient Engine)
- * 采用轻量低内存缩放下采样 + 颜色直方图聚类，快速提取作品代表色，
- * 并生成专属的极光漫射背景。
+ * 封面色彩与沉浸海报主题引擎 (Palette & Full-Bleed Poster Theme Engine)
+ * 采用轻量低内存缩放下采样 + 色彩直方图聚类，快速提取作品代表色，
+ * 并生成整屏海报级高对比配色（自动区分亮底深字 / 深底浅字）。
  */
 object PaletteExtractorHelper {
 
     private val executor = Executors.newFixedThreadPool(2)
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val posterThemeCache = android.util.LruCache<String, DetailPosterTheme>(48)
+
+    /** 同步读取已缓存的封面海报主题（复用时首帧即上色，零闪屏） */
+    fun getCachedPosterTheme(coverPath: String?): DetailPosterTheme? {
+        val key = coverPath?.trim().orEmpty()
+        if (key.isEmpty()) return null
+        return posterThemeCache.get(key)
+    }
 
     data class PaletteResult(
         val primaryColor: Int,
@@ -25,6 +35,301 @@ object PaletteExtractorHelper {
         val backgroundColor: Int,
         val isDarkTheme: Boolean,
     )
+
+    /** 详情页全屏海报配色表：整页文字、发丝线、编号徽章、雷达与系统栏共用同一套对比度基准 */
+    data class DetailPosterTheme(
+        val canvasColor: Int,
+        val canvasColorBottom: Int,
+        val isLightCanvas: Boolean,
+        val inkPrimary: Int,
+        val inkSecondary: Int,
+        val inkTertiary: Int,
+        val dividerColor: Int,
+        val chipStrokeColor: Int,
+        val chipFillColor: Int,
+        val accentBadgeBg: Int,
+        val accentBadgeText: Int,
+        val primaryButtonBg: Int,
+        val primaryButtonText: Int,
+        val dangerColor: Int,
+        val radarWebColor: Int,
+        val radarAxisColor: Int,
+        val radarFillColor: Int,
+        val radarStrokeColor: Int,
+        val radarCompareColor: Int,
+        val radarCompareFillColor: Int,
+    )
+
+    /**
+     * 通过 CoverImageHelper 异步提取全源封面（本地文件 / 内置 assets / content:// / 网络缓存）的海报主题
+     */
+    fun extractPosterThemeAsync(
+        context: Context,
+        coverPath: String?,
+        onResult: (DetailPosterTheme) -> Unit,
+    ) {
+        if (coverPath.isNullOrBlank()) {
+            mainHandler.post { onResult(defaultPosterTheme(isNightFallback = false)) }
+            return
+        }
+        val key = coverPath.trim()
+        posterThemeCache.get(key)?.let { cached ->
+            mainHandler.post { onResult(cached) }
+            return
+        }
+        val appCtx = context.applicationContext
+        CoverImageHelper.loadCoverBitmap(
+            context = appCtx,
+            path = coverPath,
+            reqWidth = 96,
+            reqHeight = 144,
+        ) { bitmap ->
+            executor.execute {
+                val theme = if (bitmap != null && !bitmap.isRecycled) {
+                    runCatching { extractPosterTheme(bitmap) }
+                        .getOrDefault(defaultPosterTheme(isNightFallback = true))
+                } else {
+                    defaultPosterTheme(isNightFallback = true)
+                }
+                if (bitmap != null && !bitmap.isRecycled) {
+                    posterThemeCache.put(key, theme)
+                }
+                mainHandler.post { onResult(theme) }
+            }
+        }
+    }
+
+    /** 默认中性海报主题（未加载到封面时兜底） */
+    fun defaultPosterTheme(isNightFallback: Boolean): DetailPosterTheme =
+        if (isNightFallback) {
+            buildThemeFromCanvas(Color.parseColor("#131A1D"), Color.parseColor("#D8B05A"))
+        } else {
+            buildThemeFromCanvas(Color.parseColor("#ECEBE6"), Color.parseColor("#C88A2E"))
+        }
+
+    /** 从封面采样 Bitmap 推导整屏单色海报配色 */
+    fun extractPosterTheme(bitmap: Bitmap): DetailPosterTheme {
+        val sample = if (bitmap.width > 64 || bitmap.height > 96) {
+            Bitmap.createScaledBitmap(bitmap, 48, 72, true)
+        } else {
+            bitmap
+        }
+        val shouldRecycle = sample !== bitmap
+        return try {
+            val width = sample.width
+            val height = sample.height
+            val pixels = IntArray(width * height)
+            sample.getPixels(pixels, 0, width, 0, 0, width, height)
+
+            val hsv = FloatArray(3)
+            var darkCount = 0
+            var lightNeutralCount = 0
+            var vividCount = 0
+            var sumVal = 0f
+
+            // 按 18 个色相扇区聚合（20° 一档），同时累加重心饱和度与明度
+            val hueWeights = FloatArray(18)
+            val hueSatSum = FloatArray(18)
+            val hueValSum = FloatArray(18)
+            val hueCount = IntArray(18)
+
+            // 二次量化兜底桶（用于判断主色系偏亮/偏暗）
+            var totalR = 0L
+            var totalG = 0L
+            var totalB = 0L
+
+            for (px in pixels) {
+                val r = Color.red(px)
+                val g = Color.green(px)
+                val b = Color.blue(px)
+                totalR += r
+                totalG += g
+                totalB += b
+
+                Color.RGBToHSV(r, g, b, hsv)
+                val h = hsv[0]
+                val s = hsv[1]
+                val v = hsv[2]
+                sumVal += v
+
+                if (v < 0.24f) darkCount++
+                if (v > 0.84f && s < 0.16f) lightNeutralCount++
+
+                if (s >= 0.20f && v in 0.14f..0.98f) {
+                    vividCount++
+                    val bin = ((h / 20f).toInt()).coerceIn(0, 17)
+                    // 给鲜明但不死黑的颜色更高权重，让《上瘾》黄 / 《火旺》红都能准确胜出
+                    val weight = (0.4f + s * 2.2f) * (0.45f + v * 0.65f)
+                    hueWeights[bin] += weight
+                    hueSatSum[bin] += s
+                    hueValSum[bin] += v
+                    hueCount[bin]++
+                }
+            }
+
+            val total = pixels.size.coerceAtLeast(1)
+            val darkRatio = darkCount.toFloat() / total
+            val lightNeutralRatio = lightNeutralCount.toFloat() / total
+            val vividRatio = vividCount.toFloat() / total
+            val avgVal = sumVal / total
+
+            // 找到权重最高的主色相，并尝试找一个反差足够大的次色相用于 01 高亮徽章
+            var bestBin = -1
+            var bestWeight = 0f
+            for (i in 0 until 18) {
+                if (hueWeights[i] > bestWeight) {
+                    bestWeight = hueWeights[i]
+                    bestBin = i
+                }
+            }
+
+            val canvasColor: Int
+            val accentHint: Int
+
+            if (bestBin >= 0 && vividRatio >= 0.15f && hueCount[bestBin] > 0) {
+                val domHue = (bestBin * 20f + 10f) % 360f
+                val domSat = (hueSatSum[bestBin] / hueCount[bestBin]).coerceIn(0.22f, 0.90f)
+                val domVal = (hueValSum[bestBin] / hueCount[bestBin]).coerceIn(0.15f, 0.98f)
+
+                val isWarmYellowOrLime = domHue in 38f..78f && domSat >= 0.40f && domVal >= 0.62f
+                val isBrightPoster = isWarmYellowOrLime || (domVal >= 0.72f && darkRatio < 0.30f && avgVal >= 0.52f)
+                val isLightPastel = domVal >= 0.58f && darkRatio < 0.25f && avgVal >= 0.58f
+
+                canvasColor = when {
+                    isWarmYellowOrLime -> {
+                        // 对标《上瘾》：保留通透温暖的杂志明黄，仅轻微克制过曝荧光感
+                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.58f, 0.74f), domVal.coerceIn(0.90f, 0.96f)))
+                    }
+                    isBrightPoster || isLightPastel -> {
+                        // 鲜明中浅色封面：舒展柔和的整屏色纸感（浅粉/红压低饱和度避免艳粉刺眼，蓝/绿保留通透感）
+                        val maxSat = if (domHue in 325f..360f || domHue in 0f..25f) 0.32f else 0.44f
+                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.18f, maxSat), 0.92f))
+                    }
+                    else -> {
+                        // 深邃/浓烈暗调封面（如《火旺》《影之刃零》《进击的巨人》）：深色带色调的海报底
+                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.24f, 0.48f), 0.13f))
+                    }
+                }
+
+                // 01 强调徽章色：亮黄配珊瑚红、亮蓝/绿配琥珀/朱红、深底配暖金/柔橙
+                accentHint = pickEditorialAccent(domHue, isLightCanvasGuess = isWarmYellowOrLime || isBrightPoster || isLightPastel)
+            } else {
+                // 素色/黑白/高对比极简封面
+                val isDarkCover = darkRatio > 0.36f || avgVal < 0.48f
+                canvasColor = if (isDarkCover) {
+                    Color.parseColor("#131A1D") // 对标《纳瓦尔宝典》深岩炭黑
+                } else {
+                    // 极轻微冷暖偏移的杂志纸色（对标《一个广告人的自白》）
+                    val avgR = (totalR / total).toInt().coerceIn(0, 255)
+                    val avgB = (totalB / total).toInt().coerceIn(0, 255)
+                    if (avgB > avgR + 8) Color.parseColor("#E9ECEF") else Color.parseColor("#ECEBE6")
+                }
+                accentHint = if (isDarkCover) {
+                    Color.parseColor("#D8B05A")
+                } else {
+                    if (lightNeutralRatio > 0.45f) Color.parseColor("#C78D32") else Color.parseColor("#C66B3D")
+                }
+            }
+
+            buildThemeFromCanvas(canvasColor, accentHint)
+        } finally {
+            if (shouldRecycle && !sample.isRecycled) sample.recycle()
+        }
+    }
+
+    private fun pickEditorialAccent(domHue: Float, isLightCanvasGuess: Boolean): Int {
+        return if (isLightCanvasGuess) {
+            when {
+                domHue in 35f..95f -> Color.parseColor("#DC4636")   // 黄/绿纸底 → 珊瑚朱红
+                domHue in 180f..255f -> Color.parseColor("#D95D39") // 浅蓝底 → 砖橘
+                domHue in 0f..35f || domHue >= 325f -> Color.parseColor("#C44536") // 暖红/粉 → 深朱红
+                else -> Color.parseColor("#B86B2B")                 // 其它 → 焦糖琥珀
+            }
+        } else {
+            when {
+                domHue in 340f..360f || domHue in 0f..25f -> Color.parseColor("#DFB25C") // 暗红底 → 暖金
+                domHue in 185f..250f -> Color.parseColor("#E0A955")                      // 深海蓝 → 琥珀金
+                domHue in 85f..170f -> Color.parseColor("#E2B35A")                       // 深苔绿 → 麦金
+                else -> Color.parseColor("#D8B05A")                                      // 炭黑底 → 典藏金
+            }
+        }
+    }
+
+    private fun buildThemeFromCanvas(canvasColor: Int, preferredAccent: Int): DetailPosterTheme {
+        // 按 WCAG 真实对比度比较深墨与柔白，杜绝中亮玫红/暖橙底误选低对比浅字
+        val darkInkCandidate = ColorUtils.blendARGB(Color.parseColor("#161513"), canvasColor, 0.06f)
+        val lightInkCandidate = ColorUtils.blendARGB(Color.parseColor("#F4F3EE"), canvasColor, 0.04f)
+        val isLight = ColorUtils.calculateContrast(darkInkCandidate, canvasColor) >=
+            ColorUtils.calculateContrast(lightInkCandidate, canvasColor)
+
+        val hsv = FloatArray(3)
+        Color.colorToHSV(canvasColor, hsv)
+        // 底部极克制压暗 3%（近乎纯色整屏，只带来纸张/银幕自然微落差）
+        val bottomHsv = hsv.clone()
+        bottomHsv[2] = if (isLight) {
+            (bottomHsv[2] - 0.035f).coerceAtLeast(0.72f)
+        } else {
+            (bottomHsv[2] - 0.03f).coerceAtLeast(0.05f)
+        }
+        val canvasBottom = Color.HSVToColor(bottomHsv)
+
+        val inkPrimary = if (isLight) darkInkCandidate else lightInkCandidate
+        val inkSecondary = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0xB8 else 0xC2)
+        val inkTertiary = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x80 else 0x8A)
+        val dividerColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x22 else 0x24)
+        val chipStrokeColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x48 else 0x4A)
+        val chipFillColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x10 else 0x16)
+
+        val accentLum = ColorUtils.calculateLuminance(preferredAccent)
+        val accentText = if (accentLum > 0.40) Color.parseColor("#171512") else Color.parseColor("#FFFFFF")
+
+        // 主按钮在画布上清晰跳出，但不刺眼：亮底用深墨实底白字，深底用暖金/象牙实底深字
+        val primaryBtnBg = if (isLight) inkPrimary else Color.parseColor("#F0EFEA")
+        val primaryBtnText = if (isLight) Color.parseColor("#FFFFFF") else Color.parseColor("#141517")
+
+        val dangerColor = if (isLight) Color.parseColor("#B92E27") else Color.parseColor("#FF7A70")
+
+        // 雷达色：亮底用高对比强调色（避免浅色网线丢失），深底用暖金/高亮强调色
+        val radarStroke = if (isLight) {
+            if (ColorUtils.calculateContrast(preferredAccent, canvasColor) >= 2.2) preferredAccent else inkPrimary
+        } else {
+            preferredAccent
+        }
+        val radarFill = ColorUtils.setAlphaComponent(radarStroke, if (isLight) 0x38 else 0x44)
+        val radarCompare = if (isLight) Color.parseColor("#2A5C8A") else Color.parseColor("#7AB8F5")
+        val radarCompareFill = ColorUtils.setAlphaComponent(radarCompare, 0x30)
+
+        return DetailPosterTheme(
+            canvasColor = canvasColor,
+            canvasColorBottom = canvasBottom,
+            isLightCanvas = isLight,
+            inkPrimary = inkPrimary,
+            inkSecondary = inkSecondary,
+            inkTertiary = inkTertiary,
+            dividerColor = dividerColor,
+            chipStrokeColor = chipStrokeColor,
+            chipFillColor = chipFillColor,
+            accentBadgeBg = preferredAccent,
+            accentBadgeText = accentText,
+            primaryButtonBg = primaryBtnBg,
+            primaryButtonText = primaryBtnText,
+            dangerColor = dangerColor,
+            radarWebColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x28 else 0x30),
+            radarAxisColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x1E else 0x26),
+            radarFillColor = radarFill,
+            radarStrokeColor = radarStroke,
+            radarCompareColor = radarCompare,
+            radarCompareFillColor = radarCompareFill,
+        )
+    }
+
+    /** 构建详情页全屏纯感渐变背景（上下仅 3% 微落差） */
+    fun createPosterBackground(theme: DetailPosterTheme): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(theme.canvasColor, theme.canvasColorBottom),
+        )
+    }
 
     /**
      * 异步从图片文件路径提取调色板

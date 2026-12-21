@@ -113,7 +113,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         // 全站统一悬浮返回球（与广场/勋章页一致）
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         tabFavBook.setOnClickListener { switchCategory(MediaType.BOOK) }
         tabFavAnime.setOnClickListener { switchCategory(MediaType.ANIME) }
@@ -148,10 +148,10 @@ class CuratorFavoritesActivity : AppCompatActivity() {
         tabs.forEach { (type, textView) ->
             if (type == mediaType) {
                 textView.setBackgroundResource(R.drawable.bg_status_chip_selected)
-                textView.setTextColor(getColor(R.color.readtrace_accent_text))
+                textView.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText))
             } else {
                 textView.setBackgroundResource(R.drawable.bg_status_chip)
-                textView.setTextColor(getColor(R.color.readtrace_ink))
+                textView.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtInk))
             }
         }
 
@@ -251,7 +251,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
         val height = favRecyclerView.measuredHeight.coerceAtLeast(1920)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(getColor(R.color.readtrace_background))
+        canvas.drawColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtBackground))
         favRecyclerView.layout(0, 0, width, height)
         favRecyclerView.draw(canvas)
         return bitmap

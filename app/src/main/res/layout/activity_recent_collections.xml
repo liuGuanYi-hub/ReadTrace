@@ -29,7 +29,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="近期收藏"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -40,7 +40,7 @@
                 android:layout_marginTop="2dp"
                 android:fontFamily="sans"
                 android:text="按添加时间倒序 · 最近收录"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="11.5sp" />
         </LinearLayout>
     </LinearLayout>
@@ -66,7 +66,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="近 7 天"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12.5sp" />
 
         <TextView
@@ -79,7 +79,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="近 30 天"
-            android:textColor="@color/readtrace_accent_text"
+            android:textColor="?attr/rtAccentText"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -92,7 +92,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="全部"
-            android:textColor="@color/readtrace_muted"
+            android:textColor="?attr/rtMuted"
             android:textSize="12.5sp" />
     </LinearLayout>
 
@@ -135,7 +135,7 @@
         android:gravity="center"
         android:padding="32dp"
         android:text="该分类下还没有收录作品\n先去藏库添加第一部吧"
-        android:textColor="@color/readtrace_muted"
+        android:textColor="?attr/rtMuted"
         android:textSize="13.5sp"
         android:visibility="gone" />
 </LinearLayout>

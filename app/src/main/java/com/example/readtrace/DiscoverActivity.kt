@@ -113,7 +113,7 @@ class DiscoverActivity : AppCompatActivity() {
             intent.getStringExtra(EXTRA_MEDIA_TYPE),
         )
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         searchInput = findViewById(R.id.discoverSearchInput)
         searchButton = findViewById(R.id.discoverSearchButton)
@@ -348,11 +348,11 @@ class DiscoverActivity : AppCompatActivity() {
     private fun updateFilterChipStyle(chip: TextView, isSelected: Boolean) {
         if (isSelected) {
             chip.setBackgroundResource(R.drawable.bg_curated_filter_chip_selected)
-            chip.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.readtrace_accent_text))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText))
             chip.paint.isFakeBoldText = true
         } else {
             chip.setBackgroundResource(R.drawable.bg_curated_filter_chip)
-            chip.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.readtrace_ink))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtInk))
             chip.paint.isFakeBoldText = false
         }
     }
@@ -415,10 +415,7 @@ class DiscoverActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else android.R.color.transparent,
             )
             chip.setTextColor(
-                androidx.core.content.ContextCompat.getColor(
-                    this,
-                    if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
-                ),
+                com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk),
             )
             chip.paint.isFakeBoldText = isSelected
         }
@@ -855,10 +852,7 @@ class DiscoverActivity : AppCompatActivity() {
                         if (isSelected) R.drawable.bg_status_chip_selected else android.R.color.transparent,
                     )
                     c.setTextColor(
-                        androidx.core.content.ContextCompat.getColor(
-                            this,
-                            if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
-                        ),
+                        com.example.readtrace.util.ThemeHelper.resolveColor(this, if (isSelected) R.attr.rtAccentText else R.attr.rtInk),
                     )
                 }
             }
@@ -984,7 +978,7 @@ class DiscoverActivity : AppCompatActivity() {
                     textSize = 12f
                     val verticalPad = (20 * parent.context.resources.displayMetrics.density).toInt()
                     setPadding(0, verticalPad, 0, verticalPad)
-                    setTextColor(androidx.core.content.ContextCompat.getColor(parent.context, R.color.readtrace_muted))
+                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(parent.context, R.attr.rtMuted))
                 }
                 return FooterViewHolder(footerView)
             }

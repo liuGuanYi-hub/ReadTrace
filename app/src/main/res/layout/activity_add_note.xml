@@ -48,7 +48,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="@string/add_note_title"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="27sp"
                         android:textStyle="bold" />
 
@@ -60,7 +60,7 @@
                         android:fontFamily="sans"
                         android:lineSpacingExtra="2dp"
                         android:text="@string/add_note_subtitle"
-                        android:textColor="@color/readtrace_muted"
+                        android:textColor="?attr/rtMuted"
                         android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -104,7 +104,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:text="随想 / 思考"
-                            android:textColor="@color/readtrace_accent_text" />
+                            android:textColor="?attr/rtAccentText" />
 
                         <TextView
                             android:id="@+id/chipTypeQuote"
@@ -167,7 +167,7 @@
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:text="@string/action_save_note"
-                    android:textColor="@color/readtrace_accent_text"
+                    android:textColor="?attr/rtPrimaryBtnText"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -176,13 +176,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_danger_button"
+                    android:background="@drawable/bg_danger_tinted_button"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:text="@string/action_archive"
-                    android:textColor="@color/readtrace_on_danger"
+                    android:textColor="@color/readtrace_danger_text"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:visibility="gone"

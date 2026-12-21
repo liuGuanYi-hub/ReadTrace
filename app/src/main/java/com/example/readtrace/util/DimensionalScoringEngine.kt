@@ -94,8 +94,8 @@ object DimensionalScoringEngine {
      * 10 分制感官定性详细评语
      */
     fun getTierLabel(score: Double): String = when {
-        score >= 9.6 -> "✦ 传世殿堂 · 改变心智维度的精神瑰宝"
-        score >= 9.0 -> "✦ 破圈神作 · 触及同类题材天花板"
+        score >= 9.6 -> "个人五星收藏"
+        score >= 9.0 -> "非常值得一看"
         score >= 8.5 -> "✦ 惊艳佳作 · 完成度极高，极度推荐"
         score >= 8.0 -> "✦ 扎实良作 · 亮点鲜明，值得品味与重温"
         score >= 7.0 -> "✦ 尚可一览 · 偶有闪光点但存在明显短板"
@@ -107,8 +107,8 @@ object DimensionalScoringEngine {
      * 10 分制感官定性简短标签
      */
     fun getShortTierLabel(score: Double): String = when {
-        score >= 9.6 -> "传世殿堂"
-        score >= 9.0 -> "破圈神作"
+        score >= 9.6 -> "强烈推荐"
+        score >= 9.0 -> "非常推荐"
         score >= 8.5 -> "惊艳佳作"
         score >= 8.0 -> "扎实良作"
         score >= 7.0 -> "尚可一览"

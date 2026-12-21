@@ -2,6 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/profileScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
@@ -38,8 +39,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans"
-                    android:text="精神档案与通行证"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="个人档案"
+                    android:textColor="?attr/rtInk"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -53,8 +54,8 @@
                     android:gravity="center"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
-                    android:text="策展人入驻"
-                    android:textColor="@color/readtrace_accent_text"
+                    android:text="登录账号"
+                    android:textColor="?attr/rtPrimaryBtnText"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -66,8 +67,8 @@
                 android:layout_marginTop="6dp"
                 android:fontFamily="sans"
                 android:lineSpacingExtra="3dp"
-                android:text="记录心智演化轨迹 · 沉淀回忆与勋章"
-                android:textColor="@color/readtrace_muted"
+                android:text="共 0 部藏品"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
 
             <!-- 全息策展人通行卡 -->
@@ -96,8 +97,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="云端保险库 · 离线优先就绪"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="本地数据 · 未配置云同步"
+                    android:textColor="?attr/rtInk"
                     android:textSize="12sp" />
 
                 <TextView
@@ -105,7 +106,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="立即同步"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -126,8 +127,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
-                android:text="年度认知心智画像"
-                android:textColor="@color/readtrace_ink"
+                android:text="年度偏好画像"
+                android:textColor="?attr/rtInk"
                 android:textSize="16.5sp"
                 android:textStyle="bold" />
 
@@ -137,7 +138,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="?attr/rtAccent"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 tools:text="深邃博学者" />
@@ -148,7 +149,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="13sp"
                 tools:text="对复杂人性与宏大哲学叙事展现出极高心智共鸣" />
 
@@ -162,7 +163,7 @@
         <TextView
             style="@style/ReadTraceFieldLabel"
             android:layout_marginTop="20dp"
-            android:text="个人展厅与成就"
+            android:text="收藏与回顾"
             android:textSize="16.5sp" />
 
         <!-- 近期收藏 -->
@@ -184,8 +185,8 @@
                 android:drawableStart="@drawable/ic_clock_line"
                 android:drawablePadding="6dp"
                 android:fontFamily="sans"
-                android:text="近期收藏 · 最近添加"
-                android:textColor="@color/readtrace_ink"
+                android:text="近期收藏"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -195,7 +196,7 @@
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
                 android:text="按添加时间倒序分组，快速回看最近收录的书籍、番剧、影视、游戏与音乐"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -218,8 +219,8 @@
                 android:fontFamily="sans"
                 android:drawableStart="@drawable/ic_heart_outline"
                 android:drawablePadding="6dp"
-                android:text="我的最爱 · 跨媒介心选"
-                android:textColor="@color/readtrace_ink"
+                android:text="我的最爱"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -229,7 +230,7 @@
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
                 android:text="书籍、番剧、电影、游戏、音乐五大分类心选收藏，支持金标排位与一键导出长图"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -250,8 +251,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
-                android:text="策展人年度精神年鉴"
-                android:textColor="@color/readtrace_ink"
+                android:text="年度回顾"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -260,8 +261,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
-                android:text="年度精神画册：足迹、心智雷达与金句，一键导出印刷级长图"
-                android:textColor="@color/readtrace_muted"
+                android:text="年度足迹、偏好雷达与摘录，支持导出长图"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -282,8 +283,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
-                android:text="精神阅痕成就勋章"
-                android:textColor="@color/readtrace_ink"
+                android:text="成就勋章"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -293,7 +294,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp"
                 tools:text="已解锁 12/18 枚专属荣誉勋章" />
         </LinearLayout>
@@ -304,6 +305,51 @@
             android:text="系统管理与备份恢复"
             android:textSize="16.5sp" />
 
+        <!-- 全局主题风格切换（1 / 2 / 3 / 4） -->
+        <LinearLayout
+            android:id="@+id/profileThemeStylePanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card_clean"
+            android:elevation="4dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="sans"
+                    android:text="界面主题风格"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCurrentThemeStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans"
+                    android:textColor="?attr/rtAccentText"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    tools:text="1 · 柔雾蓝" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/themeStyleOptionsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal" />
+        </LinearLayout>
 
         <!-- 安静模式：一行文字 + 一个开关，不做卡片、不做说明弹窗 -->
         <LinearLayout
@@ -328,7 +374,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="安静模式"
-                    android:textColor="@color/readtrace_ink"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -338,7 +384,7 @@
                     android:layout_marginTop="4dp"
                     android:fontFamily="sans"
                     android:text="关闭震动、拟音与常驻流动动画，版面保持静止"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12.5sp" />
             </LinearLayout>
 
@@ -375,7 +421,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="数据备份与多格式导出"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -385,7 +431,7 @@
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
                 android:text="支持 JSON 完整备份、Obsidian Markdown 文集与 CSV 数据表格导出"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -407,7 +453,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:text="回收站与归档恢复"
-                android:textColor="@color/readtrace_ink"
+                android:textColor="?attr/rtInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -417,7 +463,7 @@
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
                 android:text="查看已软删除的作品，支持一键还原或彻底清空"
-                android:textColor="@color/readtrace_muted"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -445,8 +491,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans"
-                    android:text="版本演进纪要"
-                    android:textColor="@color/readtrace_ink"
+                    android:text="版本更新"
+                    android:textColor="?attr/rtInk"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -460,7 +506,7 @@
                     android:paddingEnd="6dp"
                     android:paddingBottom="2dp"
                     android:text="v4.3.0"
-                    android:textColor="@color/readtrace_accent"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -470,8 +516,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
-                android:text="查看历史版本迭代与演进纪要"
-                android:textColor="@color/readtrace_muted"
+                android:text="查看历史版本更新记录"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -517,7 +563,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="@string/app_name"
-                        android:textColor="@color/readtrace_ink"
+                        android:textColor="?attr/rtInk"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -531,7 +577,7 @@
                         android:paddingTop="2dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="2dp"
-                        android:textColor="@color/readtrace_accent_text"
+                        android:textColor="?attr/rtAccentText"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="v1.0.11" />
@@ -543,7 +589,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:fontFamily="sans"
-                    android:textColor="@color/readtrace_muted"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12sp"
                     tools:text="安静记录每一部作品留下的心智印记" />
 
@@ -552,8 +598,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:fontFamily="sans"
-                    android:text="点击查看关于详情与设计理念"
-                    android:textColor="@color/readtrace_accent"
+                    android:text="关于阅痕"
+                    android:textColor="?attr/rtAccent"
                     android:textSize="11.5sp" />
             </LinearLayout>
 

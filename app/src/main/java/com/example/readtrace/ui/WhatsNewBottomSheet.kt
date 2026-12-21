@@ -61,7 +61,7 @@ object WhatsNewBottomSheet {
                 this.text = "✦ $text"
                 textSize = 13f
                 // 纳入日夜色牌：硬编码浅灰白在日间玻璃底上对比度仅 1.06:1，几乎不可读
-                setTextColor(ContextCompat.getColor(context, R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                 setLineSpacing(0f, 1.2f)
                 setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
             }

@@ -116,7 +116,7 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
             } ?: when (book.mediaType) {
                 MediaType.BOOK -> "已读"
                 MediaType.MOVIE -> "已看"
-                MediaType.GAME -> "白金"
+                MediaType.GAME -> "通关"
                 MediaType.ANIME -> "补完"
                 MediaType.MUSIC -> "听完"
             }
@@ -177,9 +177,9 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
         // 2. 无明确年份的已读/进行中作品
         if (noYearList.isNotEmpty()) {
             val noYearLabel = when (mediaType) {
-                MediaType.BOOK -> "经典藏书 · 岁月流金"
+                MediaType.BOOK -> "读书时间线"
                 MediaType.MOVIE -> "经典光影 · 岁月流金"
-                MediaType.GAME -> "经典神作 · 岁月流金"
+                MediaType.GAME -> "游戏时间线"
                 MediaType.MUSIC -> "经典黑胶 · 岁月流金"
                 MediaType.ANIME -> "经典追番 · 岁月流金"
                 null -> "经典收录 · 岁月流金"
@@ -195,7 +195,7 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
                 MediaType.GAME -> "愿望清单 · 想玩"
                 MediaType.MUSIC -> "待听清单 · 想听"
                 MediaType.ANIME -> "待看清单 · 想追"
-                null -> "精神愿望清单"
+                null -> "愿望清单"
             }
             groups[wishlistLabel] = wishlist.toMutableList()
         }
@@ -402,7 +402,7 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
         val media = currentMediaType
 
         // 1. 绘制宣纸 / 和纸质感基底
-        val bgColor = androidx.core.content.ContextCompat.getColor(context, R.color.readtrace_background)
+        val bgColor = com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtBackground)
         canvas.drawColor(bgColor)
 
         // 绘制宣纸微边框与典雅双重金线
@@ -454,10 +454,10 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
                 "黑胶", "留声",
             )
             MediaType.ANIME -> HexaTheme(
-                "「 追 番 编 年 史 · 心 智 画 卷 」",
-                "追番", "印记",
-                "「 人 生 如 旅 · 阅 痕 常 留 」",
-                "阅痕", "永驻",
+                "「 追 番 时 间 线 」",
+                "追番", "记录",
+                "「 阅 痕 · 时 间 线 」",
+                "阅痕", "留存",
             )
             null -> HexaTheme(
                 "「 全 景 编 年 史 · 阅 痕 长 卷 」",
@@ -484,10 +484,10 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
         val unitName = when (media) {
             MediaType.BOOK -> "本藏书"
             MediaType.MOVIE -> "部光影"
-            MediaType.GAME -> "款神作"
+            MediaType.GAME -> "款游戏"
             MediaType.MUSIC -> "首曲目"
             MediaType.ANIME -> "部番剧"
-            null -> "座精神坐标"
+            null -> "部作品"
         }
 
         val spanSubtitle = if (minYear != null && maxYear != null) {
@@ -514,19 +514,19 @@ open class MediaTimelineScrollView @JvmOverloads constructor(
         val statText = when (media) {
             MediaType.BOOK -> "读完 $finishedCount 本 · 在读 $readingCount 本 · 想读 $wishlistCount 本"
             MediaType.MOVIE -> "已看 $finishedCount 部 · 在看 $readingCount 部 · 想看 $wishlistCount 部"
-            MediaType.GAME -> "白金 $finishedCount 款 · 游玩 $readingCount 款 · 想玩 $wishlistCount 款"
+            MediaType.GAME -> "通关 $finishedCount 款 · 游玩 $readingCount 款 · 想玩 $wishlistCount 款"
             MediaType.MUSIC -> "听完 $finishedCount 首 · 在听 $readingCount 首 · 想听 $wishlistCount 首"
             MediaType.ANIME -> if (readingCount > 0) {
                 "补完 $finishedCount 部 · 在追 $readingCount 部 · 想追 $wishlistCount 部"
             } else {
-                "补完 $finishedCount 部 · 想追 $wishlistCount 部 · 精神印记共鸣"
+                "补完 $finishedCount 部 · 想追 $wishlistCount 部"
             }
             null -> {
                 val bCount = bookList.count { it.mediaType == MediaType.BOOK }
                 val aCount = bookList.count { it.mediaType == MediaType.ANIME }
                 val mCount = bookList.count { it.mediaType == MediaType.MOVIE }
                 val gCount = bookList.count { it.mediaType == MediaType.GAME }
-                "全量典藏 ${bookList.size} 部 · $bCount $aCount $mCount $gCount"
+                "共 ${bookList.size} 部 · $bCount $aCount $mCount $gCount"
             }
         }
         drawCapsuleBadge(canvas, canvasWidth / 2f, 205f, statText, accentGold, dark)

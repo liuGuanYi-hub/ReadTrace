@@ -35,7 +35,7 @@ class OverlappingBentoCard @JvmOverloads constructor(
     /** 卡体底色默认跟随日夜色牌（readtrace_glass：日间白玻璃 / 夜间深夜玻璃）。
      *  之前硬编码 #1C1E26 深色，在模拟器 -gpu host 等渲染层合成异常场景会裸露成整块黑卡 */
     private val themeGlassColor: Int =
-        androidx.core.content.ContextCompat.getColor(context, com.example.readtrace.R.color.readtrace_glass)
+        com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtGlass)
 
     var cardBgColor: Int = themeGlassColor
         set(value) {

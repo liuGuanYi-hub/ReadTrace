@@ -4,23 +4,21 @@
     android:id="@+id/passportRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#1B263B"
+    android:background="?attr/rtBackground"
     android:orientation="vertical">
 
-    <!-- 顶部操作栏 -->
+    <!-- 顶部操作栏：固定最小高度与左侧悬浮返回钮（top=10dp, size=46dp）居中对齐并留出呼吸间距 -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:layout_height="64dp"
+        android:paddingHorizontal="16dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:text="精神巡礼护照"
-            android:textColor="#E0A96D"
+            android:text="作品护照"
+            android:textColor="?attr/rtInk"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -30,35 +28,40 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:background="@drawable/bg_solid_chip_selected"
+            android:background="@drawable/bg_passport_action_button"
             android:paddingHorizontal="14dp"
             android:paddingVertical="7dp"
             android:text="导出长图"
-            android:textColor="@color/readtrace_on_accent"
+            android:textColor="?attr/rtAccentText"
             android:textSize="13.5sp"
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- 签证页分类切换器 -->
+    <!-- 签证页分类切换器：跟随全局主题的分段槽 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_passport_tab_track"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="10dp">
+        android:padding="4dp">
 
         <TextView
             android:id="@+id/tabPassportAnime"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_solid_chip_selected"
+            android:background="@drawable/bg_passport_tab_selected"
+            android:ellipsize="end"
             android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
             android:paddingVertical="8dp"
             android:text="追番入境签证 (71部)"
-            android:textColor="@color/readtrace_on_accent"
+            android:textColor="?attr/rtAccentText"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -66,13 +69,16 @@
             android:id="@+id/tabPassportGame"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_dark_chip"
+            android:background="@drawable/bg_passport_tab_unselected"
+            android:ellipsize="end"
             android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
             android:paddingVertical="8dp"
             android:text="游戏通关签证 (50+款)"
-            android:textColor="#E0D8C8"
+            android:textColor="?attr/rtMuted"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -94,6 +100,7 @@
             android:focusableInTouchMode="false"
             android:orientation="vertical"
             android:paddingHorizontal="12dp"
+            android:paddingTop="2dp"
             android:paddingBottom="40dp">
 
             <com.example.readtrace.widget.CulturalPassportView
@@ -107,8 +114,8 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="18dp"
-                android:text="点击任意印章可查看作品卡片与六维心智"
-                android:textColor="#A0C4E2"
+                android:text="点击任意印章查看作品卡片与六维评分"
+                android:textColor="?attr/rtMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
     </ScrollView>

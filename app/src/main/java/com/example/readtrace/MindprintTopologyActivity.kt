@@ -96,6 +96,12 @@ class MindprintTopologyActivity : AppCompatActivity(), SensorEventListener {
         tvStatBeaconCount = findViewById(R.id.tvStatBeaconCount)
         tvStatDominantDomain = findViewById(R.id.tvStatDominantDomain)
 
+        val darkAccent = com.example.readtrace.util.ThemeHelper.getThemeStyle(this).previewNightAccent
+        findViewById<TextView>(R.id.tvTopologySubtitle)?.setTextColor(darkAccent)
+        btnTopologyModeToggle.setTextColor(darkAccent)
+        btnResetView.setTextColor(darkAccent)
+        tvStatHighestPeak.setTextColor(darkAccent)
+
         listOfNotNull<View>(
             btnTopologyModeToggle,
             btnResetView,
@@ -155,7 +161,7 @@ class MindprintTopologyActivity : AppCompatActivity(), SensorEventListener {
         sliderAltitudeSlice.onProgressChanged = { threshold ->
             mindprintTopologyView.sliceThreshold = threshold
             val meters = (threshold * 8848).toInt()
-            tvSliceLabel.text = "🏔️ 精神海拔切片: ${meters}m"
+            tvSliceLabel.text = "高度切片: ${meters}m"
         }
 
         // 视角复位
@@ -181,7 +187,7 @@ class MindprintTopologyActivity : AppCompatActivity(), SensorEventListener {
 
     private fun exportAndShareTopologyPoster() {
         runCatching {
-            Toast.makeText(this, "正在生成 1080P 心智拓扑图谱海报...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "正在生成地形图海报...", Toast.LENGTH_SHORT).show()
             val bitmap = mindprintTopologyView.create1080pPosterBitmap()
             val cacheFile = java.io.File(cacheDir, "readtrace_topology_${System.currentTimeMillis()}.png")
             java.io.FileOutputStream(cacheFile).use { out ->
@@ -193,10 +199,10 @@ class MindprintTopologyActivity : AppCompatActivity(), SensorEventListener {
                 type = "image/png"
                 putExtra(android.content.Intent.EXTRA_STREAM, uri)
                 putExtra(android.content.Intent.EXTRA_SUBJECT, "《阅痕》3D 情绪等高线地形图谱")
-                putExtra(android.content.Intent.EXTRA_TEXT, "🗺️ 阅痕心智大陆 · 1024 km² 精神海拔拓扑全景图")
+                putExtra(android.content.Intent.EXTRA_TEXT, "阅痕 · 作品评分地形图")
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(android.content.Intent.createChooser(shareIntent, "分享心智拓扑图谱"))
+            startActivity(android.content.Intent.createChooser(shareIntent, "分享地形图"))
         }.onFailure {
             Toast.makeText(this, "生成海报失败: ${it.localizedMessage}", Toast.LENGTH_SHORT).show()
         }
@@ -227,11 +233,11 @@ class MindprintTopologyActivity : AppCompatActivity(), SensorEventListener {
         authorText.text = "${book.category.orEmpty()} · ${book.author.orEmpty()}"
         statusBadge.text = book.status.getDisplayName(book.mediaType)
         val altitudeMeters = (mindprint.averageScore() * 884.8).toInt()
-        ratingText.text = "★ ${book.rating ?: 5.0} · 精神海拔 ${altitudeMeters}m"
+        ratingText.text = "★ ${book.rating ?: 5.0} · 评分高度 ${altitudeMeters}m"
 
         radarView.setMindprint(mindprint, animate = false)
 
-        btnDetail.text = "🏔️ 穿透进入精神高地"
+        btnDetail.text = "查看详情"
         btnDetail.setOnClickListener {
             dialog.dismiss()
             startActivity(BookDetailActivity.createIntent(this, book.id))

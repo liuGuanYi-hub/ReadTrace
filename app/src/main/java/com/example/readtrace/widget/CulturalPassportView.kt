@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
@@ -16,6 +17,7 @@ import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.util.CoverImageHelper
@@ -86,7 +88,19 @@ class CulturalPassportView @JvmOverloads constructor(
     private val touchTargets = mutableListOf<StampTouchTarget>()
     var onStampClickListener: ((item: Book, screenX: Float, screenY: Float) -> Unit)? = null
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pageCornerRadius = 18f * resources.displayMetrics.density
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+
+    init {
+        // 屏幕展示时按圆角册页裁切并生成匹配阴影；exportUltraHdPassportBitmap 直接绘于独立 Canvas，不受影响
+        outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), pageCornerRadius)
+            }
+        }
+        clipToOutline = true
+    }
     // 用 TextPaint 而非 Paint：TextUtils.ellipsize 需要 TextPaint 才能按宽度截断书名
     private val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val shockwavePaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -258,17 +272,19 @@ class CulturalPassportView @JvmOverloads constructor(
         // 绘制护照暗纹网格与外金边
         val pad = w * 0.04f
         val passportRect = RectF(pad, pad, w - pad, h - pad)
-        paint.color = Color.parseColor("#33B78254")
+        val passportFrameRadius = w * 0.026f
+        paint.color = Color.parseColor("#38B78254")
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 3f
-        canvas.drawRoundRect(passportRect, 18f, 18f, paint)
+        paint.strokeWidth = (w * 0.0028f).coerceAtLeast(2f)
+        canvas.drawRoundRect(passportRect, passportFrameRadius, passportFrameRadius, paint)
 
         // 2. 护照首页抬头 (Passport Header & Identification)
         val headerTop = pad + w * 0.03f
         val headerH = w * 0.40f
         val headerRect = RectF(pad + w * 0.02f, headerTop, w - pad - w * 0.02f, headerTop + headerH)
+        val headerRadius = w * 0.022f
 
-        // 护照抬头背板 (深蓝烫金风)：必须将 color/alpha 重置为不透明白，否则会继承外金边的 0x33 透明度导致背板发灰
+        // 护照抬头背板 (同色相深曜石海蓝三段渐变 + 抖动抗色带)：必须重置 color/alpha，避免继承外金边透明度
         val headerBgShader = if (
             cachedHeaderShader != null &&
             cachedHeaderLeft == headerRect.left &&
@@ -280,7 +296,11 @@ class CulturalPassportView @JvmOverloads constructor(
         } else {
             LinearGradient(
                 headerRect.left, headerRect.top, headerRect.right, headerRect.bottom,
-                intArrayOf(Color.parseColor("#1B263B"), Color.parseColor("#0D1B2A")),
+                intArrayOf(
+                    Color.parseColor("#1E283A"),
+                    Color.parseColor("#161E2D"),
+                    Color.parseColor("#101622"),
+                ),
                 null,
                 Shader.TileMode.CLAMP,
             ).also {
@@ -295,8 +315,14 @@ class CulturalPassportView @JvmOverloads constructor(
         paint.alpha = 255
         paint.shader = headerBgShader
         paint.style = Paint.Style.FILL
-        canvas.drawRoundRect(headerRect, 14f, 14f, paint)
+        canvas.drawRoundRect(headerRect, headerRadius, headerRadius, paint)
         paint.shader = null
+
+        // 抬头背板烫金发丝描边，增强精装护照封面层次
+        paint.color = Color.parseColor("#4DE0A96D")
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = (w * 0.0022f).coerceAtLeast(1.5f)
+        canvas.drawRoundRect(headerRect, headerRadius, headerRadius, paint)
 
         // 烫金国徽/星系图腾
         paint.color = Color.parseColor("#E0A96D")
@@ -320,13 +346,13 @@ class CulturalPassportView @JvmOverloads constructor(
 
         textPaint.color = Color.parseColor("#E0A96D")
         textPaint.textSize = w * 0.032f
-        canvas.drawText("阅痕 · 精神宇宙巡礼护照", textLeft, headerRect.top + headerH * 0.48f, textPaint)
+        canvas.drawText("阅痕 · 观影与游戏护照", textLeft, headerRect.top + headerH * 0.48f, textPaint)
 
         // 持照人信息（提高对比度以适配深蓝背板）
         textPaint.color = Color.parseColor("#D2CBC0")
         textPaint.textSize = w * 0.023f
         textPaint.isFakeBoldText = false
-        val holderInfo = "持照人: 精神旅行家 · 签发地: ReadTrace Universe"
+        val holderInfo = "持照人: 本地访客 · ReadTrace"
         canvas.drawText(holderInfo, textLeft, headerRect.top + headerH * 0.70f, textPaint)
 
         val animeCount = items.count { it.mediaType == MediaType.ANIME }
@@ -377,6 +403,27 @@ class CulturalPassportView @JvmOverloads constructor(
                 sparkPaint.alpha = (sp.alpha * 255).toInt()
                 canvas.drawCircle(sp.x, sp.y, sp.radius * sp.alpha, sparkPaint)
             }
+        }
+
+        // 屏幕预览时沿圆角外沿补一圈随主题的极淡描边，让实体护照册页与底色自然衔接
+        if (!isExport) {
+            val edgeInset = 1f
+            paint.color = com.example.readtrace.util.ThemeHelper.resolveColor(
+                context,
+                com.example.readtrace.R.attr.rtGlassStroke,
+                Color.parseColor("#20A0B9DC"),
+            )
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2f
+            canvas.drawRoundRect(
+                edgeInset,
+                edgeInset,
+                w - edgeInset,
+                h - edgeInset,
+                pageCornerRadius,
+                pageCornerRadius,
+                paint,
+            )
         }
     }
 

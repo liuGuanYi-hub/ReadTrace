@@ -103,7 +103,7 @@ class CommunityFragment : Fragment() {
                 setPadding(32, 14, 32, 14)
                 val isSelected = category == selectedCategory
                 setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_pill)
-                setTextColor(ctx.getColor(if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
                 setOnClickListener {
                     selectedCategory = category
                     renderCategoryTabs()
@@ -209,12 +209,9 @@ class CommunityFragment : Fragment() {
                 val sizePx = (15 * resources.displayMetrics.density).toInt()
                 icon?.setBounds(0, 0, sizePx, sizePx)
                 likeBtn.setCompoundDrawablesRelative(icon, null, null, null)
-                likeBtn.text = if (liked) "已共鸣" else "共鸣"
+                likeBtn.text = if (liked) "已喜欢" else "喜欢"
                 likeBtn.setTextColor(
-                    ContextCompat.getColor(
-                        ctx,
-                        if (liked) R.color.readtrace_gold_accent else R.color.readtrace_ink,
-                    ),
+                    com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (liked) R.attr.rtGoldAccent else R.attr.rtInk),
                 )
             }
             // V3：共鸣是纯状态，不再展示无法溯源的数字
@@ -244,7 +241,7 @@ class CommunityFragment : Fragment() {
                     textSize = 11f
                     setPadding(20, 8, 20, 8)
                     setBackgroundResource(R.drawable.bg_status_pill)
-                    setTextColor(ctx.getColor(R.color.readtrace_ink))
+                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk))
                 }
                 val p = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,

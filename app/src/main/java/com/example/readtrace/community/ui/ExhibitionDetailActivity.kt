@@ -73,7 +73,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         commentInput = findViewById(R.id.commentInput)
         commentSendBtn = findViewById(R.id.commentSendBtn)
 
-        FloatingBack.install(this)
+        FloatingBack.install(this, lightInDayMode = true)
 
         findViewById<View>(R.id.detail3DExploreBtn).setOnClickListener {
             startActivity(CommunityGalleryActivity.createIntent(this, exhibition!!.id))
@@ -82,7 +82,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         detailLikeBtn.setOnClickListener {
             CommunityRepository.toggleLike(exhibition!!.id, this)
             // V3：共鸣是纯状态，不再展示无法溯源的数字
-            detailLikeBtn.text = if (exhibition!!.isLiked) "❤️ 已共鸣" else "🤍 留下一份共鸣"
+            detailLikeBtn.text = if (exhibition!!.isLiked) "已喜欢" else "喜欢"
         }
 
         commentSendBtn.setOnClickListener {
@@ -91,9 +91,9 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 Toast.makeText(this, "请输入评论内容", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            CommunityRepository.addComment(exhibition!!.id, "漫游读者", content, this)
+            CommunityRepository.addComment(exhibition!!.id, "本地访客", content, this)
             commentInput.setText("")
-            Toast.makeText(this, "共鸣已留下", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "留言已发送", Toast.LENGTH_SHORT).show()
             renderComments()
         }
     }
@@ -101,11 +101,11 @@ class ExhibitionDetailActivity : AppCompatActivity() {
     private fun renderExhibitionInfo() {
         detailAvatar.text = exhibition!!.authorAvatar
         detailAuthor.text = exhibition!!.authorName
-        detailDate.text = "策展于 ${exhibition!!.createdAt} · 已收录 ${curatedDaysLabel(exhibition!!.createdAt)}"
+        detailDate.text = "发布于 ${exhibition!!.createdAt} · 已收录 ${curatedDaysLabel(exhibition!!.createdAt)}"
         detailTitle.text = exhibition!!.title
         detailDesc.text = exhibition!!.themeDescription
         // V3：共鸣是纯状态，不再展示无法溯源的数字
-        detailLikeBtn.text = if (exhibition!!.isLiked) "❤️ 已共鸣" else "🤍 留下一份共鸣"
+        detailLikeBtn.text = if (exhibition!!.isLiked) "已喜欢" else "喜欢"
     }
 
     /**
@@ -143,7 +143,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 text = "${book.mediaType.emoji} ${book.title}"
                 textSize = 16f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(getColor(R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
 
@@ -151,7 +151,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 text = "★ ${book.rating?.div(2.0) ?: "-"}"
                 textSize = 14f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(getColor(R.color.readtrace_accent))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtAccent))
             }
             headerRow.addView(titleView)
             headerRow.addView(ratingView)
@@ -161,7 +161,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             val authorView = TextView(this).apply {
                 text = "${book.author ?: "未知创作者"} · ${book.category ?: "精选"}"
                 textSize = 12f
-                setTextColor(getColor(R.color.readtrace_muted))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
                 setPadding(0, 4, 0, 0)
             }
             item.addView(authorView)
@@ -172,7 +172,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 val commentView = TextView(this).apply {
                     text = "“$commentText”"
                     textSize = 13f
-                    setTextColor(getColor(R.color.readtrace_ink))
+                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                     setPadding(0, 12, 0, 0)
                     setLineSpacing(0f, 1.2f)
                 }
@@ -186,17 +186,17 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             }
 
             val saveBtn = TextView(this).apply {
-                text = "✦ 收入我的书架"
+                text = "收入书架"
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(getColor(R.color.readtrace_accent_text))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtAccentText))
                 setBackgroundResource(R.drawable.bg_primary_button)
                 gravity = android.view.Gravity.CENTER
                 setPadding(28, 14, 28, 14)
                 setOnClickListener {
                     val saved = CommunityRepository.saveBookToLocalShelf(this@ExhibitionDetailActivity, book)
                     if (saved) {
-                        Toast.makeText(this@ExhibitionDetailActivity, "✦ 已将《${book.title}》收入你的藏库！", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ExhibitionDetailActivity, "已将《${book.title}》加入藏库", Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(this@ExhibitionDetailActivity, "已在藏库中或转存失败", Toast.LENGTH_SHORT).show()
                     }
@@ -215,9 +215,9 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         val comments = CommunityRepository.getComments(exhibition!!.id)
         if (comments.isEmpty()) {
             val empty = TextView(this).apply {
-                text = "暂无留言，写下你的第一条共鸣吧！"
+                text = "暂无留言"
                 textSize = 13f
-                setTextColor(getColor(R.color.readtrace_muted))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
                 setPadding(10, 10, 10, 10)
             }
             commentsContainer.addView(empty)
@@ -248,14 +248,14 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 text = comment.userName
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(getColor(R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                 setPadding(10, 0, 0, 0)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val date = TextView(this).apply {
                 text = comment.createdAt
                 textSize = 10f
-                setTextColor(getColor(R.color.readtrace_muted))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
             }
             row.addView(avatar)
             row.addView(name)
@@ -265,7 +265,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             val body = TextView(this).apply {
                 text = comment.content
                 textSize = 13f
-                setTextColor(getColor(R.color.readtrace_ink))
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
                 setPadding(0, 8, 0, 0)
             }
             card.addView(body)

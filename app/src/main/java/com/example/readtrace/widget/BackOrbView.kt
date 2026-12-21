@@ -36,14 +36,26 @@ class BackOrbView @JvmOverloads constructor(
     var onBackActivated: (() -> Unit)? = null
 
     private companion object {
-        // 墨色烟玻璃：顶部略浮起的墨，底部沉入更深的墨
-        const val GLASS_TOP = 0xF21F231E.toInt()
-        const val GLASS_BOTTOM = 0xDE121514.toInt()
-        const val STROKE_REST = 0x29FFFFFF
-        const val STROKE_AFFIXED = 0x40FFFFFF
-        const val ARROW_COLOR = Color.WHITE
-        const val SHEEN_ALPHA = 0x1EFFFFFF
+        // 深色烟玻璃（夜间及暗底独立画布使用）
+        const val DARK_GLASS_TOP = 0xF2242426.toInt()
+        const val DARK_GLASS_BOTTOM = 0xDE161618.toInt()
+        const val DARK_STROKE_REST = 0x26FFFFFF
+        const val DARK_STROKE_AFFIXED = 0x3DFFFFFF
+        const val DARK_ARROW_COLOR = Color.WHITE
+        const val DARK_SHEEN_ALPHA = 0x1AFFFFFF
+
+        // 浅色白瓷玻璃（日间常规浅底页使用）
+        const val LIGHT_GLASS_TOP = 0xF5FFFFFF.toInt()
+        const val LIGHT_GLASS_BOTTOM = 0xEBF2F2F7.toInt()
+        const val LIGHT_STROKE_REST = 0x14000000
+        const val LIGHT_STROKE_AFFIXED = 0x24000000
+        const val LIGHT_ARROW_COLOR = 0xFF1C1C1E.toInt()
+        const val LIGHT_SHEEN_ALPHA = 0x40FFFFFF
     }
+
+    private var lightSurface = false
+    private val strokeRest get() = if (lightSurface) LIGHT_STROKE_REST else DARK_STROKE_REST
+    private val strokeAffixed get() = if (lightSurface) LIGHT_STROKE_AFFIXED else DARK_STROKE_AFFIXED
 
     // ---- 动画驱动量 -------------------------------------------------------
     /** 箭头向左回拉的位移（px） */
@@ -55,7 +67,7 @@ class BackOrbView @JvmOverloads constructor(
     /** 按压缩放系数 */
     private var pressScale = 1f
     /** 描边当前颜色 */
-    private var strokeCurrent = STROKE_REST
+    private var strokeCurrent = DARK_STROKE_REST
 
     private var pullAnimator: ValueAnimator? = null
     private var trailAnimator: ValueAnimator? = null
@@ -70,18 +82,18 @@ class BackOrbView @JvmOverloads constructor(
     }
     private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = ARROW_COLOR
+        color = DARK_ARROW_COLOR
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = ARROW_COLOR
+        color = DARK_ARROW_COLOR
     }
     private val pulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = ARROW_COLOR
+        color = DARK_ARROW_COLOR
     }
     private val clipCircle = Path()
 
@@ -117,27 +129,50 @@ class BackOrbView @JvmOverloads constructor(
         }
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (w <= 0 || h <= 0) return
-        val r = minOf(w, h) / 2f
-        clipCircle.reset()
-        clipCircle.addCircle(w / 2f, h / 2f, r, Path.Direction.CW)
+    /** 切换为浅色白瓷玻璃（用于日间浅底页面，避免深黑圆钮显得突兀） */
+    fun setLightSurface(enabled: Boolean) {
+        if (lightSurface == enabled) return
+        lightSurface = enabled
+        val arrowColor = if (enabled) LIGHT_ARROW_COLOR else DARK_ARROW_COLOR
+        arrowPaint.color = arrowColor
+        dashPaint.color = arrowColor
+        pulsePaint.color = arrowColor
+        strokeCurrent = strokeRest
+        elevation = dpf(if (enabled) 3f else 6f)
+        if (width > 0 && height > 0) {
+            rebuildShaders(width, height)
+        }
+        invalidate()
+    }
 
+    private fun rebuildShaders(w: Int, h: Int) {
+        val r = minOf(w, h) / 2f
+        val top = if (lightSurface) LIGHT_GLASS_TOP else DARK_GLASS_TOP
+        val bottom = if (lightSurface) LIGHT_GLASS_BOTTOM else DARK_GLASS_BOTTOM
+        val sheen = if (lightSurface) LIGHT_SHEEN_ALPHA else DARK_SHEEN_ALPHA
         glassPaint.shader = LinearGradient(
             w / 2f, 0f,
             w / 2f, h.toFloat(),
-            GLASS_TOP, GLASS_BOTTOM,
+            top, bottom,
             Shader.TileMode.CLAMP
         )
         sheenPaint.shader = RadialGradient(
             w * 0.34f,
             h * 0.16f,
             r * 1.5f,
-            intArrayOf(SHEEN_ALPHA, Color.TRANSPARENT),
+            intArrayOf(sheen, Color.TRANSPARENT),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w <= 0 || h <= 0) return
+        val r = minOf(w, h) / 2f
+        clipCircle.reset()
+        clipCircle.addCircle(w / 2f, h / 2f, r, Path.Direction.CW)
+        rebuildShaders(w, h)
     }
 
     // ---- 绘制 -------------------------------------------------------------
@@ -211,8 +246,9 @@ class BackOrbView @JvmOverloads constructor(
      * 幂等调用安全。
      */
     fun setAffixed(affixed: Boolean) {
-        val targetStroke = if (affixed) STROKE_AFFIXED else STROKE_REST
-        val targetZ = dpf(if (affixed) 13f else 6f)
+        val targetStroke = if (affixed) strokeAffixed else strokeRest
+        val baseZ = if (lightSurface) 3f else 6f
+        val targetZ = dpf(if (affixed) baseZ + 5f else baseZ)
         if (strokeCurrent == targetStroke && translationZ == targetZ) return
         strokeCurrent = targetStroke
         animate().translationZ(targetZ)
