@@ -1,6 +1,7 @@
 package com.example.readtrace.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -51,6 +52,7 @@ class CuratorPassCardView @JvmOverloads constructor(
      * 渐变只额外依赖控件尺寸，因此在 [refreshThemeCache] 里一次性算好后复用。
      */
     private var cachedTheme: CuratorCardTheme? = null
+    private var cachedNightMode: Boolean? = null
     private var cachedGradient: LinearGradient? = null
     private var cachedGradientWidth = 0
     private var cachedGradientHeight = 0
@@ -62,13 +64,28 @@ class CuratorPassCardView @JvmOverloads constructor(
     private val arcRightRect = RectF()
     private val arcLeftRect = RectF()
 
+    private fun isNightMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /** 夜间模式下默认「羊皮和纸」主题改走苔墨深绿卡面，避免暗底中突兀亮出一块米白卡 */
+    private fun useLightPalette(theme: CuratorCardTheme): Boolean =
+        theme == CuratorCardTheme.PARCHMENT_WOOD && !isNightMode()
+
     private fun refreshThemeCache() {
         val theme = currentAccount.cardTheme
-        if (theme != cachedTheme) {
+        val isNight = isNightMode()
+        if (theme != cachedTheme || isNight != cachedNightMode) {
             cachedTheme = theme
-            cachedStartColor = Color.parseColor(theme.surfaceGradientStart)
-            cachedEndColor = Color.parseColor(theme.surfaceGradientEnd)
-            cachedAccentColor = Color.parseColor(theme.accentColorHex)
+            cachedNightMode = isNight
+            if (theme == CuratorCardTheme.PARCHMENT_WOOD && isNight) {
+                cachedStartColor = NIGHT_PARCHMENT_START
+                cachedEndColor = NIGHT_PARCHMENT_END
+                cachedAccentColor = NIGHT_PARCHMENT_ACCENT
+            } else {
+                cachedStartColor = Color.parseColor(theme.surfaceGradientStart)
+                cachedEndColor = Color.parseColor(theme.surfaceGradientEnd)
+                cachedAccentColor = Color.parseColor(theme.accentColorHex)
+            }
             cachedGradient = null
         }
         if (cachedGradient == null || cachedGradientWidth != width || cachedGradientHeight != height) {
@@ -271,7 +288,7 @@ class CuratorPassCardView @JvmOverloads constructor(
      * 其余深底卡面保持白色系历史观感。修复日间浅底白字混淆不可读。
      */
     private fun applyTextPalette(theme: CuratorCardTheme) {
-        val light = theme == CuratorCardTheme.PARCHMENT_WOOD
+        val light = useLightPalette(theme)
         val ink = { alpha: String -> Color.parseColor("#${alpha}1A1C19") }
         tvHeader.setTextColor(if (light) ink("99") else Color.parseColor("#80FFFFFF"))
         tvPassId.setTextColor(if (light) ink("C0") else Color.parseColor("#C0FFFFFF"))
@@ -307,7 +324,7 @@ class CuratorPassCardView @JvmOverloads constructor(
         canvas.drawRoundRect(cardBounds, cardCornerRadius, cardCornerRadius, cardPaint)
 
         // 绘制边框
-        strokePaint.color = if (theme == CuratorCardTheme.PARCHMENT_WOOD) STROKE_DARK else STROKE_LIGHT
+        strokePaint.color = if (useLightPalette(theme)) STROKE_DARK else STROKE_LIGHT
         canvas.drawRoundRect(cardBounds, cardCornerRadius, cardCornerRadius, strokePaint)
 
         // 绘制顶部高光微弧线：只走顶边与两个上圆角。
@@ -339,5 +356,8 @@ class CuratorPassCardView @JvmOverloads constructor(
         // T2.9：onDraw 热路径描边色常量化（不再每帧 parseColor）
         private val STROKE_DARK = Color.parseColor("#30000000")
         private val STROKE_LIGHT = Color.parseColor("#26FFFFFF")
+        private val NIGHT_PARCHMENT_START = Color.parseColor("#252D25")
+        private val NIGHT_PARCHMENT_END = Color.parseColor("#171C17")
+        private val NIGHT_PARCHMENT_ACCENT = Color.parseColor("#E5C07B")
     }
 }

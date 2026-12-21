@@ -25,9 +25,9 @@
     android:fillViewport="true"
     android:overScrollMode="never"
     android:paddingStart="20dp"
-    android:paddingTop="26dp"
+    android:paddingTop="18dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="28dp">
+    android:paddingBottom="24dp">
 
     <LinearLayout
         android:id="@+id/memoirContent"
@@ -150,7 +150,7 @@
             <LinearLayout
                 android:id="@+id/cardExLibris"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="146dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_paper"
                 android:clickable="true"
@@ -209,7 +209,7 @@
             <LinearLayout
                 android:id="@+id/cardMovieTicket"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="146dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_paper"
                 android:clickable="true"
@@ -273,7 +273,7 @@
             <LinearLayout
                 android:id="@+id/cardVinylPlayer"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="146dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_paper"
                 android:clickable="true"
@@ -332,7 +332,7 @@
             <LinearLayout
                 android:id="@+id/cardGameCartridge"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="146dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_paper"
                 android:clickable="true"
@@ -396,7 +396,7 @@
             <LinearLayout
                 android:id="@+id/cardAnimeTimeline"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="146dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_paper"
                 android:clickable="true"
@@ -494,7 +494,7 @@
             <LinearLayout
                 android:id="@+id/cardCoverGallery"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="146dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_paper"
                 android:clickable="true"

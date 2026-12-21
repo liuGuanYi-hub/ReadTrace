@@ -345,7 +345,16 @@
             <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/switchQuietMode"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:minWidth="48dp"
+                android:minHeight="32dp"
+                android:thumb="@drawable/bg_switch_thumb"
+                app:showText="false"
+                app:switchMinWidth="48dp"
+                app:thumbTint="@null"
+                app:track="@drawable/bg_switch_track"
+                app:trackTint="@null" />
         </LinearLayout>
 
         <!-- 备份与恢复 -->

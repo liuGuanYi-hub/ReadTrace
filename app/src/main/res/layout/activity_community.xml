@@ -47,6 +47,23 @@
                     android:textSize="11sp" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/publishFab"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_primary_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans"
+                android:gravity="center"
+                android:paddingStart="13dp"
+                android:paddingEnd="13dp"
+                android:text="+ 发布"
+                android:textColor="@color/readtrace_on_accent"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
             <ImageView
                 android:id="@+id/communityRefreshBtn"
                 android:layout_width="38dp"
@@ -112,7 +129,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingBottom="80dp">
+                android:paddingBottom="24dp">
 
                 <!-- 热门 2.5D 展台推荐横向滑动区 -->
                 <LinearLayout
@@ -177,31 +194,11 @@
                     android:layout_marginTop="40dp"
                     android:fontFamily="sans"
                     android:gravity="center"
-                    android:text="暂无匹配的展览，点击右下角成为第一个策展人吧！"
+                    android:text="暂无匹配的展览，点击右上角成为第一个策展人吧！"
                     android:textColor="@color/readtrace_muted"
                     android:textSize="13sp"
                     android:visibility="gone" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </LinearLayout>
-
-    <!-- 右下角悬浮发布按钮 (FAB) -->
-    <TextView
-        android:id="@+id/publishFab"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="20dp"
-        android:background="@drawable/bg_primary_button"
-        android:clickable="true"
-        android:elevation="8dp"
-        android:focusable="true"
-        android:fontFamily="sans"
-        android:gravity="center"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
-        android:text="发布我的展厅"
-        android:textColor="@color/readtrace_on_accent"
-        android:textSize="14sp"
-        android:textStyle="bold" />
 </FrameLayout>
