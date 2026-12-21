@@ -29,7 +29,7 @@ class FilmGrainOverlayView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        alpha = 14 // ~5% 极微弱透明度
+        alpha = 3 // ~1% 极微抗断层噪点，保持画布清澈干净
     }
 
     private var noiseBitmap: Bitmap? = null

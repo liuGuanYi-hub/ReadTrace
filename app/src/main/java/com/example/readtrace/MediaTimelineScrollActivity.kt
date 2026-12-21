@@ -122,7 +122,7 @@ open class MediaTimelineScrollActivity : AppCompatActivity() {
 
         chipPairs.forEach { (chip, isSelected) ->
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
+            chip.setTextColor(ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
         }
     }
 

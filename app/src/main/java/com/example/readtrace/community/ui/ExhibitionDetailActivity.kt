@@ -189,7 +189,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 text = "✦ 收入我的书架"
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(getColor(R.color.readtrace_on_accent))
+                setTextColor(getColor(R.color.readtrace_accent_text))
                 setBackgroundResource(R.drawable.bg_primary_button)
                 gravity = android.view.Gravity.CENTER
                 setPadding(28, 14, 28, 14)

@@ -34,10 +34,10 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
 
     // 默认日间高雅流体极光调色盘 (文艺草木绿、晨曦金曜、薄雾浅蓝、暖粉霞光)
     private var colors = intArrayOf(
-        Color.parseColor("#4D8FB399"), // 柔和草木绿
-        Color.parseColor("#4DE0D3AF"), // 晨曦浅金
-        Color.parseColor("#4D9BB7D4"), // 薄雾霁蓝
-        Color.parseColor("#3DE0B4C0"), // 浅粉霞光
+        Color.parseColor("#18007AFF"),
+        Color.parseColor("#145E5CE6"),
+        Color.parseColor("#1690B8F8"),
+        Color.parseColor("#10C5D8F5"),
     )
 
     private val isDarkTheme: Boolean
@@ -190,6 +190,7 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
         if (radius <= 0f) return
         val shader = orbShaders[colorIndex % orbShaders.size] ?: return
         orbPaint.shader = shader
+        orbPaint.alpha = if (isDarkTheme) 38 else 24
         canvas.save()
         canvas.translate(cx, cy)
         canvas.scale(radius, radius)

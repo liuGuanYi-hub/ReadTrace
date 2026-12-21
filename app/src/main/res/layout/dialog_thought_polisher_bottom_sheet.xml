@@ -337,7 +337,7 @@
             android:layout_weight="1.2"
             android:background="@drawable/bg_primary_button"
             android:text="采纳并替换"
-            android:textColor="@color/readtrace_on_accent"
+            android:textColor="@color/readtrace_accent_text"
             android:textSize="14sp"
             android:textStyle="bold" />
 

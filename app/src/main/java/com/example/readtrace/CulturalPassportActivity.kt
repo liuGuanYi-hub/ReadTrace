@@ -119,10 +119,10 @@ class CulturalPassportActivity : AppCompatActivity() {
         currentTab = tab
         val isAnime = tab == MediaType.ANIME
 
-        tabPassportAnime.setBackgroundResource(if (isAnime) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
+        tabPassportAnime.setBackgroundResource(if (isAnime) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
         tabPassportAnime.setTextColor(if (isAnime) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E0D8C8"))
 
-        tabPassportGame.setBackgroundResource(if (!isAnime) R.drawable.bg_status_chip_selected else R.drawable.bg_dark_chip)
+        tabPassportGame.setBackgroundResource(if (!isAnime) R.drawable.bg_solid_chip_selected else R.drawable.bg_dark_chip)
         tabPassportGame.setTextColor(if (!isAnime) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E0D8C8"))
 
         culturalPassportView.setTab(tab)

@@ -138,7 +138,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:text="@string/media_type_book"
-                            android:textColor="@color/readtrace_on_accent" />
+                            android:textColor="@color/readtrace_accent_text" />
 
                         <TextView
                             android:id="@+id/mediaTypeAnime"
@@ -409,7 +409,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:text="在读"
-                            android:textColor="@color/readtrace_on_accent" />
+                            android:textColor="@color/readtrace_accent_text" />
 
                         <TextView
                             android:id="@+id/chipStatusFinished"
@@ -662,7 +662,7 @@
         android:fontFamily="sans"
         android:gravity="center"
         android:text="@string/action_save"
-        android:textColor="@color/readtrace_on_accent"
+        android:textColor="@color/readtrace_accent_text"
         android:textSize="16sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"

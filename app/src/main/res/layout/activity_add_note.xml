@@ -104,7 +104,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:text="随想 / 思考"
-                            android:textColor="@color/readtrace_on_accent" />
+                            android:textColor="@color/readtrace_accent_text" />
 
                         <TextView
                             android:id="@+id/chipTypeQuote"
@@ -167,7 +167,7 @@
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:text="@string/action_save_note"
-                    android:textColor="@color/readtrace_on_accent"
+                    android:textColor="@color/readtrace_accent_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 

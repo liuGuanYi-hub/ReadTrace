@@ -5,13 +5,13 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="10dp"
-    android:background="@drawable/bg_glass_panel_soft"
+    android:background="@drawable/bg_card_clean"
     android:clickable="true"
-    android:elevation="4dp"
+    android:elevation="2dp"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <!-- 66×99 = 2:3。与作品详情页封面（96×144）同比例，供共享元素转场使用；
          若与详情页比例不一致，centerCrop 会在转场飞行途中重新裁剪导致画面跳动 -->
@@ -82,14 +82,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:background="@drawable/bg_status_pill"
-                android:paddingStart="7dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="7dp"
-                android:paddingBottom="2dp"
-                android:textColor="@color/readtrace_accent"
-                android:textSize="11sp"
-                android:textStyle="bold"
+                android:paddingStart="4dp"
+                android:paddingTop="1dp"
+                android:paddingEnd="2dp"
+                android:paddingBottom="1dp"
+                android:textColor="@color/readtrace_muted"
+                android:textSize="11.5sp"
+                android:textStyle="normal"
                 tools:text="读完" />
         </LinearLayout>
 
@@ -127,7 +126,7 @@
                 android:id="@+id/bookCardRating"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/readtrace_accent"
+                android:textColor="@color/readtrace_gold_text"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="★ 8.5" />
@@ -137,13 +136,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:background="@drawable/bg_secondary_button"
-                android:paddingStart="6dp"
-                android:paddingTop="1dp"
-                android:paddingEnd="6dp"
-                android:paddingBottom="1dp"
                 android:textColor="@color/readtrace_muted"
-                android:textSize="10.5sp"
+                android:textSize="11.5sp"
                 tools:text="外国文学" />
 
             <TextView

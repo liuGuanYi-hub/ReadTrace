@@ -10,7 +10,7 @@
 
 读过的东西往往分散在不同平台。阅痕把作品、状态、评分、标签、短评、摘录和个人心智维度放进一个可搜索、可备份、可回看的私人档案。核心记录可以离线运行，外部服务按需启用。
 
-当前版本为 `v1.0.14`。项目仍在持续开发，第三方数据源、音频服务和云端社区功能可能随服务方规则变化。
+当前版本为 `v1.0.15`（详见 [版本更新说明](docs/版本更新_v1.0.15.md) 与 [设计规范](DESIGN.md)）。项目仍在持续开发，第三方数据源、音频服务和云端社区功能可能随服务方规则变化。
 
 ## 目录
 
@@ -38,9 +38,13 @@
 
 ## 界面预览
 
-| 首页展馆与心选 | 精神藏库多维筛选 | 纪念工坊与卡带 | 拟真黑胶唱机 |
+| 首页展馆（日间） | 精神藏库 · 下划线导航 | 阅痕广场（日间） | 纪念工坊 |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/design/home_final_20261116.png" width="190" alt="阅痕首页展馆" /> | <img src="docs/design/library_after_20261116.png" width="190" alt="阅痕精神藏库" /> | <img src="docs/design/memoir_final_20261116.png" width="190" alt="阅痕纪念工坊" /> | <img src="docs/design/vinyl_after_20261116.png" width="190" alt="阅痕黑胶唱机" /> |
+| <img src="docs/design/home_ios_blue_20261221.png" width="190" alt="阅痕首页展馆日间" /> | <img src="docs/design/library_ios_blue_20261221.png" width="190" alt="阅痕精神藏库" /> | <img src="docs/design/plaza_ios_blue_20261221.png" width="190" alt="阅痕广场" /> | <img src="docs/design/memoir_ios_blue_20261221.png" width="190" alt="阅痕纪念工坊" /> |
+
+| 我的档案与心智雷达 | 首页展馆（OLED 夜间） | 我的档案（OLED 夜间） | 拟真黑胶唱机 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/design/profile_ios_blue_20261221.png" width="190" alt="阅痕我的档案日间" /> | <img src="docs/design/home_night_20261221.png" width="190" alt="阅痕首页展馆夜间" /> | <img src="docs/design/profile_night_20261221.png" width="190" alt="阅痕我的档案夜间" /> | <img src="docs/design/vinyl_after_20261116.png" width="190" alt="阅痕黑胶唱机" /> |
 
 ## 核心能力
 
@@ -62,7 +66,7 @@
 - 多维评分与雷达图，用来观察长期偏好。
 - 跨媒介概念索引，把作品之间的标签、概念和共鸣关系串联起来。
 - 心智拓扑图，把个人记录转成可旋转、可筛选的二维或三维视图。
-- 日间宣纸苔绿与夜间苔墨灰绿双主题语义色系统，统一 `readtrace_on_accent`、`readtrace_on_danger`、`readtrace_gold_text`、纸张卡片、翻页条与验证码输入框等组件的日夜对比度。
+- `iOS 柔雾蓝` 双主题语义色系统：日间采用纯净系统灰白（`#F2F2F7`）与无框纯白卡片，夜间采用 OLED 纯黑（`#000000`）与深灰阶梯，配合柔雾浅蓝 Tinted 主按钮、纯文字下划线媒介栏、低存在感环境光斑与无双重内边距卡片。
 
 ### 回顾与创作
 

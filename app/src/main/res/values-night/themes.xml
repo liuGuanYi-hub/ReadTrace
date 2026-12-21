@@ -2,7 +2,7 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.Readtrace" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/readtrace_accent</item>
-        <item name="colorOnPrimary">@color/readtrace_background</item>
+        <item name="colorOnPrimary">@color/readtrace_on_accent</item>
         <item name="colorPrimaryContainer">@color/readtrace_chip</item>
         <item name="colorOnPrimaryContainer">@color/readtrace_ink</item>
         <item name="colorSecondary">@color/readtrace_gold_accent</item>

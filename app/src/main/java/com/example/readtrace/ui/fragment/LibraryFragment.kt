@@ -373,7 +373,7 @@ class LibraryFragment : Fragment() {
     }
 
     private fun updateViewModeButton() {
-        btnLibraryToggleView.text = if (isGridView) "📋 列表" else "🍱 双列"
+        btnLibraryToggleView.text = if (isGridView) "列表" else "双列"
     }
 
     private fun updateFilterDrawerState(animate: Boolean) {
@@ -394,7 +394,7 @@ class LibraryFragment : Fragment() {
             if (highlightToggle) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
         )
         btnLibraryFilterToggle.setTextColor(
-            ContextCompat.getColor(ctx, if (highlightToggle) R.color.readtrace_on_accent else R.color.readtrace_ink),
+            ContextCompat.getColor(ctx, if (highlightToggle) R.color.readtrace_accent_text else R.color.readtrace_ink),
         )
 
         if (activeCount > 0) {
@@ -447,8 +447,15 @@ class LibraryFragment : Fragment() {
         )
         val ctx = context ?: return
         chips.forEach { (chip, isSelected) ->
-            chip.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
-            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
+            if (isSelected) {
+                chip.setBackgroundResource(R.drawable.bg_media_tab_selected)
+                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_ink))
+                chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            } else {
+                chip.setBackgroundResource(0)
+                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_muted))
+                chip.typeface = android.graphics.Typeface.DEFAULT
+            }
         }
     }
 
@@ -502,7 +509,7 @@ class LibraryFragment : Fragment() {
         chips.forEach { (chip, isSelected) ->
             if (isSelected) {
                 chip.setBackgroundResource(R.drawable.bg_segmented_item_selected)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_on_accent))
+                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_accent_text))
                 chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
             } else {
                 chip.setBackgroundResource(0)
@@ -532,7 +539,7 @@ class LibraryFragment : Fragment() {
         chips.forEach { (chip, isSelected) ->
             if (isSelected) {
                 chip.setBackgroundResource(R.drawable.bg_segmented_item_selected)
-                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_on_accent))
+                chip.setTextColor(ContextCompat.getColor(ctx, R.color.readtrace_accent_text))
                 chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
             } else {
                 chip.setBackgroundResource(0)
@@ -613,7 +620,7 @@ class LibraryFragment : Fragment() {
             chip.tag = tag
             chip.text = if (isSelected) "✓ $tag ($count)" else "$tag ($count)"
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_tag_outline_chip_selected else R.drawable.bg_tag_outline_chip)
-            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
+            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
             chip.setOnClickListener {
                 val chipTag = it.tag as? String ?: return@setOnClickListener
                 selectTag(if (selectedTag == chipTag) null else chipTag)
@@ -647,7 +654,7 @@ class LibraryFragment : Fragment() {
             val count = chip.text.toString().substringAfterLast(" (").removeSuffix(")")
             val isSelected = selectedTag == rawTag
             chip.setBackgroundResource(if (isSelected) R.drawable.bg_tag_outline_chip_selected else R.drawable.bg_tag_outline_chip)
-            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
+            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
             chip.text = if (isSelected) "✓ $rawTag ($count)" else "$rawTag ($count)"
         }
     }

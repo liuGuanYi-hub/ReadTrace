@@ -125,7 +125,7 @@
                 android:background="@drawable/bg_primary_button"
                 android:gravity="center"
                 android:text="沉浸品读"
-                android:textColor="@color/readtrace_on_accent"
+                android:textColor="@color/readtrace_accent_text"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>

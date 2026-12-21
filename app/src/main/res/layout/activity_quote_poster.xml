@@ -58,7 +58,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="保存相册"
-            android:textColor="@color/readtrace_on_accent"
+            android:textColor="@color/readtrace_accent_text"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -86,7 +86,7 @@
             android:fontFamily="sans"
             android:gravity="center"
             android:text="宣纸"
-            android:textColor="@color/readtrace_on_accent"
+            android:textColor="@color/readtrace_accent_text"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -240,7 +240,7 @@
                         android:fontFamily="serif"
                         android:gravity="center"
                         android:text="阅\n痕"
-                        android:textColor="@color/readtrace_on_accent"
+                        android:textColor="@color/readtrace_accent_text"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>

@@ -23,10 +23,10 @@ object CircadianLightingEngine {
         val secondaryColorHex: String,
         val ambientGlowHex: String,
     ) {
-        DAWN("晨曦薄雾", "🌅", "#FFE3A8", "#70C1B3", "#20FFE3A8"),
-        SOLAR("白昼正午", "☀️", "#E8F0FE", "#9E7638", "#209E7638"),
-        TWILIGHT("落日紫霞", "🌆", "#FF6F59", "#845EC2", "#25FF6F59"),
-        MIDNIGHT("子夜星河", "🌌", "#E5C07B", "#2A3A5E", "#15E5C07B"),
+        DAWN("晨曦薄雾", "🌅", "#CFE4FF", "#E8EEFF", "#18007AFF"),
+        SOLAR("白昼正午", "☀️", "#DCEBFF", "#ECEFF5", "#14007AFF"),
+        TWILIGHT("落日紫霞", "🌆", "#D9E2FF", "#E6DCF5", "#185E5CE6"),
+        MIDNIGHT("子夜星河", "🌌", "#1D3557", "#1C2433", "#1A0A84FF"),
     }
 
     /**
@@ -55,15 +55,15 @@ object CircadianLightingEngine {
             intArrayOf(
                 c1,
                 c2,
-                Color.parseColor("#152238"),
-                Color.parseColor("#0A0F1A"),
+                Color.parseColor("#111622"),
+                Color.parseColor("#000000"),
             )
         } else {
             intArrayOf(
                 c1,
                 c2,
-                Color.parseColor("#E8F0FE"),
-                Color.parseColor("#F8F9FA"),
+                Color.parseColor("#EBF2FC"),
+                Color.parseColor("#F2F2F7"),
             )
         }
     }

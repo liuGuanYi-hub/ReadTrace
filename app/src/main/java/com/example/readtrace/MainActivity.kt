@@ -272,12 +272,12 @@ class MainActivity : AppCompatActivity() {
             TabItem(tabProfile, tabProfileIcon, tabProfileLabel, TAB_PROFILE),
         )
 
-        val inkColor = ContextCompat.getColor(this, R.color.readtrace_ink)
+        val activeColor = ContextCompat.getColor(this, R.color.readtrace_accent_text)
         val mutedColor = ContextCompat.getColor(this, R.color.readtrace_muted)
 
         tabViews.forEach { tab ->
             val isSelected = tab.index == selectedIndex
-            val color = if (isSelected) inkColor else mutedColor
+            val color = if (isSelected) activeColor else mutedColor
             tab.layout.setBackgroundResource(0)
             tab.label.setTextColor(color)
             tab.label.typeface = if (isSelected) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT

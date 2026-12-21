@@ -68,7 +68,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="2.5D 展台"
-            android:textColor="@color/readtrace_on_accent"
+            android:textColor="@color/readtrace_accent_text"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>

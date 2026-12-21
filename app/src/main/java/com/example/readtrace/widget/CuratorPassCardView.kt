@@ -356,8 +356,8 @@ class CuratorPassCardView @JvmOverloads constructor(
         // T2.9：onDraw 热路径描边色常量化（不再每帧 parseColor）
         private val STROKE_DARK = Color.parseColor("#30000000")
         private val STROKE_LIGHT = Color.parseColor("#26FFFFFF")
-        private val NIGHT_PARCHMENT_START = Color.parseColor("#252D25")
-        private val NIGHT_PARCHMENT_END = Color.parseColor("#171C17")
-        private val NIGHT_PARCHMENT_ACCENT = Color.parseColor("#E5C07B")
+        private val NIGHT_PARCHMENT_START = Color.parseColor("#262930")
+        private val NIGHT_PARCHMENT_END = Color.parseColor("#16181D")
+        private val NIGHT_PARCHMENT_ACCENT = Color.parseColor("#64B5FF")
     }
 }

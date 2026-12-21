@@ -79,7 +79,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="近 30 天"
-            android:textColor="@color/readtrace_on_accent"
+            android:textColor="@color/readtrace_accent_text"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 

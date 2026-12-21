@@ -90,7 +90,7 @@ class CuratorProfileEditActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_segmented_container)
-                setTextColor(ContextCompat.getColor(this@CuratorProfileEditActivity, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink))
+                setTextColor(ContextCompat.getColor(this@CuratorProfileEditActivity, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink))
                 setOnClickListener {
                     selectedTheme = theme
                     setupThemePicker()

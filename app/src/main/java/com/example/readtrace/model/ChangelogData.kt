@@ -15,9 +15,22 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
+            versionName = "v1.0.15",
+            releaseDate = "2026-12-21",
+            isLatest = true,
+            tagTitle = "iOS 柔雾蓝轻盈视觉焕新",
+            highlights = listOf(
+                "全局色板升级为 iOS 柔雾蓝：日间采用纯净系统灰白（#F2F2F7）与无框纯白卡片，夜间升级为 OLED 纯黑（#000000）与深灰阶梯",
+                "轻盈去壳交互：主操作按钮升级为 App Store 式柔雾浅蓝底配高对比蓝字，移除压顶实心重色块与多余描边胶囊",
+                "藏库与详情页排版精修：藏库新增圆型浅雾「＋」与纯文字短下划线媒介栏；展馆、藏库、详情与我的页全面清除双重内边距",
+                "环境光感收敛与孤岛页统一：减弱浑浊极光与胶片噪点透明度，统一 WebDAV 配置、自定义开关、预览弹窗与策展卡夜间色，独立暗色海报保留高对比白字",
+                "沉淀 DESIGN.md 设计规范基准，便于后续界面保持一致视觉语言",
+            ),
+        ),
+        ChangelogVersion(
             versionName = "v1.0.13",
             releaseDate = "2026-09-13",
-            isLatest = true,
+            isLatest = false,
             tagTitle = "🩺 崩溃黑匣子与工程质量门禁收官 (T3)",
             highlights = listOf(
                 "🩺 崩溃黑匣子上线：全局未捕获异常自动落盘，仅在「关于阅痕」长按版本徽标即可一键导出诊断日志",

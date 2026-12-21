@@ -102,7 +102,7 @@ class RecentCollectionsActivity : AppCompatActivity() {
     }
 
     private fun updateWindowTabs() {
-        val onAccent = ContextCompat.getColor(this, R.color.readtrace_on_accent)
+        val onAccent = ContextCompat.getColor(this, R.color.readtrace_accent_text)
         val muted = ContextCompat.getColor(this, R.color.readtrace_muted)
         listOf(
             btnWindow7d to 7,
@@ -134,7 +134,7 @@ class RecentCollectionsActivity : AppCompatActivity() {
                 setTextColor(
                     ContextCompat.getColor(
                         this@RecentCollectionsActivity,
-                        if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink,
+                        if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
                     ),
                 )
                 setOnClickListener {

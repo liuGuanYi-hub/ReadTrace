@@ -1,79 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 🛡️ WebDAV 本地主权同步配置 -->
+<!-- 🛡️ WebDAV 本地主权同步配置（统一日夜语义色板） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/webdavRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/readtrace_background"
     android:orientation="vertical"
-    android:background="#0C111C"
     android:padding="20dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:fontFamily="sans"
         android:text="WebDAV 数据主权同步"
-        android:textColor="#FFFFFF"
-        android:textSize="20sp"
+        android:textColor="@color/readtrace_ink"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
+        android:lineSpacingExtra="2dp"
         android:text="兼容坚果云 / Nextcloud / 群晖威联通 NAS。数据仅存你自己的服务器，拉推双向内容级去重合并。"
-        android:textColor="#99FFFFFF"
-        android:textSize="12sp" />
+        android:textColor="@color/readtrace_muted"
+        android:textSize="12.5sp" />
 
     <EditText
         android:id="@+id/webdavServerInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
-        android:background="@drawable/bg_quick_status_idle"
+        android:background="@drawable/bg_input_glass"
         android:hint="服务器地址（如 https://dav.jianguoyun.com/dav/）"
         android:inputType="textUri"
         android:paddingHorizontal="14dp"
-        android:paddingVertical="12dp"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#55FFFFFF"
-        android:textSize="13sp" />
+        android:paddingVertical="13dp"
+        android:textColor="@color/readtrace_ink"
+        android:textColorHint="@color/readtrace_muted"
+        android:textSize="13.5sp" />
 
     <EditText
         android:id="@+id/webdavUserInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_quick_status_idle"
+        android:background="@drawable/bg_input_glass"
         android:hint="账号"
         android:inputType="text"
         android:paddingHorizontal="14dp"
-        android:paddingVertical="12dp"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#55FFFFFF"
-        android:textSize="13sp" />
+        android:paddingVertical="13dp"
+        android:textColor="@color/readtrace_ink"
+        android:textColorHint="@color/readtrace_muted"
+        android:textSize="13.5sp" />
 
     <EditText
         android:id="@+id/webdavPasswordInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_quick_status_idle"
+        android:background="@drawable/bg_input_glass"
         android:hint="应用密码（坚果云请使用「应用密码」而非登录密码）"
         android:inputType="textPassword"
         android:paddingHorizontal="14dp"
-        android:paddingVertical="12dp"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#55FFFFFF"
-        android:textSize="13sp" />
+        android:paddingVertical="13dp"
+        android:textColor="@color/readtrace_ink"
+        android:textColorHint="@color/readtrace_muted"
+        android:textSize="13.5sp" />
 
     <TextView
         android:id="@+id/webdavStatusText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:textColor="#99FFFFFF"
-        android:textSize="12sp" />
+        android:textColor="@color/readtrace_muted"
+        android:textSize="12.5sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -87,12 +89,15 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_dark_chip"
+            android:background="@drawable/bg_secondary_button"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:padding="14dp"
+            android:padding="13dp"
             android:text="测试连接"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:textColor="@color/readtrace_ink"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/webdavSyncButton"
@@ -100,11 +105,14 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_dark_chip_selected"
+            android:background="@drawable/bg_primary_button"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:padding="14dp"
+            android:padding="13dp"
             android:text="立即同步"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:textColor="@color/readtrace_accent_text"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

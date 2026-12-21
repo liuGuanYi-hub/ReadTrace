@@ -348,7 +348,7 @@ class DiscoverActivity : AppCompatActivity() {
     private fun updateFilterChipStyle(chip: TextView, isSelected: Boolean) {
         if (isSelected) {
             chip.setBackgroundResource(R.drawable.bg_curated_filter_chip_selected)
-            chip.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.readtrace_on_accent))
+            chip.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.readtrace_accent_text))
             chip.paint.isFakeBoldText = true
         } else {
             chip.setBackgroundResource(R.drawable.bg_curated_filter_chip)
@@ -417,7 +417,7 @@ class DiscoverActivity : AppCompatActivity() {
             chip.setTextColor(
                 androidx.core.content.ContextCompat.getColor(
                     this,
-                    if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink,
+                    if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
                 ),
             )
             chip.paint.isFakeBoldText = isSelected
@@ -857,7 +857,7 @@ class DiscoverActivity : AppCompatActivity() {
                     c.setTextColor(
                         androidx.core.content.ContextCompat.getColor(
                             this,
-                            if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink,
+                            if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
                         ),
                     )
                 }

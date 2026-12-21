@@ -57,7 +57,7 @@
         android:paddingTop="3dp"
         android:paddingEnd="12dp"
         android:paddingBottom="3dp"
-        android:textColor="@color/readtrace_on_accent"
+        android:textColor="@color/readtrace_accent_text"
         android:textSize="11.5sp"
         tools:text="v1.0.11 · 正式发布版" />
 
@@ -145,7 +145,7 @@
         android:focusable="true"
         android:gravity="center"
         android:text="知道了"
-        android:textColor="@color/readtrace_on_accent"
+        android:textColor="@color/readtrace_accent_text"
         android:textSize="14sp"
         android:textStyle="bold" />
 

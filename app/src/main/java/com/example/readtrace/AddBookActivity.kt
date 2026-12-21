@@ -342,7 +342,7 @@ class AddBookActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink),
+                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink),
             )
         }
     }
@@ -564,7 +564,7 @@ class AddBookActivity : AppCompatActivity() {
                 if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
             )
             chip.setTextColor(
-                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink),
+                ContextCompat.getColor(this, if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink),
             )
         }
     }
@@ -797,7 +797,7 @@ class AddBookActivity : AppCompatActivity() {
                 setTextColor(
                     ContextCompat.getColor(
                         this@AddBookActivity,
-                        if (isSelected) R.color.readtrace_on_accent else R.color.readtrace_ink,
+                        if (isSelected) R.color.readtrace_accent_text else R.color.readtrace_ink,
                     ),
                 )
             }
@@ -922,7 +922,7 @@ class AddBookActivity : AppCompatActivity() {
                 setOnClickListener {
                     HapticFeedbackEngine.lightClick(this@AddBookActivity)
                     background = getDrawable(R.drawable.bg_status_chip_selected)
-                    setTextColor(ContextCompat.getColor(this@AddBookActivity, R.color.readtrace_on_accent))
+                    setTextColor(ContextCompat.getColor(this@AddBookActivity, R.color.readtrace_accent_text))
                     appendTagToInput(tag)
                     isEnabled = false
                     alpha = 0.5f

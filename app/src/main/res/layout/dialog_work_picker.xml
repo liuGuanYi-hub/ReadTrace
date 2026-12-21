@@ -146,7 +146,7 @@
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_primary_button"
         android:text="＋ 添加作品 (已选 0 部)"
-        android:textColor="@color/readtrace_on_accent"
+        android:textColor="@color/readtrace_accent_text"
         android:textSize="14.5sp"
         android:textStyle="bold" />
 

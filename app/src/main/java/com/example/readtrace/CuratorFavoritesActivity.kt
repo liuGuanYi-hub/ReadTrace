@@ -148,7 +148,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
         tabs.forEach { (type, textView) ->
             if (type == mediaType) {
                 textView.setBackgroundResource(R.drawable.bg_status_chip_selected)
-                textView.setTextColor(getColor(R.color.readtrace_on_accent))
+                textView.setTextColor(getColor(R.color.readtrace_accent_text))
             } else {
                 textView.setBackgroundResource(R.drawable.bg_status_chip)
                 textView.setTextColor(getColor(R.color.readtrace_ink))

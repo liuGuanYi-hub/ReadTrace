@@ -167,7 +167,7 @@ class CoverGalleryActivity : AppCompatActivity() {
                 selectedMediaType = mediaType
                 tabs.forEach { (t, m) ->
                     val isSelected = m == selectedMediaType
-                    t.setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_pill_button)
+                    t.setBackgroundResource(if (isSelected) R.drawable.bg_solid_chip_selected else R.drawable.bg_pill_button)
                     t.setTextColor(if (isSelected) getColor(R.color.readtrace_on_accent) else Color.parseColor("#E8E2D9"))
                 }
                 filterBooks()
