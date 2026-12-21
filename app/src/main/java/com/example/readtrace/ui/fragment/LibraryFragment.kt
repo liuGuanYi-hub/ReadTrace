@@ -139,6 +139,8 @@ class LibraryFragment : Fragment() {
 
     private lateinit var selectionBar: View
     private lateinit var selectionCountText: TextView
+    private lateinit var selectionHintText: TextView
+    private lateinit var btnBatchStatus: TextView
     private lateinit var btnSelectionCancel: TextView
     private lateinit var btnMindprintCompare: TextView
 
@@ -254,6 +256,8 @@ class LibraryFragment : Fragment() {
         // P40-P3：多选操作栏
         selectionBar = view.findViewById(R.id.librarySelectionBar)
         selectionCountText = view.findViewById(R.id.librarySelectionCount)
+        selectionHintText = view.findViewById(R.id.librarySelectionHint)
+        btnBatchStatus = view.findViewById(R.id.btnBatchStatus)
         btnSelectionCancel = view.findViewById(R.id.btnSelectionCancel)
         btnMindprintCompare = view.findViewById(R.id.btnMindprintCompare)
         setupSelectionBar()
@@ -1233,6 +1237,7 @@ class LibraryFragment : Fragment() {
 
     private fun setupSelectionBar() {
         btnSelectionCancel.setOnClickListener { exitSelectionMode() }
+        btnBatchStatus.setOnClickListener { showBatchChangeStatusDialog() }
         btnMindprintCompare.setOnClickListener { showMindprintCompareDialog() }
     }
 
@@ -1253,15 +1258,16 @@ class LibraryFragment : Fragment() {
 
     private fun toggleBookSelection(book: Book) {
         if (!selectedBookIds.remove(book.id)) {
-            if (selectedBookIds.size >= COMPARE_LIMIT) {
-                // 明确告知而不是静默失败——否则用户会以为点击没生效
-                Toast.makeText(requireContext(), "最多同时对比 $COMPARE_LIMIT 部作品", Toast.LENGTH_SHORT).show()
-                return
-            }
             selectedBookIds.add(book.id)
         }
         HapticFeedbackEngine.lightClick(requireContext())
         refreshSelectionUi()
+    }
+
+    private fun resolveSelectedBooks(): List<Book> {
+        if (selectedBookIds.isEmpty()) return emptyList()
+        val fallbackById = cachedAllBooks.associateBy { it.id }
+        return selectedBookIds.mapNotNull { id -> booksById[id] ?: fallbackById[id] }
     }
 
     private fun refreshSelectionUi() {
@@ -1271,13 +1277,42 @@ class LibraryFragment : Fragment() {
         refreshCardSelectionVisuals(libraryBooksContainer)
     }
 
-    /** 「🔮 心智对比」仅在**恰好**勾选 2 部时点亮，其余情况置灰 */
+    /**
+     * - 「设状态」：勾选 ≥1 部且**全部属于同一媒介类别**时点亮，跨类别或空选时置灰
+     * - 「对比」：仅在**恰好**勾选 2 部时点亮，其余情况置灰
+     */
     private fun updateSelectionBar() {
-        val ready = selectedBookIds.size == COMPARE_LIMIT
-        btnMindprintCompare.isEnabled = ready
-        btnMindprintCompare.alpha = if (ready) 1f else 0.42f
+        val selectedBooks = resolveSelectedBooks()
+        val batchMediaType = resolveBatchMediaType(selectedBooks)
+        val canBatchStatus = selectedBooks.isNotEmpty() && batchMediaType != null
+
+        selectionHintText.text = when {
+            selectedBooks.isEmpty() -> "长按或点选作品"
+            batchMediaType != null -> batchMediaType.displayName
+            else -> "跨类别"
+        }
+        selectionHintText.visibility = if (isSelectionMode) View.VISIBLE else View.GONE
+
+        btnBatchStatus.isEnabled = canBatchStatus
+        btnBatchStatus.alpha = if (canBatchStatus) 1f else 0.42f
+        btnBatchStatus.setBackgroundResource(
+            if (canBatchStatus) R.drawable.bg_primary_button else R.drawable.bg_tag_outline_chip,
+        )
+        btnBatchStatus.setTextColor(
+            com.example.readtrace.util.ThemeHelper.resolveColor(
+                requireContext(),
+                if (canBatchStatus) R.attr.rtAccentText else R.attr.rtMuted,
+            ),
+        )
+
+        val compareReady = selectedBookIds.size == COMPARE_LIMIT
+        btnMindprintCompare.isEnabled = compareReady
+        btnMindprintCompare.alpha = if (compareReady) 1f else 0.42f
         btnMindprintCompare.setTextColor(
-            com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), if (ready) R.attr.rtAccent else R.attr.rtMuted),
+            com.example.readtrace.util.ThemeHelper.resolveColor(
+                requireContext(),
+                if (compareReady) R.attr.rtAccentText else R.attr.rtMuted,
+            ),
         )
     }
 
@@ -1396,48 +1431,8 @@ class LibraryFragment : Fragment() {
     }
 
     private fun showChangeStatusDialog(book: Book) {
-        val statuses = listOf(
-            BookStatus.WISHLIST,
-            BookStatus.READING,
-            BookStatus.FINISHED,
-            BookStatus.PAUSED,
-            BookStatus.DROPPED,
-        )
-
-        val choices = statuses.map { status ->
-            val label = status.getDisplayName(book.mediaType)
-            val (emoji, subtitle) = when (status) {
-                BookStatus.READING -> Pair("📖", when (book.mediaType) {
-                    MediaType.ANIME -> "正在热烈追更中"
-                    MediaType.MOVIE -> "正在品味播放中"
-                    MediaType.GAME -> "正在探索攻关中"
-                    MediaType.MUSIC -> "正在单曲循环中"
-                    else -> "正在用心翻阅中"
-                })
-                BookStatus.FINISHED -> Pair("🏆", when (book.mediaType) {
-                    MediaType.ANIME -> "已追完，全篇大圆满"
-                    MediaType.MOVIE -> "已看完"
-                    MediaType.GAME -> "已通关，征服全成就"
-                    MediaType.MUSIC -> "已赏毕，余音绕梁"
-                    else -> "已读毕，收获满篇心迹"
-                })
-                BookStatus.WISHLIST -> Pair("⏳", when (book.mediaType) {
-                    MediaType.ANIME -> "加入待追番单，静候空闲"
-                    MediaType.MOVIE -> "加入待看片单，安排观影"
-                    MediaType.GAME -> "加入心愿单，择期开坑"
-                    MediaType.MUSIC -> "收藏至待听，稍后品鉴"
-                    else -> "加入书单待读，静待翻启"
-                })
-                BookStatus.PAUSED -> Pair("⏸️", "暂时搁置，稍后再续")
-                BookStatus.DROPPED -> Pair("🍂", "暂不合心意，停止记录")
-            }
-            ElegantChoiceDialog.Choice(
-                label = label,
-                subtitle = subtitle,
-                leadingEmoji = emoji,
-            )
-        }
-
+        val statuses = STATUS_CHOICE_ORDER
+        val choices = buildStatusChoices(book.mediaType, statuses)
         val selectedIndex = statuses.indexOf(book.status).takeIf { it >= 0 } ?: 0
 
         ElegantChoiceDialog.show(
@@ -1453,14 +1448,7 @@ class LibraryFragment : Fragment() {
 
             val now = LocalDate.now().toString()
             val oldBook = book
-            val updated = when {
-                newStatus == BookStatus.FINISHED && book.finishDate.isNullOrBlank() ->
-                    book.copy(status = newStatus, finishDate = now)
-                newStatus == BookStatus.READING && book.startDate.isNullOrBlank() ->
-                    book.copy(status = newStatus, startDate = now)
-                else ->
-                    book.copy(status = newStatus)
-            }
+            val updated = applyStatusToBook(book, newStatus, now)
 
             databaseHelper.updateBook(updated)
             refreshLibrary(forceDbReload = true)
@@ -1474,6 +1462,94 @@ class LibraryFragment : Fragment() {
                     },
                 )
         }
+    }
+
+    private fun showBatchChangeStatusDialog() {
+        val selectedBooks = resolveSelectedBooks()
+        if (selectedBooks.isEmpty()) return
+        val mediaType = resolveBatchMediaType(selectedBooks)
+        if (mediaType == null) {
+            Toast.makeText(requireContext(), "请选择同一类别的作品后再批量设状态", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val statuses = STATUS_CHOICE_ORDER
+        val choices = buildStatusChoices(mediaType, statuses)
+        val commonStatus = selectedBooks.map { it.status }.distinct().singleOrNull()
+        val selectedIndex = commonStatus?.let { statuses.indexOf(it).takeIf { idx -> idx >= 0 } }
+
+        ElegantChoiceDialog.show(
+            activity = requireActivity(),
+            title = "批量设为（${mediaType.displayName} · ${selectedBooks.size} 部）",
+            choices = choices,
+            selectedIndex = selectedIndex,
+        ) { which ->
+            val newStatus = statuses.getOrNull(which) ?: return@show
+            val statusLabel = newStatus.getDisplayName(mediaType)
+            val now = LocalDate.now().toString()
+            val changedOldBooks = selectedBooks.filter { it.status != newStatus }
+            if (changedOldBooks.isEmpty()) {
+                Toast.makeText(requireContext(), "所选作品已是【$statusLabel】", Toast.LENGTH_SHORT).show()
+                return@show
+            }
+            val updates = buildBatchStatusUpdates(selectedBooks, newStatus, now)
+
+            HapticFeedbackEngine.stampImpact(requireContext())
+            exitSelectionMode()
+
+            quickWriteExecutor.execute {
+                databaseHelper.updateBooksStatusBatch(updates)
+                view?.post { refreshLibrary(forceDbReload = true) }
+            }
+
+            view?.findViewById<com.example.readtrace.widget.UndoCapsuleBar>(R.id.libraryUndoCapsule)
+                ?.showCapsule(
+                    message = "已将 ${updates.size} 部${mediaType.displayName}设为【$statusLabel】",
+                    onUndo = {
+                        quickWriteExecutor.execute {
+                            databaseHelper.updateBooksStatusBatch(changedOldBooks)
+                            view?.post { refreshLibrary(forceDbReload = true) }
+                        }
+                    },
+                )
+        }
+    }
+
+    private fun buildStatusChoices(
+        mediaType: MediaType,
+        statuses: List<BookStatus>,
+    ): List<ElegantChoiceDialog.Choice> = statuses.map { status ->
+        val label = status.getDisplayName(mediaType)
+        val (emoji, subtitle) = when (status) {
+            BookStatus.READING -> Pair("📖", when (mediaType) {
+                MediaType.ANIME -> "正在热烈追更中"
+                MediaType.MOVIE -> "正在品味播放中"
+                MediaType.GAME -> "正在探索攻关中"
+                MediaType.MUSIC -> "正在单曲循环中"
+                else -> "正在用心翻阅中"
+            })
+            BookStatus.FINISHED -> Pair("🏆", when (mediaType) {
+                MediaType.ANIME -> "已追完，全篇大圆满"
+                MediaType.MOVIE -> "已看完"
+                MediaType.GAME -> "已通关，征服全成就"
+                MediaType.MUSIC -> "已赏毕，余音绕梁"
+                else -> "已读毕，收获满篇心迹"
+            })
+            BookStatus.WISHLIST -> Pair("⏳", when (mediaType) {
+                MediaType.ANIME -> "加入待追番单，静候空闲"
+                MediaType.MOVIE -> "加入待看片单，安排观影"
+                MediaType.GAME -> "加入心愿单，择期开坑"
+                MediaType.MUSIC -> "收藏至待听，稍后品鉴"
+                else -> "加入书单待读，静待翻启"
+            })
+            BookStatus.PAUSED -> Pair("⏸️", "暂时搁置，稍后再续")
+            BookStatus.DROPPED -> Pair("🍂", "暂不合心意，停止记录")
+        }
+        ElegantChoiceDialog.Choice(
+            label = label,
+            subtitle = subtitle,
+            leadingEmoji = emoji,
+        )
     }
 
     // ---------------------------------------------------------------- 📜 导出全息藏书长卷
@@ -1531,7 +1607,41 @@ class LibraryFragment : Fragment() {
         // P40-P3：心智对比上限。雷达叠合在语义上只能比较两部作品，故硬约束为 2
         private const val COMPARE_LIMIT = 2
 
+        private val STATUS_CHOICE_ORDER = listOf(
+            BookStatus.WISHLIST,
+            BookStatus.READING,
+            BookStatus.FINISHED,
+            BookStatus.PAUSED,
+            BookStatus.DROPPED,
+        )
+
         private const val KEY_FILTER_DRAWER_EXPANDED = "library_filter_drawer_expanded"
+
+        /** 多选作品同属同一媒介时返回该媒介；空选或跨媒介返回 null */
+        internal fun resolveBatchMediaType(books: Collection<Book>): MediaType? {
+            if (books.isEmpty()) return null
+            val firstType = books.first().mediaType
+            return if (books.all { it.mediaType == firstType }) firstType else null
+        }
+
+        /** 计算单个作品切换到目标状态后的副本（补齐空白完成/开始日期，不覆盖已有日期） */
+        internal fun applyStatusToBook(book: Book, newStatus: BookStatus, today: String): Book = when {
+            newStatus == BookStatus.FINISHED && book.finishDate.isNullOrBlank() ->
+                book.copy(status = newStatus, finishDate = today)
+            newStatus == BookStatus.READING && book.startDate.isNullOrBlank() ->
+                book.copy(status = newStatus, startDate = today)
+            else ->
+                book.copy(status = newStatus)
+        }
+
+        /** 生成需要落盘的批量状态更新列表（跳过状态本就相同的作品） */
+        internal fun buildBatchStatusUpdates(
+            books: List<Book>,
+            newStatus: BookStatus,
+            today: String,
+        ): List<Book> = books
+            .filter { it.status != newStatus }
+            .map { applyStatusToBook(it, newStatus, today) }
 
         /** 统计折叠区中当前激活的高级筛选数量（状态 / 评分区间 / 标签） */
         internal fun countActiveAdvancedFilters(

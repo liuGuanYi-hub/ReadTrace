@@ -128,6 +128,9 @@ class BookDatabaseHelper private constructor(val context: Context) :
     fun updateBook(book: Book): Boolean =
         BookDao.updateBook(writableDatabase, book).also { invalidateBookCache() }
 
+    fun updateBooksStatusBatch(books: List<Book>): Int =
+        BookDao.updateBooksStatusBatch(writableDatabase, books).also { if (it > 0) invalidateBookCache() }
+
     fun archiveBook(bookId: Long): Boolean =
         BookDao.archiveBook(writableDatabase, bookId).also { invalidateBookCache() }
 

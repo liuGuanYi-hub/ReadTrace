@@ -268,6 +268,35 @@ object BookDao {
         return rows > 0
     }
 
+    /** 批量更新作品状态（单事务原子落盘，同步维护 start_date / finish_date，供批量设状态与一键撤销复用） */
+    fun updateBooksStatusBatch(db: SQLiteDatabase, books: List<Book>): Int {
+        if (books.isEmpty()) return 0
+        val now = currentTimestamp()
+        var updatedCount = 0
+        db.beginTransaction()
+        try {
+            for (book in books) {
+                if (book.id <= 0) continue
+                val values = ContentValues().apply {
+                    put(COLUMN_STATUS, book.status.databaseValue)
+                    if (book.startDate.isNullOrBlank()) putNull(COLUMN_START_DATE) else put(COLUMN_START_DATE, book.startDate)
+                    if (book.finishDate.isNullOrBlank()) putNull(COLUMN_FINISH_DATE) else put(COLUMN_FINISH_DATE, book.finishDate)
+                    put(COLUMN_UPDATED_AT, now)
+                }
+                updatedCount += db.update(
+                    TABLE_BOOKS,
+                    values,
+                    "$COLUMN_ID = ? AND $COLUMN_IS_DELETED = ?",
+                    arrayOf(book.id.toString(), "0"),
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return updatedCount
+    }
+
     fun archiveBook(db: SQLiteDatabase, bookId: Long): Boolean {
         if (bookId <= 0) return false
         val now = currentTimestamp()
