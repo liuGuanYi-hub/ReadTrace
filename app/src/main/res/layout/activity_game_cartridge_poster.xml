@@ -1,142 +1,264 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cartridgePosterRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#10141C"
-    android:orientation="vertical">
+    android:background="#10131A"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
-    <!-- 顶部操作栏 -->
-    <RelativeLayout
+    <!-- 0. 封面取色柔焦氛围底图（填满屏幕边缘缝隙，形成壁纸级沉浸感） -->
+    <ImageView
+        android:id="@+id/cartridgeAmbientBg"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:layout_height="match_parent"
+        android:alpha="0.42"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#8C0D1017" />
+
+    <!-- 1. 壁纸级实体卡带舞台（上下左右仅留极细呼吸边，最大化视觉沉浸） -->
+    <FrameLayout
+        android:id="@+id/cartridgeStageWrapper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="6dp"
+        android:paddingTop="62dp"
+        android:paddingBottom="60dp">
+
+        <FrameLayout
+            android:id="@+id/cartridgeStage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <com.example.readtrace.widget.GameCartridgePosterView
+                android:id="@+id/gameCartridgePosterView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@null" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- 2. 顶部极简透明悬浮栏：66dp 与左侧悬浮返回钮（top=10dp, size=46dp, 中心=33dp）严格对齐，避免不对称 padding 裁切右上角胶囊 -->
+    <RelativeLayout
+        android:id="@+id/cartridgeTopBar"
+        android:layout_width="match_parent"
+        android:layout_height="66dp"
+        android:layout_gravity="top"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginStart="46dp"
+            android:layout_marginStart="56dp"
             android:text="游戏卡带"
-            android:textColor="#FFFFFF"
-            android:textSize="15.5sp"
+            android:textColor="#F5F7FA"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/btnSwitchGame"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnSwitchGame"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_dark_chip"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="7dp"
-                android:text="切换游戏"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnCartridgeShareTop"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_solid_chip_selected"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="7dp"
-                android:text="导出"
-                android:textColor="?attr/rtOnAccent"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:background="@drawable/bg_dark_chip"
+            android:gravity="center"
+            android:minHeight="34dp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="7dp"
+            android:text="切换游戏"
+            android:textColor="#F5F7FA"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- 中部 3:4 卡带预览区域 -->
-    <ScrollView
+    <!-- 3. 底部悬浮极简胶囊栏（单行贴底，把绝大部分高度留给壁纸级卡带） -->
+    <LinearLayout
+        android:id="@+id/cartridgeCompactBar"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true"
-        android:overScrollMode="never"
-        android:scrollbars="none">
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvCartridgeHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:alpha="0.68"
+            android:text="轻点翻面 · 拖动封面调整构图"
+            android:textColor="#A0ACBF"
+            android:textSize="10.5sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/layoutFaceSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:padding="3dp">
+
+                <TextView
+                    android:id="@+id/btnFaceFront"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="7dp"
+                    android:text="正面"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnFaceBack"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="7dp"
+                    android:text="背面"
+                    android:textColor="#9AA6B8"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnOpenControlPanel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_dark_chip"
+                android:paddingHorizontal="15dp"
+                android:paddingVertical="9dp"
+                android:text="材质 · 导出 ⌃"
+                android:textColor="#F5F7FA"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 4. 抽屉展开时的点击收起遮罩（极轻暗化，真实预览材质亮度） -->
+    <View
+        android:id="@+id/controlPanelScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="#26000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <!-- 5. 可收起的底部浮动控制抽屉（材质色卡 / 单双面导出 / 保存 / 分享） -->
+    <LinearLayout
+        android:id="@+id/cartridgeControlPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="18dp"
+        android:visibility="gone">
+
+        <!-- 顶部小把手 + 标题 + 收起按钮 -->
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:background="#40FFFFFF" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <FrameLayout
-                android:layout_width="320dp"
-                android:layout_height="460dp">
-
-                <com.example.readtrace.widget.GameCartridgePosterView
-                    android:id="@+id/gameCartridgePosterView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:elevation="14dp" />
-
-                <!-- 🌈 全息棱镜微色散光环 (Prismatic Chromatic Dispersion) -->
-                <com.example.readtrace.widget.PrismaticChromaticView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:elevation="16dp" />
-            </FrameLayout>
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvCartridgeSummary"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="游戏卡带 · 通关纪念"
-                android:textColor="#8B949E"
-                android:textSize="13sp" />
-        </LinearLayout>
-    </ScrollView>
-
-    <!-- 底部主题选择器与导出面板 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#151D2A"
-        android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="24dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="卡带材质"
-            android:textColor="#A0C4E2"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:overScrollMode="never"
-            android:scrollbars="none">
+                android:layout_weight="1"
+                android:text="卡带材质"
+                android:textColor="#D0DAE8"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <LinearLayout
-                android:id="@+id/layoutCartridgeThemeChips"
+                android:id="@+id/layoutExportMode"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="2dp">
 
-        <!-- 底部快捷保存 / 分享按钮 -->
+                <TextView
+                    android:id="@+id/btnExportSingle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="单面"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnExportDual"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="双面典藏"
+                    android:textColor="#8E99AB"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnCloseControlPanel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="收起 ⌄"
+                android:textColor="#9AA6B8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 4 款实体材质微缩色卡 -->
+        <LinearLayout
+            android:id="@+id/layoutCartridgeThemeChips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+        <!-- 底部主次操作按钮 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -153,7 +275,7 @@
                 android:gravity="center"
                 android:paddingVertical="12dp"
                 android:text="保存至相册"
-                android:textColor="#FFFFFF"
+                android:textColor="#F5F7FA"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -162,7 +284,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1"
+                android:layout_weight="1.15"
                 android:background="@drawable/bg_solid_chip_selected"
                 android:gravity="center"
                 android:paddingVertical="12dp"
@@ -172,4 +294,4 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

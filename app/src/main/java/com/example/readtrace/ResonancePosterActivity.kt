@@ -4,9 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +21,7 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookMindprint
 import com.example.readtrace.ui.common.runOnIo
+import com.example.readtrace.util.MotionTokens
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.ResonancePosterView
 import com.example.readtrace.util.FloatingBack
@@ -28,6 +32,10 @@ class ResonancePosterActivity : AppCompatActivity() {
 
     private lateinit var databaseHelper: BookDatabaseHelper
     private lateinit var resonancePosterView: ResonancePosterView
+    private lateinit var resonanceCompactBar: View
+    private lateinit var resonanceScrim: View
+    private lateinit var resonanceControlPanel: View
+    private var isPanelOpen: Boolean = false
 
     private var bookAId: Long = -1L
     private var bookBId: Long = -1L
@@ -60,11 +68,33 @@ class ResonancePosterActivity : AppCompatActivity() {
 
         initViews()
         loadData()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (isPanelOpen) {
+                    setControlPanelOpen(false)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
         // 已移除陀螺仪 3D 视差：倾斜手机时票券会被平移/旋转，顶部露出深色底，被误认为空白（导出图不受影响）
     }
 
     private fun initViews() {
         resonancePosterView = findViewById(R.id.resonancePosterView)
+        resonanceCompactBar = findViewById(R.id.resonanceCompactBar)
+        resonanceScrim = findViewById(R.id.resonanceScrim)
+        resonanceControlPanel = findViewById(R.id.resonanceControlPanel)
+
+        resonanceControlPanel.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            val r = dpToPx(24f).toFloat()
+            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            setColor(Color.parseColor("#F212151D"))
+            setStroke(dpToPx(0.8f), Color.argb(46, 255, 255, 255))
+        }
+
         resonancePosterView.setOnClickListener {
             com.example.readtrace.util.HapticFeedbackEngine.celestialResonancePulse(this)
             com.example.readtrace.util.SpatialAudioEngine.playCelestialTone()
@@ -73,23 +103,71 @@ class ResonancePosterActivity : AppCompatActivity() {
         FloatingBack.install(this)
 
         val btnSelectWorks = findViewById<TextView>(R.id.btnSelectWorks)
-        btnSelectWorks?.setOnClickListener { showSelectWorkADialog() }
-        ViewAnimationHelper.attachSpringTouch(btnSelectWorks)
+        btnSelectWorks.setOnClickListener { showSelectWorkADialog() }
 
-        val btnShareTop = findViewById<TextView>(R.id.btnPosterShareTop)
-        btnShareTop.setOnClickListener { exportAndSharePoster() }
-        ViewAnimationHelper.attachSpringTouch(btnShareTop)
-
+        val btnOpenPanel = findViewById<View>(R.id.btnOpenResonancePanel)
+        val btnClosePanel = findViewById<View>(R.id.btnCloseResonancePanel)
+        val btnQuickShare = findViewById<View>(R.id.btnQuickShareResonance)
         val btnSaveAlbum = findViewById<TextView>(R.id.btnSaveResonanceAlbum)
-        btnSaveAlbum?.setOnClickListener { savePosterToGallery() }
-        ViewAnimationHelper.attachSpringTouch(btnSaveAlbum)
-
         val btnShareImage = findViewById<TextView>(R.id.btnShareResonanceImage)
-        btnShareImage?.setOnClickListener { exportAndSharePoster() }
-        ViewAnimationHelper.attachSpringTouch(btnShareImage)
+
+        btnOpenPanel.setOnClickListener { setControlPanelOpen(true) }
+        btnClosePanel.setOnClickListener { setControlPanelOpen(false) }
+        resonanceScrim.setOnClickListener { setControlPanelOpen(false) }
+        btnQuickShare.setOnClickListener { exportAndSharePoster() }
+        btnSaveAlbum.setOnClickListener { savePosterToGallery() }
+        btnShareImage.setOnClickListener { exportAndSharePoster() }
+
+        listOf(btnSelectWorks, btnOpenPanel, btnClosePanel, btnQuickShare, btnSaveAlbum, btnShareImage)
+            .forEach { ViewAnimationHelper.attachSpringTouch(it) }
 
         setupThemeTabs()
     }
+
+    private fun setControlPanelOpen(open: Boolean) {
+        if (open == isPanelOpen) return
+        isPanelOpen = open
+        if (open) {
+            resonanceScrim.visibility = View.VISIBLE
+            resonanceControlPanel.visibility = View.VISIBLE
+            resonanceControlPanel.alpha = 0f
+            resonanceControlPanel.post {
+                val shift = resonanceControlPanel.height.toFloat().coerceAtLeast(dpToPx(180f).toFloat())
+                resonanceControlPanel.translationY = shift
+                resonanceControlPanel.animate()
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setDuration(MotionTokens.Duration.EMPHASIS)
+                    .setInterpolator(MotionTokens.Easing.ENTER)
+                    .start()
+            }
+            resonanceScrim.animate().alpha(1f).setDuration(MotionTokens.Duration.STANDARD).start()
+            resonanceCompactBar.animate()
+                .alpha(0f)
+                .setDuration(MotionTokens.Duration.QUICK)
+                .withEndAction { if (isPanelOpen) resonanceCompactBar.visibility = View.GONE }
+                .start()
+        } else {
+            val shift = resonanceControlPanel.height.toFloat().coerceAtLeast(dpToPx(180f).toFloat())
+            resonanceControlPanel.animate()
+                .translationY(shift)
+                .alpha(0f)
+                .setDuration(MotionTokens.Duration.STANDARD)
+                .setInterpolator(MotionTokens.Easing.EXIT)
+                .withEndAction { if (!isPanelOpen) resonanceControlPanel.visibility = View.GONE }
+                .start()
+            resonanceScrim.animate()
+                .alpha(0f)
+                .setDuration(MotionTokens.Duration.STANDARD)
+                .withEndAction { if (!isPanelOpen) resonanceScrim.visibility = View.GONE }
+                .start()
+            resonanceCompactBar.visibility = View.VISIBLE
+            resonanceCompactBar.alpha = 0f
+            resonanceCompactBar.animate().alpha(1f).setDuration(MotionTokens.Duration.STANDARD).start()
+        }
+    }
+
+    private fun dpToPx(dp: Float): Int = (dp * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun showSelectWorkADialog() {
         // T4.6-a（本轮核验新发现的第 4 处同类项，计划原只列 3 处）：

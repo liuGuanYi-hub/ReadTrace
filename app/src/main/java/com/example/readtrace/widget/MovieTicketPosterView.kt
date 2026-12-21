@@ -295,12 +295,14 @@ class MovieTicketPosterView @JvmOverloads constructor(
     }
 
     private fun drawTicket(canvas: Canvas, w: Float, h: Float, isExport: Boolean = false) {
-        // 1. 影院暗房背景
-        val bgShader = LinearGradient(0f, 0f, w, h, currentTheme.bgColors, null, Shader.TileMode.CLAMP)
-        paint.shader = bgShader
-        paint.style = Paint.Style.FILL
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.shader = null
+        // 1. 仅高清导出时绘制影院暗房底；屏显透明透出柔焦电影氛围底图
+        if (isExport) {
+            val bgShader = LinearGradient(0f, 0f, w, h, currentTheme.bgColors, null, Shader.TileMode.CLAMP)
+            paint.shader = bgShader
+            paint.style = Paint.Style.FILL
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = null
+        }
 
         val movieItem = movie ?: return
         val box = computeTicketBox(w, h)

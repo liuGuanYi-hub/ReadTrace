@@ -1,70 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/resonancePosterRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0E1015"
-    android:orientation="vertical">
+    android:background="#0E1015">
 
-    <!-- 顶部操作栏 -->
-    <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="46dp"
-            android:text="作品对比卡"
-            android:textColor="#FFFFFF"
-            android:textSize="15.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnSelectWorks"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_dark_chip"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="7dp"
-                android:text="自选两部"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnPosterShareTop"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_solid_chip_selected"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="7dp"
-                android:text="导出"
-                android:textColor="?attr/rtOnAccent"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </RelativeLayout>
-
-    <!-- 中部 1:1 海报预览区域 -->
+    <!-- 全屏沉浸滚动展示双生对比长卷 -->
     <ScrollView
+        android:id="@+id/resonanceScrollWrapper"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:fillViewport="true"
         android:overScrollMode="never"
         android:scrollbars="none">
@@ -74,8 +19,9 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="16dp">
+            android:paddingHorizontal="6dp"
+            android:paddingTop="62dp"
+            android:paddingBottom="68dp">
 
             <com.example.readtrace.widget.ResonancePosterView
                 android:id="@+id/resonancePosterView"
@@ -85,25 +31,136 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 主题切换栏与底部操作 -->
-    <LinearLayout
+    <!-- 极简顶部悬浮栏：66dp 与左侧悬浮返回钮（top=10dp, size=46dp, 中心=33dp）严格对齐，避免不对称 padding 裁切右上角胶囊 -->
+    <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#181A20"
-        android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="24dp">
+        android:layout_height="66dp"
+        android:layout_gravity="top"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="选择海报主题："
-            android:textColor="#AEAEB2"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="56dp"
+            android:text="作品对比卡"
+            android:textColor="#F5F7FA"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnSelectWorks"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_dark_chip"
+            android:gravity="center"
+            android:minHeight="34dp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="7dp"
+            android:text="自选两部"
+            android:textColor="#F5F7FA"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </RelativeLayout>
+
+    <!-- 底部极简悬浮胶囊栏 -->
+    <LinearLayout
+        android:id="@+id/resonanceCompactBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnOpenResonancePanel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_dark_chip"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="9dp"
+            android:text="主题 · 导出 ⌃"
+            android:textColor="#F5F7FA"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
-        <!-- 4 主题选择胶囊 -->
+        <TextView
+            android:id="@+id/btnQuickShareResonance"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_solid_chip_selected"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="9dp"
+            android:text="分享微卡"
+            android:textColor="?attr/rtOnAccent"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 抽屉轻遮罩 -->
+    <View
+        android:id="@+id/resonanceScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="#26000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <!-- 可收起底部抽屉：主题切换 + 保存 + 分享 -->
+    <LinearLayout
+        android:id="@+id/resonanceControlPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="18dp"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:background="#40FFFFFF" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="海报主题"
+                android:textColor="#D0DAE8"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnCloseResonancePanel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="收起 ⌄"
+                android:textColor="#9AA6B8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/posterThemeContainer"
             android:layout_width="match_parent"
@@ -118,10 +175,10 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_solid_chip_selected"
                 android:gravity="center"
-                android:paddingVertical="8dp"
+                android:paddingVertical="9dp"
                 android:text="黑曜"
                 android:textColor="?attr/rtOnAccent"
-                android:textSize="12sp"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -132,10 +189,10 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_dark_chip"
                 android:gravity="center"
-                android:paddingVertical="8dp"
+                android:paddingVertical="9dp"
                 android:text="宣纸"
                 android:textColor="#E5E5EA"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
 
             <TextView
                 android:id="@+id/themeCyber"
@@ -145,10 +202,10 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_dark_chip"
                 android:gravity="center"
-                android:paddingVertical="8dp"
+                android:paddingVertical="9dp"
                 android:text="霓虹"
                 android:textColor="#E5E5EA"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
 
             <TextView
                 android:id="@+id/themeSunset"
@@ -158,13 +215,12 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_dark_chip"
                 android:gravity="center"
-                android:paddingVertical="8dp"
+                android:paddingVertical="9dp"
                 android:text="晚霞"
                 android:textColor="#E5E5EA"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
         </LinearLayout>
 
-        <!-- 底部操作按钮 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -181,7 +237,7 @@
                 android:gravity="center"
                 android:paddingVertical="12dp"
                 android:text="保存至相册"
-                android:textColor="#FFFFFF"
+                android:textColor="#F5F7FA"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -190,7 +246,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1"
+                android:layout_weight="1.15"
                 android:background="@drawable/bg_solid_chip_selected"
                 android:gravity="center"
                 android:paddingVertical="12dp"
@@ -200,5 +256,4 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

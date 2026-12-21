@@ -1,217 +1,273 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/studioRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111318"
-    android:orientation="vertical">
+    android:background="#101218"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
-    <!-- 顶部导航栏：左侧留给悬浮返回键，标题单行省略，右侧最多一个纯文字动作 -->
-    <LinearLayout
+    <!-- 封面取色柔焦氛围底图 -->
+    <ImageView
+        android:id="@+id/exLibrisAmbientBg"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp">
+        android:layout_height="match_parent"
+        android:alpha="0.38"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
 
-        <LinearLayout
-            android:layout_width="0dp"
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#8C0D1017" />
+
+    <!-- 全屏壁纸级藏书票展台（上下左右极细边距） -->
+    <FrameLayout
+        android:id="@+id/exLibrisStageWrapper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="6dp"
+        android:paddingTop="62dp"
+        android:paddingBottom="60dp">
+
+        <FrameLayout
+            android:id="@+id/exLibrisStage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <com.example.readtrace.widget.ExLibrisStampView
+                android:id="@+id/exLibrisStampView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@null" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- 极简顶部悬浮栏：66dp 与左侧悬浮返回钮（top=10dp, size=46dp, 中心=33dp）严格对齐，避免不对称 padding 裁切右上角胶囊 -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="66dp"
+        android:layout_gravity="top"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="48dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="serif"
-                android:letterSpacing="0.02"
-                android:maxLines="1"
-                android:text="藏书票工坊"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:ellipsize="end"
-                android:fontFamily="sans"
-                android:letterSpacing="0.14"
-                android:maxLines="1"
-                android:text="EX LIBRIS"
-                android:textColor="#8CFFFFFF"
-                android:textSize="9.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="56dp"
+            android:fontFamily="serif"
+            android:text="藏书票工坊"
+            android:textColor="#F5F7FA"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btnSwitchExLibrisBook"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_dark_chip"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="sans"
-            android:paddingStart="8dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="6dp"
-            android:text="切换"
-            android:textColor="#64B5FF"
-            android:textSize="12sp"
+            android:gravity="center"
+            android:minHeight="34dp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="7dp"
+            android:text="切换作品"
+            android:textColor="#F5F7FA"
+            android:textSize="13sp"
             android:textStyle="bold" />
+    </RelativeLayout>
 
-        <com.example.readtrace.widget.EditorialBadgeView
-            android:id="@+id/studioBadge"
+    <!-- 底部极简悬浮胶囊栏（默认态隐藏大面板，全屏沉浸预览） -->
+    <LinearLayout
+        android:id="@+id/exLibrisCompactBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnOpenExLibrisPanel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp" />
+            android:background="@drawable/bg_dark_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="9dp"
+            android:text="版画 · 金句 ⌃"
+            android:textColor="#F5F7FA"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnQuickExportExLibris"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_solid_chip_selected"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="9dp"
+            android:text="导出海报"
+            android:textColor="?attr/rtOnAccent"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <ScrollView
+    <!-- 抽屉轻遮罩 -->
+    <View
+        android:id="@+id/exLibrisScrim"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:scrollbars="none">
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="#26000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <!-- 可收起底部抽屉：版画色系 + 金句编辑 + 导出 -->
+    <LinearLayout
+        android:id="@+id/exLibrisControlPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="18dp"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:background="#40FFFFFF" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingBottom="24dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <!-- 🔮 空间标本盒包裹藏书票 (带 2.5D 深度视差) -->
-            <com.example.readtrace.widget.DioramaBoxView
-                android:id="@+id/dioramaStampContainer"
-                android:layout_width="280dp"
-                android:layout_height="420dp"
-                android:layout_marginTop="12dp">
-
-                <!-- 藏书票渲染视图 -->
-                <com.example.readtrace.widget.ExLibrisStampView
-                    android:id="@+id/exLibrisStampView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <!-- 光学玻璃折射透镜层 -->
-                <com.example.readtrace.widget.GlassRefractionOverlay
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-            </com.example.readtrace.widget.DioramaBoxView>
-
-            <!-- 滤镜/主题切换栏 -->
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:fontFamily="sans"
-                android:letterSpacing="0.18"
+                android:layout_weight="1"
                 android:text="版画色系"
-                android:textColor="#98989D"
-                android:textSize="10sp"
+                android:textColor="#D0DAE8"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/btnThemeParchment"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_solid_chip_selected"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="羊皮纸"
-                    android:textColor="?attr/rtOnAccent"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnThemeMidnight"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_dark_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="子夜"
-                    android:textColor="#D1D1D6"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/btnThemeWoodcut"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_dark_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="木刻"
-                    android:textColor="#D1D1D6"
-                    android:textSize="12sp" />
-
-            </LinearLayout>
-
-            <!-- 金句与箴言编辑输入 -->
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/btnCloseExLibrisPanel"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:fontFamily="sans"
-                android:letterSpacing="0.18"
-                android:text="摘录金句"
-                android:textColor="#98989D"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/etCustomQuote"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_dark_input"
-                android:hint="输入铭刻在此藏书票上的专属金句…"
-                android:padding="14dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#88FFFFFF"
-                android:textSize="13.5sp" />
-
-            <!--
-              导出按钮：原来用 <Button> + android:background，
-              Material Components 的 Button 默认走 colorPrimary 填充，background 被忽略，
-              实际渲染成主题紫而不是设计里的墨绿。改用 TextView 承载点击，颜色才受控。
-            -->
-            <TextView
-                android:id="@+id/btnExportExLibrisPoster"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="24dp"
-                android:background="@drawable/bg_solid_accent_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="sans"
-                android:gravity="center"
-                android:text="导出高清藏书票海报"
-                android:textColor="?attr/rtOnAccent"
-                android:textSize="14sp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="收起 ⌄"
+                android:textColor="#9AA6B8"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
-    </ScrollView>
-</LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnThemeParchment"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_solid_chip_selected"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="羊皮纸"
+                android:textColor="?attr/rtOnAccent"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnThemeMidnight"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_dark_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="子夜"
+                android:textColor="#D1D1D6"
+                android:textSize="12.5sp" />
+
+            <TextView
+                android:id="@+id/btnThemeWoodcut"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_dark_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="木刻"
+                android:textColor="#D1D1D6"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="摘录金句"
+            android:textColor="#A8B4C6"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etCustomQuote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_dark_input"
+            android:hint="输入铭刻在此藏书票上的专属金句…"
+            android:maxLines="3"
+            android:padding="12dp"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#88FFFFFF"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnExportExLibrisPoster"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_solid_accent_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="导出高清藏书票壁纸"
+            android:textColor="?attr/rtOnAccent"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>
