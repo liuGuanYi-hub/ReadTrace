@@ -26,6 +26,7 @@ object DimensionalScoringBottomSheet {
         currentScore: Double?,
         onScoreConfirmed: (Double) -> Unit,
     ) {
+        if (activity.isFinishing || activity.isDestroyed) return
         val dialog = BottomSheetDialog(activity)
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_dimensional_scoring_bottom_sheet, null)
         dialog.setContentView(view)
@@ -151,6 +152,6 @@ object DimensionalScoringBottomSheet {
         }
 
         refreshScoreDisplay(initial, updateFineTuneBar = true)
-        dialog.show()
+        com.example.readtrace.util.DialogLifecycleHelper.showSafely(activity, dialog)
     }
 }

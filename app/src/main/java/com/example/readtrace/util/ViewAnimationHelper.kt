@@ -1,6 +1,7 @@
 package com.example.readtrace.util
 
 import android.annotation.SuppressLint
+import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
 
@@ -73,6 +74,34 @@ object ViewAnimationHelper {
             .setDuration(duration)
             .setInterpolator(MotionTokens.Easing.ENTER)
             .start()
+    }
+
+    /**
+     * 统一二级页轻量进场动效（替代旧版 780ms `home_enter.xml`）：
+     * - 重建恢复（`savedInstanceState != null`）或显式跳过（如共享元素转场接管时）：
+     *   直接保持 `alpha = 1f, translationY = 0f`，避免闪烁、空白延迟或干扰共享封面；
+     * - 首次普通进入：使用 GPU 合成属性动画（240ms + 12dp 上浮）。
+     */
+    fun playPageEnter(
+        view: View,
+        savedInstanceState: Bundle? = null,
+        skipAnimation: Boolean = false,
+    ) {
+        view.animate().cancel()
+        view.clearAnimation()
+        if (savedInstanceState != null || skipAnimation) {
+            view.alpha = 1f
+            view.translationY = 0f
+            return
+        }
+        val offsetPx = 12f * view.resources.displayMetrics.density
+        view.alpha = 0f
+        view.translationY = offsetPx
+        MotionTokens.apply(
+            view.animate().alpha(1f).translationY(0f),
+            MotionTokens.Duration.STANDARD,
+            MotionTokens.Easing.ENTER,
+        ).start()
     }
 
     /**

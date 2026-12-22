@@ -140,14 +140,30 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 }
 
-// 将 AGP 9 内置 Kotlin 编译的主代码与单元测试类打包为 jar，供 testDebugUnitTest 运行时 classpath 使用。
-// 项目路径含中文与空格，AGP 测试 worker 对此类 classpath 条目解码异常导致 ClassNotFoundException；
-// 故将 jar 输出到纯 ASCII 的系统临时目录，绕开非 ASCII 条目（jar 仅数 MB，远低于 C 盘 50MB 保护线）。
+// 将 AGP 9 内置 Kotlin 编译的主代码、单元测试类、Java 编译产物（如 BuildConfig）
+// 与运行时 R.jar（含真实链接后的资源 ID，覆盖本应用及 AndroidX/Material 的 R$*）
+// 一并打包为 jar，供 testDebugUnitTest 运行时 classpath 使用。
+// 项目路径含中文与空格，AGP 测试 worker 对此类 classpath 条目解码异常导致 ClassNotFoundException
+// （含 f2b0f1b 后 CulturalPassportView 引用 R.attr.rtGlassStroke 触发的 R$attr 缺失）；
+// 故输出到纯 ASCII 的系统临时目录，绕开非 ASCII 条目（jar 约 3MB，远低于 C 盘 50MB 保护线）。
 val unitTestKotlinClassesJar = tasks.register<Jar>("packageDebugUnitTestKotlinClasses") {
-    dependsOn(tasks.matching { it.name == "compileDebugKotlin" || it.name == "compileDebugUnitTestKotlin" })
+    dependsOn(
+        tasks.matching {
+            it.name == "compileDebugKotlin" ||
+                it.name == "compileDebugUnitTestKotlin" ||
+                it.name == "compileDebugJavaWithJavac" ||
+                it.name == "processDebugResources"
+        },
+    )
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     from(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"))
     from(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes"))
+    from(layout.buildDirectory.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes"))
+    from(
+        layout.buildDirectory
+            .file("intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar")
+            .map { zipTree(it) },
+    )
     archiveFileName.set("readtrace-unit-test-classes.jar")
     destinationDirectory.set(file(System.getProperty("java.io.tmpdir") + "/readtrace-unit-tests"))
 }

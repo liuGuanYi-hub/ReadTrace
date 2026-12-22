@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.AnimationUtils
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -18,6 +17,7 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.MilestoneBadge
 import com.example.readtrace.util.MilestoneBadgeHelper
 import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.ViewAnimationHelper
 
 class BadgesActivity : AppCompatActivity() {
     private lateinit var databaseHelper: BookDatabaseHelper
@@ -47,8 +47,10 @@ class BadgesActivity : AppCompatActivity() {
 
         renderBadges()
 
-        findViewById<View>(R.id.badgesContent)
-            .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
+        ViewAnimationHelper.playPageEnter(
+            view = findViewById(R.id.badgesContent),
+            savedInstanceState = savedInstanceState,
+        )
     }
 
     private fun renderBadges() {

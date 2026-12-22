@@ -13,7 +13,6 @@ import android.text.StaticLayout
 import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AnimationUtils
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -118,12 +117,14 @@ class BookDetailActivity : AppCompatActivity() {
 
         val coverDiorama = findViewById<com.example.readtrace.widget.DioramaBoxView>(R.id.detailCoverDiorama)
         val coverContainer = findViewById<View>(R.id.detailCoverContainer)
+        var hasSharedCoverTransition = false
         if (coverContainer != null) {
             // 共享元素转场的接收端：把发起方传来的唯一名字挂到目标容器上。
             // 名字不匹配时 Android 找不到共享元素，会静默退化成普通转场——
             // 所以这里必须与发起方（LibraryFragment.openDetailWithSharedCover）严格一致。
             val sharedCoverName = intent.getStringExtra(EXTRA_SHARED_COVER_NAME)
             if (!sharedCoverName.isNullOrBlank()) {
+                hasSharedCoverTransition = true
                 coverContainer.transitionName = sharedCoverName
                 // 封面要等后台线程取出 Book 后才真正开始加载（见 loadDetailData → renderBook）。
                 // 不挂住转场的话，Hero 会拖着一个空占位图飞过去，落地后才"啪"地出现封面。
@@ -303,8 +304,11 @@ class BookDetailActivity : AppCompatActivity() {
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
 
         applyPosterTheme(posterTheme, rebindLists = false)
-        findViewById<View>(R.id.detailContent)
-            .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
+        ViewAnimationHelper.playPageEnter(
+            view = findViewById(R.id.detailContent),
+            savedInstanceState = savedInstanceState,
+            skipAnimation = hasSharedCoverTransition,
+        )
     }
 
     /** 详情页数据加载代际：快速进出/切书时过期回调自我作废（P38-P1） */

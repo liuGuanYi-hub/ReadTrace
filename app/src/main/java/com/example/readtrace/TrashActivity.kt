@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.AnimationUtils
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -21,6 +20,7 @@ import com.example.readtrace.model.NoteType
 import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.ViewAnimationHelper
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
@@ -58,8 +58,10 @@ class TrashActivity : AppCompatActivity() {
         tabBooks.setOnClickListener { switchTab(true) }
         tabNotes.setOnClickListener { switchTab(false) }
 
-        findViewById<View>(R.id.trashContent)
-            .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
+        ViewAnimationHelper.playPageEnter(
+            view = findViewById(R.id.trashContent),
+            savedInstanceState = savedInstanceState,
+        )
     }
 
     override fun onResume() {

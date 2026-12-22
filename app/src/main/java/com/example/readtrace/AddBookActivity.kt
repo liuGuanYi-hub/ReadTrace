@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AnimationUtils
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
@@ -26,6 +25,7 @@ import com.example.readtrace.model.MediaType
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
+import com.example.readtrace.util.ViewAnimationHelper
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -138,8 +138,10 @@ class AddBookActivity : AppCompatActivity() {
         }
         configureActions()
 
-        findViewById<View>(R.id.addBookContent)
-            .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
+        ViewAnimationHelper.playPageEnter(
+            view = findViewById(R.id.addBookContent),
+            savedInstanceState = savedInstanceState,
+        )
     }
 
     private fun bindViews() {

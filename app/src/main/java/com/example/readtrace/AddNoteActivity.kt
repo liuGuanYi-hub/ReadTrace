@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.view.animation.AnimationUtils
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -19,6 +18,7 @@ import com.example.readtrace.model.NoteType
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
+import com.example.readtrace.util.ViewAnimationHelper
 
 class AddNoteActivity : AppCompatActivity() {
     private lateinit var databaseHelper: BookDatabaseHelper
@@ -59,8 +59,10 @@ class AddNoteActivity : AppCompatActivity() {
         }
         configureActions()
 
-        findViewById<View>(R.id.addNoteContent)
-            .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
+        ViewAnimationHelper.playPageEnter(
+            view = findViewById(R.id.addNoteContent),
+            savedInstanceState = savedInstanceState,
+        )
     }
 
     private fun bindViews() {

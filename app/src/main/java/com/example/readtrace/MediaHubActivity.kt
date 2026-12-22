@@ -11,7 +11,6 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AnimationUtils
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -93,8 +92,10 @@ class MediaHubActivity : AppCompatActivity() {
         setupHeaderTheme()
         configureSearchAndFilters()
 
-        findViewById<View>(R.id.hubContent)
-            .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
+        ViewAnimationHelper.playPageEnter(
+            view = findViewById(R.id.hubContent),
+            savedInstanceState = savedInstanceState,
+        )
     }
 
     override fun onResume() {

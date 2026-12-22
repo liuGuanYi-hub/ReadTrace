@@ -32,6 +32,7 @@ object ElegantConfirmDialog {
         onConfirm: () -> Unit,
         onCancel: (() -> Unit)? = null,
     ) {
+        if (activity.isFinishing || activity.isDestroyed) return
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
 
@@ -180,6 +181,8 @@ object ElegantConfirmDialog {
             .setInterpolator(MotionTokens.Easing.EMPHASIS)
             .start()
 
-        dialog.show()
+        if (!DialogLifecycleHelper.showSafely(activity, dialog)) {
+            container.animate().cancel()
+        }
     }
 }

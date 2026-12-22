@@ -3,7 +3,6 @@ package com.example.readtrace
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.view.animation.AnimationUtils
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -17,6 +16,7 @@ import com.example.readtrace.ui.common.runOnSerial
 import com.example.readtrace.util.BackupHelper
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.ViewAnimationHelper
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -102,8 +102,10 @@ class BackupActivity : AppCompatActivity() {
 
         refreshStats()
 
-        findViewById<View>(R.id.backupContent)
-            .startAnimation(AnimationUtils.loadAnimation(this, R.anim.home_enter))
+        ViewAnimationHelper.playPageEnter(
+            view = findViewById(R.id.backupContent),
+            savedInstanceState = savedInstanceState,
+        )
     }
 
     private fun refreshStats() {
