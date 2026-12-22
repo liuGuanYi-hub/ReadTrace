@@ -1,2 +1,0 @@
-"""ReadTrace backend application package."""
-

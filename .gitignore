@@ -72,3 +72,9 @@ content-repo/
 
 # 工作区内的 Gradle 用户目录（避免构建缓存写入 C 盘）
 .gradle-user-home/
+
+# 历史 FastAPI/Web 原型（早期归档，仅本机留档，移出版本跟踪）
+/archive/
+
+# SQLite 数据库备份快照（任何位置均不入库）
+*.sqlite.bak
