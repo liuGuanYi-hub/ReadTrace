@@ -19,11 +19,9 @@
     <color name="readtrace_accent_text">#0062CC</color>
     <color name="readtrace_on_accent">#FFFFFF</color>
     <color name="readtrace_danger">#E53935</color>
-    <color name="readtrace_danger_pressed">#C62828</color>
     <color name="readtrace_danger_tint_bg">#1AE53935</color>
     <color name="readtrace_danger_tint_pressed">#2BE53935</color>
     <color name="readtrace_danger_text">#C62828</color>
-    <color name="readtrace_on_danger">#FFFFFF</color>
     <color name="readtrace_wechat_tint_bg">#1A07C160</color>
     <color name="readtrace_wechat_tint_pressed">#2B07C160</color>
     <color name="readtrace_wechat_text">#067A3E</color>
