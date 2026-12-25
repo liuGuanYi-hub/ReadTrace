@@ -22,8 +22,59 @@ object PresetSeedManager {
 
     private const val SEED_PREF = DatabaseSchema.SEED_PREF
     private const val KEY_SEED_VERSION = DatabaseSchema.KEY_SEED_VERSION
+    private const val KEY_COVER_FIX_VERSION = DatabaseSchema.KEY_COVER_FIX_VERSION
     private const val DATABASE_NAME = BookDatabaseHelper.DATABASE_NAME
     private const val DATABASE_VERSION = BookDatabaseHelper.DATABASE_VERSION
+
+    /** 独立于 DATABASE_VERSION 的一次性预置封面修正版本号（升此值不会触发整库重播种） */
+    internal const val COVER_FIX_VERSION = 1
+
+    /**
+     * 预置错配/版本偏差封面的精确替换表：Triple(标题, 旧错封面键, 新正品封面键)。
+     * SQL 严格以 `title = ? AND cover_url = ?` 限定，确保绝不覆盖用户手动更换过的封面。
+     */
+    private val PRESET_COVER_REPLACEMENTS: List<Triple<String, String, String>> = listOf(
+        // A. Steam 严重错配（含 ATRI -My Dear Moments-）
+        Triple("ATRI -My Dear Moments-", "covers/steam_1290260_library_600x900.jpg", "covers/steam_1230140_library_600x900.jpg"),
+        Triple("暗喻幻想：ReFantazio", "covers/steam_2670770_library_600x900.jpg", "covers/steam_2679460_library_600x900.jpg"),
+        Triple("To the Moon《去月球》", "covers/steam_206420_library_600x900.jpg", "covers/steam_206440_library_600x900.jpg"),
+        Triple("A Bird Story", "covers/steam_265610_library_600x900.jpg", "covers/steam_327410_library_600x900.jpg"),
+        Triple("Lakeview Cabin Collection", "covers/steam_356570_library_600x900.jpg", "covers/bgm_283598_373D3.jpg"),
+        Triple("白色情人节：恐怖学校", "covers/steam_387240_library_600x900.jpg", "covers/steam_466130_library_600x900.jpg"),
+        Triple("雅皮士精神", "covers/steam_485610_library_600x900.jpg", "covers/steam_597760_library_600x900.jpg"),
+        Triple("莱莎的炼金工房 ～常暗女王与秘密藏身处～", "covers/steam_1152620_library_600x900.jpg", "covers/steam_1121560_library_600x900.jpg"),
+        Triple("港诡实录", "covers/steam_1256760_library_600x900.jpg", "covers/steam_1178490_library_600x900.jpg"),
+        Triple("烟火", "covers/steam_1509960_library_600x900.jpg", "covers/steam_1288310_library_600x900.jpg"),
+        Triple("《战地风云 5》", "covers/steam_1238840_library_600x900.jpg", "covers/steam_1238810_library_600x900.jpg"),
+        Triple("Kingdom Rush Frontiers", "covers/steam_246580_library_600x900.jpg", "covers/steam_458710_library_600x900.jpg"),
+        // B. Bangumi 严重错配（注：《人间椅子》本地 WebP 实为正品，予以保留）
+        Triple("罪与罚", "covers/bgm_477180_I9dd9.jpg", "covers/ol_15183762.jpg"),
+        Triple("路人女主的养成方法 2", "covers/bgm_412144_39HJH.jpg", "covers/bgm_132734.webp"),
+        // C. 版本 / DLC / 纪录片偏差
+        Triple("极限竞速：地平线 4", "covers/bgm_471932_uHoWl.jpg", "covers/steam_1293830_library_600x900.jpg"),
+        Triple("哪吒之魔童闹海", "covers/bgm_537858_yQh8W.jpg", "covers/bgm_383308_COQIc.jpg"),
+        Triple("使命召唤®", "covers/steam_393080_header.jpg", "covers/steam_2000950_library_600x900.jpg"),
+        Triple("某科学的超电磁炮", "covers/bgm_98371_zdWKw.jpg", "covers/bgm_2585_pn2eP.jpg"),
+        Triple("灵能百分百", "covers/bgm_228109_wb3bL.jpg", "covers/bgm_158316.webp"),
+        Triple("路人女主的养成方法", "covers/bgm_231497_tZxtU.jpg", "covers/bgm_100403.webp"),
+        Triple("紫罗兰永恒花园", "covers/bgm_280837_L6VeG.jpg", "covers/bgm_183878_Fef1o.jpg"),
+        Triple("来自深渊", "covers/bgm_230914_fJJ0J.jpg", "covers/bgm_203526_q2P6P.jpg"),
+        // D. 精选书架可能已导入的老库错配封面
+        Triple("天元突破 红莲螺岩", "covers/bgm_6048_MJqSM.jpg", "covers/bgm_770_EvrMq.jpg"),
+        Triple("钢之炼金术师 FA", "covers/bgm_1424_q8FMQ.jpg", "covers/bgm_1428_xwkMI.jpg"),
+        Triple("CLANNAD 第二季", "covers/bgm_1851_ZFEg7.jpg", "covers/bgm_876_dCfrd.jpg"),
+        Triple("星际牛仔", "covers/bgm_259_7C5D9.jpg", "covers/bgm_253_jJJj9.jpg"),
+        Triple("新世纪福音战士 (EVA)", "covers/bgm_259_7C5D9.jpg", "covers/bgm_265_Z5Uou.jpg"),
+        Triple("命运石之门", "covers/bgm_4330_czWc0.jpg", "covers/bgm_10380_YwP4R.jpg"),
+        Triple("爱在黎明破晓前", "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1505392928.jpg", "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2555762374.jpg"),
+        Triple("被嫌弃的松子的一生", "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p453788577.jpg", "covers/bgm_89170_WB7eA.jpg"),
+        Triple("死亡诗社", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1910824951.jpg", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2575465690.jpg"),
+        Triple("爱在日落黄昏时", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1910902213.jpg", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p1910924221.jpg"),
+        Triple("局外人", "https://img1.doubanio.com/view/subject/s/public/s4367104.jpg", "covers/bgm_136481_i538r.jpg"),
+        Triple("乡土中国", "https://img1.doubanio.com/view/subject/s/public/s4367104.jpg", "covers/ol_15698632.jpg"),
+        Triple("万历十五年", "https://img9.doubanio.com/view/subject/s/public/s1070222.jpg", "covers/ol_159403.jpg"),
+        Triple("悉达多", "https://img9.doubanio.com/view/subject/s/public/s29053580.jpg", "covers/ol_6562535.jpg"),
+    )
 
     /** 外置的「已读完」预置书目（B2） */
     private const val FINISHED_PRESETS_ASSET = "seed_finished_books.json"
@@ -144,9 +195,49 @@ object PresetSeedManager {
             }
             // 自动自愈补齐：针对历史版本遗漏角色谱与大纲的藏本，幂等增量补齐
             ensureRichContentSeededIfNeeded(context, db, onBooksChanged)
+            applyPresetCoverFixesOnce(context, db, onBooksChanged)
             repairMissingNeteaseCovers(db)
             seedChecked = true
         }
+    }
+
+    /**
+     * 一次性幂等老库封面修正：不提升 DATABASE_VERSION（避免触发整库重播种），
+     * 仅精确替换已知错配的旧预置地址（WHERE title = ? AND cover_url = ?），
+     * 绝不覆盖用户手动更换过的封面。
+     */
+    internal fun applyPresetCoverFixesOnce(
+        context: Context,
+        db: SQLiteDatabase,
+        onBooksChanged: () -> Unit = {},
+    ): Int {
+        val prefs = context.applicationContext.getSharedPreferences(SEED_PREF, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_COVER_FIX_VERSION, 0) >= COVER_FIX_VERSION) {
+            return 0
+        }
+        var updatedRows = 0
+        db.beginTransaction()
+        try {
+            val cv = ContentValues()
+            for ((title, oldCover, newCover) in PRESET_COVER_REPLACEMENTS) {
+                cv.clear()
+                cv.put(COLUMN_COVER_URL, newCover)
+                updatedRows += db.update(
+                    TABLE_BOOKS,
+                    cv,
+                    "$COLUMN_TITLE = ? AND $COLUMN_COVER_URL = ?",
+                    arrayOf(title, oldCover),
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        prefs.edit().putInt(KEY_COVER_FIX_VERSION, COVER_FIX_VERSION).apply()
+        if (updatedRows > 0) {
+            onBooksChanged()
+        }
+        return updatedRows
     }
 
     /** 自动自愈：针对网易云歌单导入但缺失封面的曲目，异步联网拉取专辑封面并回填 */
@@ -582,7 +673,7 @@ object PresetSeedManager {
                 BookCoverPreset("罗生门", "芥川龙之介", "日本文学", "covers/douban_s3435158.jpg", "在暮色昏暗的罗生门下，每个人都在以谎言掩盖自己丑陋的利己本能。"),
                 BookCoverPreset("活着", "余华", "华语经典", "covers/douban_s29869926.jpg", "人是为活着本身而活着的，而不是为了活着之外的任何事物所活着。"),
                 BookCoverPreset("月亮与六便士", "毛姆", "欧美文学", "covers/douban_s29634528.jpg", "满地都是六便士，他却抬头看见了月亮。为了艺术狂热抛弃一切的追寻。"),
-                BookCoverPreset("罪与罚", "陀思妥耶夫斯基", "俄苏文学", "covers/bgm_477180_I9dd9.jpg", "从高傲的超人理论到灵魂的受难救赎，人类心灵最深处的激烈交战。"),
+                BookCoverPreset("罪与罚", "陀思妥耶夫斯基", "俄苏文学", "covers/ol_15183762.jpg", "从高傲的超人理论到灵魂的受难救赎，人类心灵最深处的激烈交战。"),
                 BookCoverPreset("消失的十三级台阶", "高野和明", "社会派推理", "covers/douban_s34070178.jpg", "踏上死刑台阶前的生死追凶，直击死刑制度与人性救赎的最震撼思索。"),
                 BookCoverPreset("同名同姓受害者协会", "下村敦史", "社会悬疑", "covers/bgm_602142_O20ve.jpg", "同名同姓带来的网络暴力与偏见审判，一场直击现代互联网生态的悬疑悲剧。"),
                 BookCoverPreset("呼啸山庄", "艾米莉·勃朗特", "古典名著", "covers/bgm_127782_bSf0j.jpg", "荒原上的狂野爱恨，希斯克利夫超越生死与坟墓的终极执念。"),
@@ -811,7 +902,7 @@ object PresetSeedManager {
                 "罗生门" to "covers/douban_s3435158.jpg",
                 "活着" to "covers/douban_s29869926.jpg",
                 "月亮与六便士" to "covers/douban_s29634528.jpg",
-                "罪与罚" to "covers/bgm_477180_I9dd9.jpg",
+                "罪与罚" to "covers/ol_15183762.jpg",
                 "消失的十三级台阶" to "covers/douban_s34070178.jpg",
                 "同名同姓受害者协会" to "covers/bgm_602142_O20ve.jpg",
                 "呼啸山庄" to "covers/bgm_127782_bSf0j.jpg",
@@ -850,15 +941,15 @@ object PresetSeedManager {
                 "月刊少女野崎君" to "covers/bgm_100449_d101j.jpg",
                 "Charlotte" to "covers/bgm_120925_Zp040.jpg",
                 "夏洛特" to "covers/bgm_120925_Zp040.jpg",
-                "路人女主" to "covers/bgm_231497_tZxtU.jpg",
+                "路人女主" to "covers/bgm_100403.webp",
                 "齐木楠雄" to "covers/bgm_181354_smUU3.jpg",
                 "在下坂本" to "covers/bgm_165829_cwSZV.jpg",
-                "灵能百分百" to "covers/bgm_228109_wb3bL.jpg",
-                "来自深渊" to "covers/bgm_230914_fJJ0J.jpg",
+                "灵能百分百" to "covers/bgm_158316.webp",
+                "来自深渊" to "covers/bgm_203526_q2P6P.jpg",
                 "笨女孩" to "covers/bgm_208450_0l5MJ.jpg",
                 "实力至上主义教室" to "covers/bgm_214272_vlcWz.jpg",
                 "青春猪头少年" to "covers/bgm_240038_b5j7g.jpg",
-                "紫罗兰永恒花园" to "covers/bgm_280837_L6VeG.jpg",
+                "紫罗兰永恒花园" to "covers/bgm_183878_Fef1o.jpg",
                 "碧蓝之海" to "covers/bgm_235130_suy3s.jpg",
                 "强风吹拂" to "covers/bgm_248154_D8z6D.jpg",
                 "文豪野犬" to "covers/bgm_171068_XIwkj.jpg",
@@ -877,7 +968,7 @@ object PresetSeedManager {
                 "魔都精兵" to "covers/bgm_357962_eEjJA.jpg",
                 "我推的孩子" to "covers/bgm_443428_FIhFu.jpg",
                 "玉子市场" to "covers/bgm_55113_TR5Is.jpg",
-                "超电磁炮" to "covers/bgm_98371_zdWKw.jpg",
+                "超电磁炮" to "covers/bgm_2585_pn2eP.jpg",
                 "凉宫春日" to "covers/bgm_485_Et062.jpg",
                 "中二病" to "covers/bgm_72942_VniXv.jpg",
                 "冰菓" to "covers/bgm_27364_1ZFmr.jpg",
@@ -1123,7 +1214,7 @@ object PresetSeedManager {
                     rating = 7.8,
                     shortComment = "我命由我不由天，是魔是仙，我自己说了才算！四海龙族受死！",
                     review = "国产动画电影巅峰巨制。哪吒与敖丙肉身虽灭但魂魄尚存，重塑肉身与四海龙王掀起撼天动地的终极决战。",
-                    coverUrl = "covers/bgm_537858_yQh8W.jpg",
+                    coverUrl = "covers/bgm_383308_COQIc.jpg",
                     mindprint = floatArrayOf(8.8f, 9.2f, 9.6f, 8.6f, 5.0f, 8.8f),
                 ),
                 MovieEntry(
@@ -1360,10 +1451,10 @@ object PresetSeedManager {
                 GameEntry("女神异闻录5皇家版", "ATLUS · P-Studio", "日系角色扮演", "finished", listOf("P5天下第一", "JRPG巅峰", "心之怪盗团", "潮酷美学", "神作"), 5.0, "夺取那些腐朽大人的扭曲欲望，在这个无可救药的世界中贯彻属于心之怪盗团的正义！Take Your Heart!", "天下第一的 JRPG 殿堂神作。无与伦比的潮爆 UI 视觉语言、酸爵士配乐与白天高中生活、夜晚怪盗夺心双重人生的完美融合。", "covers/steam_1687950_header.jpg", floatArrayOf(9.5f, 10.0f, 9.8f, 9.2f, 6.0f, 9.6f)),
                 GameEntry("女神异闻录3 Reload", "ATLUS · P-Studio", "日系角色扮演", "finished", listOf("P3R", "铭记死亡", "影时间", "ATLUS", "神作重制"), 4.9, "Memento Mori（铭记死亡）。在影时间中直面终焉与救赎，化作永恒的迎春花。", "P3 系列的终极完全重制。深邃的生死哲学命题、鞑靼罗斯之塔探索与经典人格面具召唤，催人泪下的灵魂篇章。", "covers/steam_2179850_library_600x900.jpg", floatArrayOf(9.8f, 9.6f, 10.0f, 9.0f, 6.5f, 8.5f)),
                 GameEntry("女神异闻录4 黄金版", "ATLUS · P-Studio", "日系角色扮演", "finished", listOf("P4G", "八十稻羽", "深夜电视", "真理追寻", "黄金青春"), 4.9, "拨开深夜电视的迷雾，追寻无可取代的羁绊与唯一的真实。", "充满稻羽市乡村阳光与青春回忆的侦探物语。自称特别搜查队的伙伴们在电视世界中直面真实自我的温暖传奇。", "covers/steam_1221250_library_600x900.jpg", floatArrayOf(9.2f, 9.4f, 9.8f, 9.0f, 5.5f, 9.8f)),
-                GameEntry("暗喻幻想：ReFantazio", "ATLUS · Studio Zero · 桥野桂", "日系角色扮演", "finished", listOf("桥野桂", "ATLUS", "选举之王", "年度RPG", "幻想史诗"), 5.0, "打破血统与种族的枷锁，在没有偏见的幻想世界中，为人民加冕为王！", "桥野桂、副岛成记、目黑将司铁三角打造的全新幻想 RPG 巅峰。探讨焦虑与乌托邦政治选举的哲学巨作。", "covers/steam_2670770_library_600x900.jpg", floatArrayOf(9.6f, 9.8f, 9.5f, 9.4f, 6.5f, 9.0f)),
+                GameEntry("暗喻幻想：ReFantazio", "ATLUS · Studio Zero · 桥野桂", "日系角色扮演", "finished", listOf("桥野桂", "ATLUS", "选举之王", "年度RPG", "幻想史诗"), 5.0, "打破血统与种族的枷锁，在没有偏见的幻想世界中，为人民加冕为王！", "桥野桂、副岛成记、目黑将司铁三角打造的全新幻想 RPG 巅峰。探讨焦虑与乌托邦政治选举的哲学巨作。", "covers/steam_2679460_library_600x900.jpg", floatArrayOf(9.6f, 9.8f, 9.5f, 9.4f, 6.5f, 9.0f)),
                 GameEntry("神之天平（ASTLIBRA Revision）", "KEIZO · DX Library", "横版动作RPG", "finished", listOf("神作", "神级剧本", "一人十四年", "时间跨越", "热血反转"), 5.0, "跨越十四年的时光执念，与乌鸦嘉隆一同拨动命运的天平，向神明挥剑！", "一人独立开发十四年的传世独立神作。无可挑剔的剧本层层反转、极度爽快的横版刷宝战斗与宏大的宿命交响。", "covers/steam_1718570_library_600x900.jpg", floatArrayOf(9.8f, 9.2f, 10.0f, 9.6f, 7.5f, 9.2f)),
                 GameEntry("Granblue Fantasy: Relink", "Cygames", "日系动作共斗", "finished", listOf("骑空团", "Cygames", "奥义连锁", "日系共斗", "王道冒险"), 4.8, "向着星之岛伊斯塔鲁西亚扬帆！骑空团四人连携奥义，在云海之上斩落巨兽！", "Cygames 匠心打磨的日式动作共斗佳作。极具冲击力的奥义连锁 Chain Burst 与王道冒险物语。", "covers/steam_881020_library_600x900.jpg", floatArrayOf(8.5f, 9.6f, 9.4f, 8.8f, 6.5f, 9.0f)),
-                GameEntry("莱莎的炼金工房 ～常暗女王与秘密藏身处～", "GUST · 光荣特库摩", "日系炼金RPG", "finished", listOf("莱莎", "炼金工房", "夏日冒险", "治愈日常"), 4.8, "库肯岛的夏日微风与炼金大锅，属于平凡少女不可思议的盛夏冒险！", "炼金工房系列最畅销之作。充满乡村夏日惬意风情的探索采集与合成系统。", "covers/steam_1152620_library_600x900.jpg", floatArrayOf(8.2f, 9.2f, 9.2f, 9.0f, 4.0f, 9.8f)),
+                GameEntry("莱莎的炼金工房 ～常暗女王与秘密藏身处～", "GUST · 光荣特库摩", "日系炼金RPG", "finished", listOf("莱莎", "炼金工房", "夏日冒险", "治愈日常"), 4.8, "库肯岛的夏日微风与炼金大锅，属于平凡少女不可思议的盛夏冒险！", "炼金工房系列最畅销之作。充满乡村夏日惬意风情的探索采集与合成系统。", "covers/steam_1121560_library_600x900.jpg", floatArrayOf(8.2f, 9.2f, 9.2f, 9.0f, 4.0f, 9.8f)),
 
                 // 3. 肉鸽卡牌与独立神作
                 GameEntry("杀戮尖塔", "Mega Crit Games", "肉鸽卡牌", "finished", listOf("肉鸽神作", "卡牌构筑", "DBG鼻祖", "策略巅峰", "无尽爬塔"), 5.0, "高塔的心脏仍在跳动，一次又一次构筑你的套牌向顶端发起冲击！", "DBG（卡组构筑）肉鸽游戏的现代鼻祖与黄金标准。四种机制迥异的职业与近乎完美的数值平衡，造就了令人欲罢不能的爬塔体验。", "covers/steam_646570_library_600x900.jpg", floatArrayOf(8.5f, 8.8f, 8.5f, 10.0f, 8.8f, 7.5f)),
@@ -1379,10 +1470,10 @@ object PresetSeedManager {
                 GameEntry("Limbus Company", "Project Moon", "回合制策略RPG", "finished", listOf("边狱公司", "罪人巴士", "但丁", "都市物语"), 4.8, "引导十二位罪人，穿梭于都市二十六个巢区，回收金枝！", "黑暗哥特风格的都市罪人救赎物语。硬核硬派的回合拼点与深度群像叙事。", "covers/steam_1973530_library_600x900.jpg", floatArrayOf(9.4f, 9.6f, 9.4f, 9.6f, 8.5f, 7.5f)),
 
                 // 4. Freebird 系列与灵魂催泪物语
-                GameEntry("To the Moon《去月球》", "Freebird Games · 高瞰", "叙事催泪神作", "finished", listOf("催泪天花板", "神级配乐", "去月球", "纯真爱恋", "心灵洗礼"), 5.0, "如果我迷路了，我们就在月亮上相见！折一只纸兔子，跨越记忆的长河奔向你。", "游戏艺术史上最纯粹的心灵震撼。用钢琴声和像素画面谱写了一曲关于阿斯伯格综合征、承诺与跨越生死的至高爱之诗。", "covers/steam_206420_library_600x900.jpg", floatArrayOf(9.5f, 10.0f, 10.0f, 8.8f, 2.0f, 10.0f)),
+                GameEntry("To the Moon《去月球》", "Freebird Games · 高瞰", "叙事催泪神作", "finished", listOf("催泪天花板", "神级配乐", "去月球", "纯真爱恋", "心灵洗礼"), 5.0, "如果我迷路了，我们就在月亮上相见！折一只纸兔子，跨越记忆的长河奔向你。", "游戏艺术史上最纯粹的心灵震撼。用钢琴声和像素画面谱写了一曲关于阿斯伯格综合征、承诺与跨越生死的至高爱之诗。", "covers/steam_206440_library_600x900.jpg", floatArrayOf(9.5f, 10.0f, 10.0f, 8.8f, 2.0f, 10.0f)),
                 GameEntry("Finding Paradise《寻找天堂》", "Freebird Games · 高瞰", "叙事催泪神作", "finished", listOf("寻找天堂", "Freebird", "自我和解", "催泪感动"), 5.0, "即便一生充满平淡与遗憾，我也曾拥有过属于自己的幻想之翼与真实人生。", "去月球正统续作。探讨与自我和解、童年幻想朋友菲耶与接受不完美人生的温柔篇章。", "covers/steam_337340_library_600x900.jpg", floatArrayOf(9.4f, 9.8f, 10.0f, 8.6f, 2.0f, 10.0f)),
                 GameEntry("Impostor Factory《影子工厂》", "Freebird Games · 高瞰", "悬疑叙事", "finished", listOf("影子工厂", "Freebird", "悬疑科幻", "时间轮回"), 4.8, "在暴雨古宅与量子蝴蝶翅膀之间，用一杯红茶倒映出宇宙全息生命的悲喜。", "Freebird 系列第三部曲。融入悬疑谋杀与科幻轮回，揭示记忆修改技术的起源与母爱的深邃奇迹。", "covers/steam_1182620_library_600x900.jpg", floatArrayOf(9.2f, 9.5f, 9.6f, 9.0f, 3.0f, 9.2f)),
-                GameEntry("A Bird Story", "Freebird Games · 高瞰", "唯美治愈", "finished", listOf("无字短篇", "唯美治愈", "童真梦境", "温暖"), 4.8, "无字的长卷，一个小男孩与一只断翅小鸟的纯真童梦飞行。", "没有任何台词纯靠画面与音乐推动的唯美短篇。连接《去月球》与《寻找天堂》的心灵纽带。", "covers/steam_265610_library_600x900.jpg", floatArrayOf(8.5f, 9.5f, 9.5f, 7.5f, 1.5f, 10.0f)),
+                GameEntry("A Bird Story", "Freebird Games · 高瞰", "唯美治愈", "finished", listOf("无字短篇", "唯美治愈", "童真梦境", "温暖"), 4.8, "无字的长卷，一个小男孩与一只断翅小鸟的纯真童梦飞行。", "没有任何台词纯靠画面与音乐推动的唯美短篇。连接《去月球》与《寻找天堂》的心灵纽带。", "covers/steam_327410_library_600x900.jpg", floatArrayOf(8.5f, 9.5f, 9.5f, 7.5f, 1.5f, 10.0f)),
                 GameEntry("ATRI -My Dear Moments-", "Frontwing · 枕社", "视觉小说", "finished", listOf("ATRI", "亚托莉", "沉没末日", "仿生少女", "催泪神作"), 4.9, "即便地表沉入海底，即便机能停止运转，我也要为你献上最后四十五天的璀璨微笑。", "末日与仿生少女相伴的心灵物语。探讨情感与灵魂存在意义的催泪视觉小说巅峰。", "covers/steam_1230140_library_600x900.jpg", floatArrayOf(9.0f, 9.6f, 10.0f, 8.5f, 2.0f, 9.8f)),
                 GameEntry("Ori and the Will of the Wisps", "Moon Studios", "唯美动作冒险", "finished", listOf("视听艺术", "奥日2", "唯美动作", "萤火意志", "催泪感动"), 5.0, "为了守护森林与挚友库，微光化作永恒的神圣古树，拥抱光明。", "艺术品级别的视听盛宴。流畅如丝绸的位移手感与直击心灵的交响乐，将光与暗的牺牲救赎演绎到极致。", "covers/steam_1057090_library_600x900.jpg", floatArrayOf(9.0f, 10.0f, 10.0f, 9.0f, 7.5f, 9.8f)),
                 GameEntry("Ori and the Blind Forest", "Moon Studios", "唯美动作冒险", "finished", listOf("水彩童话", "尼贝尔森林", "母爱挽歌", "唯美跳跃"), 4.9, "在尼贝尔森林枯萎的黑暗中，小精灵奥日点亮希望的第一缕微光。", "如同在动态水彩画中奔跑的艺术巨作。开场十分钟母子情深的动画让无数玩家潸然泪下。", "covers/steam_387290_library_600x900.jpg", floatArrayOf(8.8f, 10.0f, 9.8f, 8.8f, 7.0f, 9.8f)),
@@ -1393,36 +1484,36 @@ object PresetSeedManager {
                 GameEntry("底特律：化身为人类", "Quantic Dream", "互动电影叙事", "finished", listOf("互动电影", "仿生人觉醒", "康纳酱", "自由之声", "蝴蝶效应"), 4.9, "我是一个有感觉的生命，我不是机器。康纳、马库斯与卡拉的觉醒之歌。", "互动电影游戏的巅峰代表作。庞大复杂的蝴蝶效应分支树与探讨仿生人自我意识、人权与自由的深刻命题。", "covers/steam_1222140_library_600x900.jpg", floatArrayOf(9.5f, 9.5f, 9.8f, 9.4f, 4.0f, 9.0f)),
                 GameEntry("饥荒", "Klei Entertainment", "生存沙盒", "finished", listOf("硬核生存", "哥特手绘", "San值狂掉", "联机神作"), 4.9, "在永夜与疯癫降临前点燃火把。活下去，在这个充满哥特荒诞的荒野世界！", "暗黑手绘哥特风生存沙盒的巅峰。理智值（San值）与四季生物群系的机制让人沉浸其中数百小时。", "covers/steam_219740_library_600x900.jpg", floatArrayOf(8.8f, 9.5f, 8.8f, 9.5f, 8.8f, 8.0f)),
                 GameEntry("缺氧", "Klei Entertainment", "硬核模拟经营", "finished", listOf("硬核科学", "自动化工程", "Klei", "小行星殖民"), 4.9, "热力学定律在小行星内部运作。调配每一口氧气与热量，带领复制人建立太空文明！", "硬核物理热力学与自动化工程模拟的天花板。管道、电路与气体液体的流动构建了无与伦比的工业美学。", "covers/steam_457140_library_600x900.jpg", floatArrayOf(9.0f, 9.0f, 8.0f, 10.0f, 9.8f, 8.0f)),
-                GameEntry("极限竞速：地平线 4", "Playground Games", "竞速汽车文化", "finished", listOf("地平线4", "四季更迭", "英伦漫游", "赛车巅峰"), 4.9, "四季更迭的英伦风光，在爱丁堡的落叶与雪原上肆意漂移，享受纯粹的驾驶浪漫！", "开放世界赛车游戏的殿堂标杆。如画的英伦乡间与上百款超跑的声浪交响。", "covers/bgm_471932_uHoWl.jpg", floatArrayOf(7.5f, 9.8f, 8.5f, 8.5f, 4.5f, 10.0f)),
+                GameEntry("极限竞速：地平线 4", "Playground Games", "竞速汽车文化", "finished", listOf("地平线4", "四季更迭", "英伦漫游", "赛车巅峰"), 4.9, "四季更迭的英伦风光，在爱丁堡的落叶与雪原上肆意漂移，享受纯粹的驾驶浪漫！", "开放世界赛车游戏的殿堂标杆。如画的英伦乡间与上百款超跑的声浪交响。", "covers/steam_1293830_library_600x900.jpg", floatArrayOf(7.5f, 9.8f, 8.5f, 8.5f, 4.5f, 10.0f)),
                 GameEntry("《猎人：荒野的召唤™》", "Expansive Worlds", "荒野沉浸模拟", "finished", listOf("大自然漫步", "荒野召唤", "极致风景", "沉浸模拟", "治愈养生"), 4.8, "在莱顿湖区的晨雾与林风中驻足，倾听荒野最纯净的呼吸与生命律动。", "大自然风光沉浸感第一的荒野漫步模拟器。极其逼真的植被光影、动物足迹追踪与风向气味系统。", "covers/steam_518790_library_600x900.jpg", floatArrayOf(8.0f, 9.8f, 8.5f, 9.0f, 5.0f, 10.0f)),
                 GameEntry("房产达人", "Frozen District", "沉浸装修模拟", "finished", listOf("极度解压", "房屋翻新", "室内设计", "模拟经营"), 4.8, "挥动大锤砸碎旧墙，铺设全新地板与暖光。亲手打造独一无二的心灵居所！", "极度解压上头的房屋翻新改造模拟器。从破旧瓦房到奢华别墅的成就感满满。", "covers/steam_613100_library_600x900.jpg", floatArrayOf(7.5f, 9.0f, 8.5f, 8.8f, 3.0f, 10.0f)),
                 GameEntry("冒险村物语 (Dungeon Village)", "开罗游戏 Kairosoft", "经典像素模拟", "finished", listOf("开罗游戏", "像素模拟", "勇者冒险", "经典治愈"), 4.9, "在村口建立旅馆与武器店，吸引勇者们定居，打造世界第一的冒险之村！", "开罗像素模拟经营的经典代表作。看着冒险者们升级装备、讨伐巨龙并入住村庄，充满纯粹的养成快乐。", "covers/steam_1859360_library_600x900.jpg", floatArrayOf(7.5f, 9.0f, 9.0f, 9.2f, 3.0f, 10.0f)),
                 GameEntry("Beholder", "Warm Lamp Games", "反乌托邦道德抉择", "finished", listOf("反乌托邦", "道德抉择", "极权阴影", "人性拷问"), 4.8, "在极权公寓的锁孔后窥视住户。服从法令还是拯救良知？每一次告密都在拷问人性。", "冷峻的反乌托邦道德抉择神作。在生存重压与人性善念之间的艰难博弈。", "covers/steam_475550_library_600x900.jpg", floatArrayOf(9.5f, 9.2f, 9.4f, 9.2f, 6.5f, 6.0f)),
 
                 // 6. 中式悬疑与经典恐怖
-                GameEntry("烟火", "拾英工作室", "中式悬疑解谜", "finished", listOf("中式恐怖", "拾英工作室", "田芳芳", "催泪悬疑", "时代悲悯"), 5.0, "愿你此去，前程似锦，再无羁绊。送林理洵与田芳芳最后一程烟火。", "最具中式人情味与时代悲悯感的悬疑叙事神作。凄美的水彩国风与直击人心的乡村迷信悲剧。", "covers/steam_1509960_library_600x900.jpg", floatArrayOf(9.5f, 9.6f, 10.0f, 9.2f, 4.0f, 9.5f)),
+                GameEntry("烟火", "拾英工作室", "中式悬疑解谜", "finished", listOf("中式恐怖", "拾英工作室", "田芳芳", "催泪悬疑", "时代悲悯"), 5.0, "愿你此去，前程似锦，再无羁绊。送林理洵与田芳芳最后一程烟火。", "最具中式人情味与时代悲悯感的悬疑叙事神作。凄美的水彩国风与直击人心的乡村迷信悲剧。", "covers/steam_1288310_library_600x900.jpg", floatArrayOf(9.5f, 9.6f, 10.0f, 9.2f, 4.0f, 9.5f)),
                 GameEntry("黑森町绮谭", "拾英工作室", "日系悬疑解谜", "finished", listOf("昭和物语", "拾英工作室", "妖怪奇谭", "治愈感动"), 4.9, "昭和泡沫时代的电车与妖怪物语。黑森町的樱花树下，告别过往的执念。", "拾英工作室开山之作。浪漫奇幻与现实历史相交融的叙事神作。", "covers/steam_1093910_library_600x900.jpg", floatArrayOf(9.0f, 9.5f, 9.8f, 9.0f, 3.5f, 9.5f)),
                 GameEntry("小小梦魇 强化版", "Tarsier Studios", "悬疑解谜恐怖", "finished", listOf("心理恐怖", "黄色雨衣小六", "环境叙事", "艺术解谜"), 4.9, "黄色雨衣小六在贪颚号巨轮中穿行。饥饿与深渊之下，逃离扭曲成人的诡异梦魇。", "微缩视角下的心理恐怖神作。精妙绝伦的环境叙事与无台词压迫感，探讨童年恐惧与人性异化。", "covers/steam_424840_header.jpg", floatArrayOf(9.2f, 9.8f, 9.2f, 9.2f, 6.0f, 6.0f)),
                 GameEntry("小小梦魇2", "Tarsier Studios", "悬疑解谜恐怖", "finished", listOf("小小梦魇2", "纸袋头摩诺", "电视电波", "背叛轮回"), 4.9, "纸袋头少年摩诺牵起小六的手，穿越被信号塔扭曲的苍白之城。", "直击心灵的续作巅峰。令人心碎的终极反转与宿命循环。", "covers/steam_860510_library_600x900.jpg", floatArrayOf(9.4f, 9.8f, 9.6f, 9.4f, 6.5f, 6.0f)),
                 GameEntry("Ib", "kouri", "日系RPG解谜", "finished", listOf("四大名著RPG", "红黄蓝玫瑰", "Garry", "催泪经典"), 5.0, "红黄蓝三色玫瑰，与 Garry 一起在格鲁特纳的美术馆中逃离无尽画布，永恒的约定。", "四大经典 RPG 恐怖解谜之首。充满艺术感的美术馆谜题与深深打动无数人的角色羁绊。", "covers/steam_1901370_library_600x900.jpg", floatArrayOf(9.2f, 9.8f, 10.0f, 9.0f, 4.0f, 9.2f)),
-                GameEntry("港诡实录", "Ghostpie Games", "中式民俗恐怖", "finished", listOf("港风恐怖", "九龙城寨", "粤剧民俗", "佳慧"), 4.6, "九龙城寨的狭窄弄堂与粤剧回响。嘉慧，不要回头！", "充满老香港都市传说与九龙城寨民俗文化的沉浸式恐怖解谜。", "covers/steam_1256760_library_600x900.jpg", floatArrayOf(8.0f, 8.8f, 8.5f, 8.6f, 6.0f, 5.0f)),
+                GameEntry("港诡实录", "Ghostpie Games", "中式民俗恐怖", "finished", listOf("港风恐怖", "九龙城寨", "粤剧民俗", "佳慧"), 4.6, "九龙城寨的狭窄弄堂与粤剧回响。嘉慧，不要回头！", "充满老香港都市传说与九龙城寨民俗文化的沉浸式恐怖解谜。", "covers/steam_1178490_library_600x900.jpg", floatArrayOf(8.0f, 8.8f, 8.5f, 8.6f, 6.0f, 5.0f)),
                 GameEntry("Dying Light", "Techland", "开放世界丧尸跑酷", "finished", listOf("哈兰跑酷", "夜魔追逐", "抓钩起飞", "丧尸生存"), 4.8, "好夜晚，好运气。在哈兰市的屋顶上飞跃，夜晚降临后与夜魔展开生死追逐！", "丧尸跑酷题材的巅峰代表作。白天搜刮物资夜晚狂奔逃命的极致肾上腺素刺激。", "covers/steam_239140_library_600x900.jpg", floatArrayOf(8.0f, 8.8f, 8.5f, 8.8f, 7.5f, 8.0f)),
-                GameEntry("雅皮士精神", "Baroque Decay", "职场像素恐怖", "finished", listOf("职场恐怖", "像素解谜", "辛特拉女巫", "荒诞讽刺"), 4.8, "入职世界第一巨头辛特拉集团的第一天，任务是猎杀盘踞在公司的女巫！", "荒诞职场讽刺与像素心理恐怖的绝妙融合。九十年代复古美学与深层反资本隐喻。", "covers/steam_485610_library_600x900.jpg", floatArrayOf(9.0f, 9.5f, 9.0f, 9.2f, 5.5f, 7.5f)),
+                GameEntry("雅皮士精神", "Baroque Decay", "职场像素恐怖", "finished", listOf("职场恐怖", "像素解谜", "辛特拉女巫", "荒诞讽刺"), 4.8, "入职世界第一巨头辛特拉集团的第一天，任务是猎杀盘踞在公司的女巫！", "荒诞职场讽刺与像素心理恐怖的绝妙融合。九十年代复古美学与深层反资本隐喻。", "covers/steam_597760_library_600x900.jpg", floatArrayOf(9.0f, 9.5f, 9.0f, 9.2f, 5.5f, 7.5f)),
                 GameEntry("灰烬之棺 Coffin of Ashes", "二律背反", "日系悬疑解谜", "finished", listOf("日系解谜", "暴雨古宅", "多结局", "悬疑微恐"), 4.7, "暴雨夜被困于神秘古宅，在血色与灰烬的记忆中找寻失落的真相。", "氛围极佳的日系微恐 RPG 解谜游戏。优美的立绘配乐与多结局救赎。", "covers/steam_546080_library_600x900.jpg", floatArrayOf(8.8f, 9.2f, 9.4f, 8.8f, 4.0f, 8.0f)),
-                GameEntry("白色情人节：恐怖学校", "SONNORI", "第一人称恐怖", "finished", listOf("校园恐怖", "深夜逃生", "东方惊悚", "经典重制"), 4.7, "深夜潜入延斗高中送糖果，却陷入恶灵与疯狂守卫巡逻的致命迷宫！", "经典东方校园恐怖的先驱之作。无武器反抗机制带来的极致惊悚逃生体验。", "covers/steam_387240_library_600x900.jpg", floatArrayOf(8.2f, 8.8f, 8.5f, 8.8f, 7.5f, 5.0f)),
-                GameEntry("Lakeview Cabin Collection", "Roope Tamminen", "复古砍杀解谜", "finished", listOf("复古恐怖", "B级片解谜", "脑洞大开", "湖景小屋"), 4.7, "致敬八十年代经典 B 级恐怖电影。用场景中一切荒谬道具反杀面具杀人魔！", "脑洞极大、解法极度自由的像素沙盒恐怖解谜神作。", "covers/steam_356570_library_600x900.jpg", floatArrayOf(8.5f, 9.0f, 8.0f, 9.5f, 8.5f, 7.0f)),
+                GameEntry("白色情人节：恐怖学校", "SONNORI", "第一人称恐怖", "finished", listOf("校园恐怖", "深夜逃生", "东方惊悚", "经典重制"), 4.7, "深夜潜入延斗高中送糖果，却陷入恶灵与疯狂守卫巡逻的致命迷宫！", "经典东方校园恐怖的先驱之作。无武器反抗机制带来的极致惊悚逃生体验。", "covers/steam_466130_library_600x900.jpg", floatArrayOf(8.2f, 8.8f, 8.5f, 8.8f, 7.5f, 5.0f)),
+                GameEntry("Lakeview Cabin Collection", "Roope Tamminen", "复古砍杀解谜", "finished", listOf("复古恐怖", "B级片解谜", "脑洞大开", "湖景小屋"), 4.7, "致敬八十年代经典 B 级恐怖电影。用场景中一切荒谬道具反杀面具杀人魔！", "脑洞极大、解法极度自由的像素沙盒恐怖解谜神作。", "covers/bgm_283598_373D3.jpg", floatArrayOf(8.5f, 9.0f, 8.0f, 9.5f, 8.5f, 7.0f)),
 
                 // 7. 竞技合作与合家欢
                 GameEntry("Plants vs. Zombies: Game of the Year", "PopCap Games · 宝开", "经典塔防", "finished", listOf("童年神作", "PopCap巅峰", "戴夫疯狂", "经典塔防"), 5.0, "屋顶上的玉米加农炮与后院泳池的向日葵。There's a Zombie on your Lawn!", "承载整整一代人童年欢笑的塔防艺术极品。无懈可击的节奏平衡与充满创意的植物僵尸设计。", "covers/bgm_1859_GM4r4.jpg", floatArrayOf(8.0f, 9.5f, 9.5f, 9.5f, 4.0f, 10.0f)),
                 GameEntry("Kingdom Rush", "Ironhide Game Studio", "经典策略塔防", "finished", listOf("塔防教科书", "Ironhide", "为了国王", "策略巅峰"), 5.0, "For the King! 弓箭塔、法师塔与圣骑士，誓死捍卫利尼维亚王国的荣耀！", "被誉为传统策略塔防顶峰的乌拉圭独立神作。极具深度的英雄操控与地形战术配置。", "covers/steam_246420_library_600x900.jpg", floatArrayOf(8.2f, 9.2f, 8.8f, 9.8f, 7.5f, 9.0f)),
-                GameEntry("Kingdom Rush Frontiers", "Ironhide Game Studio", "经典策略塔防", "finished", listOf("前线突破", "外星异形", "沙漠丛林", "塔防神作"), 5.0, "迎击沙漠强盗与丛林巨怪！全面进阶的英雄技能与防御工事。", "王国保卫战系列集大成之作。更多变的地形危机与更刺激的 BOSS 决战。", "covers/steam_246580_library_600x900.jpg", floatArrayOf(8.2f, 9.2f, 8.8f, 9.8f, 7.5f, 9.0f)),
+                GameEntry("Kingdom Rush Frontiers", "Ironhide Game Studio", "经典策略塔防", "finished", listOf("前线突破", "外星异形", "沙漠丛林", "塔防神作"), 5.0, "迎击沙漠强盗与丛林巨怪！全面进阶的英雄技能与防御工事。", "王国保卫战系列集大成之作。更多变的地形危机与更刺激的 BOSS 决战。", "covers/steam_458710_library_600x900.jpg", floatArrayOf(8.2f, 9.2f, 8.8f, 9.8f, 7.5f, 9.0f)),
                 GameEntry("雀魂麻将", "猫粮工作室 · 悠星网络", "日麻竞技", "finished", listOf("雀魂", "立直一发", "国士无双", "日麻对局"), 4.8, "立直！一发！自摸！断幺九也能点燃役满的牌桌奇迹。", "将日式立直麻将与二次元角色立绘完美结合的现象级竞技棋牌。", "covers/bgm_250372_lr1qD.jpg", floatArrayOf(7.5f, 9.0f, 8.8f, 9.8f, 7.0f, 8.5f)),
                 GameEntry("人类一败涂地 / Human Fall Flat", "No Brakes Games", "物理合家欢", "finished", listOf("面条人", "沙雕开黑", "物理引擎", "爆笑解压"), 4.8, "摇摇晃晃的面条人，与好友互相拉扯坠落悬崖的欢笑时光。", "软体物理引擎带来的纯粹友谊与欢笑。最适合与朋友一起开黑解谜的解压神作。", "covers/steam_477160_library_600x900.jpg", floatArrayOf(7.0f, 8.8f, 9.6f, 8.0f, 3.0f, 10.0f)),
                 GameEntry("Goose Goose Duck", "Gaggle Studios", "社交推理", "finished", listOf("鹅鸭杀", "鹈鹕吃人", "社交推理", "开黑神器"), 4.8, "我是好鹅！别刀我！充满心机与爆笑的太空飞船社交推理派对。", "丰富职业设定与语音互动的现象级社交推理合家欢神作。", "covers/steam_1568590_header.jpg", floatArrayOf(7.5f, 8.8f, 9.5f, 9.5f, 5.0f, 9.5f)),
                 GameEntry("Among Us", "Innersloth", "社交推理", "finished", listOf("太空狼人杀", "内鬼冒充", "紧急会议", "经典开黑"), 4.8, "内鬼就在我们之中！修理飞船、跳通风管，展开斗智斗勇的紧急会议投票。", "掀起全球太空狼人杀狂潮的经典独立社交推理神作。", "covers/steam_945360_library_600x900.jpg", floatArrayOf(7.5f, 8.8f, 9.4f, 9.5f, 5.0f, 9.5f)),
                 GameEntry("Counter-Strike 2", "Valve", "战术射击竞技", "finished", listOf("CS2", "V社电竞", "急停爆头", "战术竞技"), 4.8, "一颗闪光弹，一次冷静的急停爆头，为了团队拆除炸弹的最后一秒！", "FPS 电子竞技的不朽基石。起源2引擎下的全新烟雾物理与极致硬核枪法对决。", "covers/steam_730_library_600x900.jpg", floatArrayOf(7.5f, 8.5f, 8.8f, 9.5f, 9.5f, 7.5f)),
-                GameEntry("使命召唤®", "Activision", "电影化FPS", "finished", listOf("使命召唤", "普莱斯队长", "现代战争", "电影化射击"), 4.8, "Bravo Six, Going Dark. 普莱斯队长带领第141特遣队深入敌后！", "电影化第一人称射击叙事的教科书巅峰。震撼的宏大战争场面与绝佳手感。", "covers/steam_393080_header.jpg", floatArrayOf(8.0f, 9.2f, 9.0f, 8.8f, 7.0f, 8.0f)),
-                GameEntry("《战地风云 5》", "DICE · EA", "二战战场模拟", "finished", listOf("二战战场", "寒霜引擎", "大战场协同", "破坏物理"), 4.8, "在鹿特丹的断壁残垣与北非沙漠中冲锋，体验二战浩瀚沙场的震撼与残酷。", "寒霜引擎打造的顶级二战战场视听。破坏物理效果与大战场兵种协同作战的极致体验。", "covers/steam_1238840_library_600x900.jpg", floatArrayOf(8.0f, 9.2f, 8.5f, 9.0f, 7.5f, 7.5f)),
+                GameEntry("使命召唤®", "Activision", "电影化FPS", "finished", listOf("使命召唤", "普莱斯队长", "现代战争", "电影化射击"), 4.8, "Bravo Six, Going Dark. 普莱斯队长带领第141特遣队深入敌后！", "电影化第一人称射击叙事的教科书巅峰。震撼的宏大战争场面与绝佳手感。", "covers/steam_2000950_library_600x900.jpg", floatArrayOf(8.0f, 9.2f, 9.0f, 8.8f, 7.0f, 8.0f)),
+                GameEntry("《战地风云 5》", "DICE · EA", "二战战场模拟", "finished", listOf("二战战场", "寒霜引擎", "大战场协同", "破坏物理"), 4.8, "在鹿特丹的断壁残垣与北非沙漠中冲锋，体验二战浩瀚沙场的震撼与残酷。", "寒霜引擎打造的顶级二战战场视听。破坏物理效果与大战场兵种协同作战的极致体验。", "covers/steam_1238810_library_600x900.jpg", floatArrayOf(8.0f, 9.2f, 8.5f, 9.0f, 7.5f, 7.5f)),
                 GameEntry("Apex Legends", "Respawn Entertainment", "战术英雄大逃杀", "finished", listOf("身法射击", "英雄战术", "诸王峡谷", "丝滑滑铲"), 4.8, "滑铲、滑索、身法起飞！捍卫者的荣耀属于默契无间的诸王峡谷三人小队！", "重生工作室打造的高机动性英雄战术射击巅峰。极度丝滑的身法滑铲与快节奏团战。", "covers/steam_1172470_library_600x900.jpg", floatArrayOf(7.8f, 9.0f, 8.8f, 9.4f, 8.8f, 8.0f)),
                 GameEntry("彩虹六号：围攻", "Ubisoft Montreal", "室内战术CQB", "finished", listOf("育碧神作", "战术CQB", "信息博弈", "可破坏环境"), 4.8, "爆破加固墙体，小车侦察点位。毫厘之间的信息战与垂直进攻战术！", "CQB 室内近距离战术射击的绝对王者。完全可破坏的墙体物理与干员技能博弈。", "covers/steam_359550_library_600x900.jpg", floatArrayOf(8.0f, 8.8f, 8.5f, 10.0f, 9.8f, 7.0f)),
 

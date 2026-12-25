@@ -15,6 +15,7 @@ const val DATABASE_NAME = "readtrace.db"
 // 预设播种持久化标记
 const val SEED_PREF = "readtrace_seed"
 const val KEY_SEED_VERSION = "seed_version"
+const val KEY_COVER_FIX_VERSION = "cover_fix_version"
 
 // 表名常量
 const val TABLE_BOOKS = "books"
@@ -111,6 +112,7 @@ object DatabaseSchema {
     const val DATABASE_VERSION = BookDatabaseHelper.DATABASE_VERSION
     const val SEED_PREF = com.example.readtrace.data.SEED_PREF
     const val KEY_SEED_VERSION = com.example.readtrace.data.KEY_SEED_VERSION
+    const val KEY_COVER_FIX_VERSION = com.example.readtrace.data.KEY_COVER_FIX_VERSION
     const val TABLE_BOOKS = com.example.readtrace.data.TABLE_BOOKS
     const val TABLE_NOTES = com.example.readtrace.data.TABLE_NOTES
     const val TABLE_READING_SESSIONS = com.example.readtrace.data.TABLE_READING_SESSIONS
