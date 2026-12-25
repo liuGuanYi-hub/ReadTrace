@@ -107,7 +107,7 @@ object AiChatClient {
                 val result = sb.toString().trim()
                 if (result.isNotBlank()) return result
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("AiChatClient", "AI 流式请求失败 (attempt=$attempt)", e)
                 if (attempt < MAX_ATTEMPTS) {
                     runCatching { Thread.sleep(RETRY_BACKOFF_MS * attempt) }
                 }

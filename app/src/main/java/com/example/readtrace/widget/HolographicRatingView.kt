@@ -12,6 +12,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -67,9 +68,8 @@ class HolographicRatingView @JvmOverloads constructor(
     )
 
     init {
-        val density = resources.displayMetrics.scaledDensity
-        textPaint.textSize = 20f * density
-        subTextPaint.textSize = 13f * density
+        textPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
+        subTextPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
         subTextPaint.color = Color.parseColor("#A89F91")
     }
 

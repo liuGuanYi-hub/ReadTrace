@@ -473,7 +473,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("AnnualChronicle", "导出年度 PDF 失败", e)
             } finally {
                 pdfDocument.close()
             }

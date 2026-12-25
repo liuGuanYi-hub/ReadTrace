@@ -20,9 +20,9 @@
         android:includeFontPadding="false"
         android:textSize="11sp"
         android:textStyle="bold"
-        tools:background="#DC4636"
+        tools:background="@color/preview_note_badge_bg"
         tools:text="01"
-        tools:textColor="#FFFFFF" />
+        tools:textColor="@color/white" />
 
     <LinearLayout
         android:layout_width="0dp"

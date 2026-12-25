@@ -4,7 +4,7 @@
     android:id="@+id/galleryRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0E1015">
+    android:background="@color/studio_canvas_obsidian">
 
     <!-- 动态微光环境光晕层 -->
     <View
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0.4"
-        android:background="#1A2233" />
+        android:background="@color/studio_scrim_gallery_bar" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -54,7 +54,7 @@
                         android:layout_marginStart="4dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="封面壁纸画廊"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/white"
                         android:textSize="16sp" />
                 </LinearLayout>
 
@@ -63,7 +63,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textColor="#9E988F"
+                    android:textColor="@color/studio_paper_muted"
                     android:textSize="12sp"
                     tools:text="1 / 125" />
             </LinearLayout>
@@ -78,7 +78,7 @@
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="7dp"
                 android:text="漫步"
-                android:textColor="#E8E2D9"
+                android:textColor="@color/studio_paper_ink"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
         </RelativeLayout>
@@ -119,7 +119,7 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:text="书籍"
-                    android:textColor="#E8E2D9"
+                    android:textColor="@color/studio_paper_ink"
                     android:textSize="13.5sp" />
 
                 <TextView
@@ -131,7 +131,7 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:text="番剧"
-                    android:textColor="#E8E2D9"
+                    android:textColor="@color/studio_paper_ink"
                     android:textSize="13.5sp" />
 
                 <TextView
@@ -143,7 +143,7 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:text="影视"
-                    android:textColor="#E8E2D9"
+                    android:textColor="@color/studio_paper_ink"
                     android:textSize="13.5sp" />
 
                 <TextView
@@ -155,7 +155,7 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:text="游戏"
-                    android:textColor="#E8E2D9"
+                    android:textColor="@color/studio_paper_ink"
                     android:textSize="13.5sp" />
 
                 <TextView
@@ -167,7 +167,7 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:text="音乐"
-                    android:textColor="#E8E2D9"
+                    android:textColor="@color/studio_paper_ink"
                     android:textSize="13.5sp" />
             </LinearLayout>
         </HorizontalScrollView>

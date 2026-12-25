@@ -173,7 +173,7 @@
                     android:id="@+id/posterCardContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="#FAF8F5"
+                    android:background="@color/quote_poster_paper"
                     android:elevation="10dp"
                     android:padding="24dp">
 
@@ -216,7 +216,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="serif"
-                            android:textColor="#2D2824"
+                            android:textColor="@color/quote_poster_ink"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             tools:text="《小王子》" />
@@ -227,7 +227,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:fontFamily="sans"
-                            android:textColor="#7A7067"
+                            android:textColor="@color/quote_poster_muted"
                             android:textSize="12sp"
                             tools:text="圣埃克苏佩里 著" />
                     </LinearLayout>
@@ -254,7 +254,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="18dp"
                     android:layout_marginBottom="18dp"
-                    android:background="#E8E2D9" />
+                    android:background="@color/quote_poster_divider" />
 
                 <!-- 双引号装饰 -->
                 <TextView
@@ -263,7 +263,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="serif"
                     android:text="“"
-                    android:textColor="#C47D5C"
+                    android:textColor="@color/quote_poster_accent"
                     android:textSize="36sp"
                     android:textStyle="bold" />
 
@@ -275,7 +275,7 @@
                     android:layout_marginTop="-10dp"
                     android:fontFamily="serif"
                     android:lineSpacingExtra="8dp"
-                    android:textColor="#2D2824"
+                    android:textColor="@color/quote_poster_ink"
                     android:textSize="17sp"
                     tools:text="正因为你为你的玫瑰花费了时间，这才使你的玫瑰变得如此重要。所有的大人都曾经是小孩，虽然，只有少数的人记得。" />
 
@@ -287,7 +287,7 @@
                     android:layout_gravity="end"
                     android:layout_marginTop="16dp"
                     android:fontFamily="sans"
-                    android:textColor="#6B5F51"
+                    android:textColor="@color/quote_poster_body"
                     android:textSize="12sp"
                     tools:text="— 第 21 章 · P.85" />
 
@@ -297,7 +297,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="22dp"
                     android:layout_marginBottom="14dp"
-                    android:background="#E8E2D9" />
+                    android:background="@color/quote_poster_divider" />
 
                 <!-- 底部水印与日期 -->
                 <LinearLayout
@@ -313,7 +313,7 @@
                         android:layout_weight="1"
                         android:fontFamily="sans"
                         android:text="阅痕 ReadTrace"
-                        android:textColor="#6E6254"
+                        android:textColor="@color/quote_poster_footer"
                         android:textSize="11sp" />
 
                     <TextView
@@ -321,7 +321,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
-                        android:textColor="#6E6254"
+                        android:textColor="@color/quote_poster_footer"
                         android:textSize="11sp"
                         tools:text="2026.08.24" />
                 </LinearLayout>

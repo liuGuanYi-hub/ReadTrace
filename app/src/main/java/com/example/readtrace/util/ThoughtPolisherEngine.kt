@@ -111,7 +111,7 @@ object ThoughtPolisherEngine {
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("ThoughtPolisherEngine", "AI 润色失败，降级至离线推导", e)
             }
 
             // 失败或异常时平滑降级至离线推导

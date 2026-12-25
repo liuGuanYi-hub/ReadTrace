@@ -86,7 +86,7 @@
                         android:layout_width="1dp"
                         android:layout_height="20dp"
                         android:layout_marginHorizontal="12dp"
-                        android:background="#33888888" />
+                        android:background="@color/overlay_hairline_neutral" />
 
                     <EditText
                         android:id="@+id/etPhoneNumber"

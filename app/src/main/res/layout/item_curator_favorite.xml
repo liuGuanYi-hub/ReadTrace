@@ -58,7 +58,7 @@
             android:id="@+id/favCover"
             android:layout_width="60dp"
             android:layout_height="90dp"
-            android:background="#1A888888"
+            android:background="@color/overlay_cover_tint"
             android:contentDescription="@string/discover_cover_desc"
             android:scaleType="centerCrop"
             tools:src="@drawable/ic_launcher_foreground" />

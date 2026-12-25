@@ -19,9 +19,9 @@
         android:includeFontPadding="false"
         android:textSize="11sp"
         android:textStyle="bold"
-        tools:background="#DFB25C"
+        tools:background="@color/detail_poster_accent_gold"
         tools:text="01"
-        tools:textColor="#171512" />
+        tools:textColor="@color/preview_outline_badge_ink" />
 
     <LinearLayout
         android:layout_width="0dp"

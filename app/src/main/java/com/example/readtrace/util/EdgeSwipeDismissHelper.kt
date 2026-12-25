@@ -2,6 +2,7 @@ package com.example.readtrace.util
 
 import android.app.Activity
 import android.graphics.Color
+import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -76,10 +77,19 @@ object EdgeSwipeDismissHelper {
                         val passed = dx > dp(EDGE_WIDTH_DP) * FINISH_THRESHOLD_RATIO * 6f
                         if (passed && event.actionMasked == MotionEvent.ACTION_UP) {
                             activity.finish()
-                            activity.overridePendingTransition(
-                                android.R.anim.slide_in_left,
-                                android.R.anim.slide_out_right,
-                            )
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                activity.overrideActivityTransition(
+                                    Activity.OVERRIDE_TRANSITION_CLOSE,
+                                    android.R.anim.slide_in_left,
+                                    android.R.anim.slide_out_right,
+                                )
+                            } else {
+                                @Suppress("DEPRECATION")
+                                activity.overridePendingTransition(
+                                    android.R.anim.slide_in_left,
+                                    android.R.anim.slide_out_right,
+                                )
+                            }
                         } else {
                             // 弹性回位
                             root.animate().translationX(0f).alpha(1f)

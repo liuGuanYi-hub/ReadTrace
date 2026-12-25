@@ -25,7 +25,7 @@
             android:id="@+id/galleryCoverPlaceholder"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#1F1D1A"
+            android:background="@color/studio_cover_fallback"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="20dp"
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="serif"
                 android:text="书"
-                android:textColor="#E8E2D9"
+                android:textColor="@color/studio_paper_ink"
                 android:textSize="36sp"
                 android:textStyle="bold" />
 
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:textColor="#E8E2D9"
+                android:textColor="@color/studio_paper_ink"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 tools:text="百年孤独" />
@@ -83,7 +83,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/white"
             android:textSize="21sp"
             android:textStyle="bold"
             tools:text="新世纪福音战士：终" />
@@ -93,7 +93,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#9E988F"
+            android:textColor="@color/studio_paper_muted"
             android:textSize="13.5sp"
             tools:text="庵野秀明 · 神作番剧 · ★ 5.0" />
 
@@ -106,7 +106,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="2"
-            android:textColor="#D4AF37"
+            android:textColor="@color/studio_gold_foil"
             android:textSize="13.5sp"
             android:textStyle="italic"
             tools:text="“不能逃避，面对人与人之间的AT力场，向所有的福音战士告别。”" />

@@ -4,7 +4,7 @@
     android:id="@+id/standbyRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#05070B">
+    android:background="@color/topology_canvas">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-thin"
             android:text="00:00"
-            android:textColor="#F2EFE6"
+            android:textColor="@color/zen_ink"
             android:textSize="96sp"
             android:textStyle="bold" />
 
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="—"
-            android:textColor="#A6FFFFFF"
+            android:textColor="@color/zen_ink_secondary"
             android:textSize="14sp" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="26dp"
             android:text="放下手机，与书共处 · 屏幕保持常亮"
-            android:textColor="#99FFFFFF"
+            android:textColor="@color/zen_ink_muted"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -51,6 +51,6 @@
         android:alpha="0.5"
         android:padding="12dp"
         android:text="轻触退出"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/white"
         android:textSize="12sp" />
 </FrameLayout>

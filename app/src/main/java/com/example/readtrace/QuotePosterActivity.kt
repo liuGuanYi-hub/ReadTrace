@@ -265,7 +265,7 @@ class QuotePosterActivity : AppCompatActivity() {
                 success = bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("QuotePosterActivity", "保存金句海报失败", e)
         } finally {
             // T2.9：大尺寸海报 Bitmap 用后即回收（含异常路径），避免触发大对象 GC
             fos?.close()
@@ -299,7 +299,7 @@ class QuotePosterActivity : AppCompatActivity() {
             }
             startActivity(Intent.createChooser(shareIntent, "分享金句海报"))
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("QuotePosterActivity", "分享金句海报失败", e)
             Toast.makeText(this, "分享海报失败", Toast.LENGTH_SHORT).show()
         } finally {
             bitmap.recycle()

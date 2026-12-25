@@ -4,7 +4,7 @@
     android:id="@+id/communityGalleryRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:background="#0B1020">
+    tools:background="@color/studio_canvas_gallery">
 
     <!-- 动态展厅氛围渐变背板 -->
     <View
@@ -59,7 +59,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans"
                     android:maxLines="1"
-                    android:textColor="#D1D1D6"
+                    android:textColor="@color/studio_ink_secondary"
                     android:textSize="12sp"
                     tools:text="策展人：林栖阁主" />
             </LinearLayout>
@@ -74,7 +74,7 @@
                 android:gravity="center"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
-                android:textColor="#E5E5EA"
+                android:textColor="@color/studio_ink_soft"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
                 tools:text="1 / 3" />

@@ -84,7 +84,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="10dp"
             android:layout_marginBottom="10dp"
-            android:background="#158A7A68" />
+            android:background="@color/dialog_about_divider" />
 
         <TextView
             android:layout_width="match_parent"

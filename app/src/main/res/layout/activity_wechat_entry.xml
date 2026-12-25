@@ -3,7 +3,7 @@
     android:id="@+id/wechatEntryRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#B3000000"
+    android:background="@color/wechat_backdrop_scrim"
     android:clickable="true"
     android:focusable="true">
 
@@ -34,7 +34,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="8dp"
             android:text="阅痕 ReadTrace"
-            android:textColor="#191919"
+            android:textColor="@color/wechat_ink"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="4dp"
             android:text="沙盒模拟授权"
-            android:textColor="#A85808"
+            android:textColor="@color/wechat_warn_text"
             android:textSize="11sp" />
 
         <!-- 授权信息预览 -->
@@ -53,7 +53,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
-            android:background="#F7F7F7"
+            android:background="@color/wechat_sheet_surface"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="12dp">
@@ -82,7 +82,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="林间"
-                    android:textColor="#191919"
+                    android:textColor="@color/wechat_ink"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
 
@@ -91,7 +91,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="微信昵称与头像"
-                    android:textColor="#666666"
+                    android:textColor="@color/wechat_muted"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
@@ -102,7 +102,7 @@
             android:layout_marginTop="14dp"
             android:lineSpacingExtra="3dp"
             android:text="仅用于生成你的本地档案卡，保存在本机，不会上传至任何服务器。"
-            android:textColor="#666666"
+            android:textColor="@color/wechat_muted"
             android:textSize="11.5sp" />
 
         <!-- 操作按钮 -->
@@ -116,7 +116,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="允许"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/white"
             android:textSize="15.5sp"
             android:textStyle="bold" />
 
@@ -130,7 +130,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="取消"
-            android:textColor="#576B95"
+            android:textColor="@color/wechat_link"
             android:textSize="15sp" />
 
         <TextView
@@ -139,7 +139,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="12dp"
             android:text="阅痕 · 记录看过的作品，也记录当时的自己"
-            android:textColor="#737373"
+            android:textColor="@color/wechat_hint"
             android:textSize="11sp" />
     </LinearLayout>
 </FrameLayout>

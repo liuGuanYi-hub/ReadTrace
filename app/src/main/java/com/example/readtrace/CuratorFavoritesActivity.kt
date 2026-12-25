@@ -237,7 +237,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
             }
             startActivity(Intent.createChooser(intent, "分享我的最爱"))
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("CuratorFavorites", "导出最爱长图失败", e)
             Toast.makeText(this, "导出长图失败：${e.message}", Toast.LENGTH_SHORT).show()
         }
     }

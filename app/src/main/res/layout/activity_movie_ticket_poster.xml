@@ -3,7 +3,7 @@
     android:id="@+id/ticketPosterRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121113"
+    android:background="@color/studio_canvas_ticket"
     android:clipChildren="false"
     android:clipToPadding="false">
 
@@ -19,7 +19,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#8C0D0C10" />
+        android:background="@color/studio_scrim_ticket" />
 
     <!-- 全屏沉浸式电影票根舞台（1:2.2 天然契合全面屏壁纸） -->
     <FrameLayout
@@ -65,7 +65,7 @@
             android:layout_centerVertical="true"
             android:layout_marginStart="56dp"
             android:text="复古电影票根"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -81,7 +81,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="7dp"
             android:text="切换电影"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="13sp"
             android:textStyle="bold" />
     </RelativeLayout>
@@ -104,7 +104,7 @@
             android:paddingHorizontal="16dp"
             android:paddingVertical="9dp"
             android:text="模拟撕票"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -117,7 +117,7 @@
             android:paddingHorizontal="15dp"
             android:paddingVertical="9dp"
             android:text="主题 · 导出 ▴"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="12.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -128,7 +128,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0"
-        android:background="#26000000"
+        android:background="@color/studio_panel_scrim"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone" />
@@ -150,7 +150,7 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="10dp"
-            android:background="#40FFFFFF" />
+            android:background="@color/studio_handle" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -164,7 +164,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="影院质感主题"
-                android:textColor="#D0DAE8"
+                android:textColor="@color/studio_ink_soft"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -175,7 +175,7 @@
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
                 android:text="收起 ▾"
-                android:textColor="#9AA6B8"
+                android:textColor="@color/studio_ink_muted_slate"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -202,7 +202,7 @@
                 android:gravity="center"
                 android:paddingVertical="12dp"
                 android:text="保存至相册"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/studio_ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

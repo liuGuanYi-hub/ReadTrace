@@ -129,4 +129,58 @@
     <color name="topology_accent_blue">#8FA8C2</color>
     <color name="topology_accent_green">#7FB28C</color>
     <color name="topology_accent_amber">#C49A6C</color>
+
+    <!-- 金句海报宣纸画布专用色板 -->
+    <color name="quote_poster_paper">#FAF8F5</color>
+    <color name="quote_poster_ink">#2D2824</color>
+    <color name="quote_poster_muted">#7A7067</color>
+    <color name="quote_poster_body">#6B5F51</color>
+    <color name="quote_poster_footer">#6E6254</color>
+    <color name="quote_poster_divider">#E8E2D9</color>
+    <color name="quote_poster_accent">#C47D5C</color>
+
+    <!-- 展台工坊 / 票根 / 封面画廊补充语义色 -->
+    <color name="studio_canvas_obsidian">#0E1015</color>
+    <color name="studio_canvas_ticket">#121113</color>
+    <color name="studio_canvas_gallery">#0B1020</color>
+    <color name="studio_scrim_ticket">#8C0D0C10</color>
+    <color name="studio_scrim_gallery_bar">#1A2233</color>
+    <color name="studio_cover_fallback">#1F1D1A</color>
+    <color name="studio_paper_ink">#E8E2D9</color>
+    <color name="studio_paper_muted">#9E988F</color>
+    <color name="studio_gold_foil">#D4AF37</color>
+
+    <!-- 社区暗调橱窗卡色板 -->
+    <color name="showcase_card_bg">#1C1C1E</color>
+    <color name="showcase_ink_primary">#F5EFE6</color>
+    <color name="showcase_ink_muted">#A8A197</color>
+    <color name="showcase_gold_text">#B8E0A96D</color>
+    <color name="showcase_gold_divider">#66E0A96D</color>
+    <color name="showcase_overlay_top">#99FFFFFF</color>
+    <color name="showcase_overlay_title">#E6FFFFFF</color>
+
+    <!-- 待机禅意 / 唱机补充语义色 -->
+    <color name="zen_ink">#F2EFE6</color>
+    <color name="zen_ink_secondary">#A6FFFFFF</color>
+    <color name="zen_ink_muted">#99FFFFFF</color>
+    <color name="player_label_gold">#C0A87A</color>
+    <color name="player_lyric_idle">#B8A47E</color>
+
+    <!-- 微信授权弹窗语义色 -->
+    <color name="wechat_backdrop_scrim">#B3000000</color>
+    <color name="wechat_sheet_surface">#F7F7F7</color>
+    <color name="wechat_ink">#191919</color>
+    <color name="wechat_muted">#666666</color>
+    <color name="wechat_hint">#737373</color>
+    <color name="wechat_warn_text">#A85808</color>
+    <color name="wechat_link">#576B95</color>
+
+    <!-- 通用叠层细线 / 占位 / 预览色 -->
+    <color name="overlay_hairline_dark">#15000000</color>
+    <color name="overlay_hairline_neutral">#33888888</color>
+    <color name="overlay_cover_tint">#1A888888</color>
+    <color name="timeline_node_line">#33FFFFFF</color>
+    <color name="dialog_about_divider">#158A7A68</color>
+    <color name="preview_note_badge_bg">#DC4636</color>
+    <color name="preview_outline_badge_ink">#171512</color>
 </resources>

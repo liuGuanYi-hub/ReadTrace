@@ -23,7 +23,7 @@
         android:layout_width="44dp"
         android:layout_height="66dp"
         android:layout_marginStart="8dp"
-        android:background="#1A888888"
+        android:background="@color/overlay_cover_tint"
         android:contentDescription="@string/discover_cover_desc"
         android:scaleType="centerCrop"
         tools:src="@drawable/ic_launcher_foreground" />

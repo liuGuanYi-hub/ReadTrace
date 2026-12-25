@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:letterSpacing="0.12"
-                android:textColor="#99FFFFFF"
+                android:textColor="@color/showcase_overlay_top"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="01 / 03" />
@@ -60,7 +60,7 @@
                 android:paddingTop="3dp"
                 android:paddingEnd="9dp"
                 android:paddingBottom="3dp"
-                android:textColor="#E6FFFFFF"
+                android:textColor="@color/showcase_overlay_title"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="书籍 · 哲学" />
@@ -89,7 +89,7 @@
                 android:id="@+id/showcaseCoverPlaceholder"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="#1C1C1E"
+                android:background="@color/showcase_card_bg"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="16dp"
@@ -103,7 +103,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.16"
                     android:text="精选收录"
-                    android:textColor="#B8E0A96D"
+                    android:textColor="@color/showcase_gold_text"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -111,7 +111,7 @@
                     android:layout_width="28dp"
                     android:layout_height="1dp"
                     android:layout_marginTop="10dp"
-                    android:background="#66E0A96D" />
+                    android:background="@color/showcase_gold_divider" />
 
                 <TextView
                     android:id="@+id/showcasePlaceholderTitle"
@@ -122,7 +122,7 @@
                     android:fontFamily="serif"
                     android:gravity="center"
                     android:maxLines="3"
-                    android:textColor="#F5EFE6"
+                    android:textColor="@color/showcase_ink_primary"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     tools:text="局外人" />
@@ -136,7 +136,7 @@
                     android:fontFamily="sans"
                     android:gravity="center"
                     android:maxLines="1"
-                    android:textColor="#A8A197"
+                    android:textColor="@color/showcase_ink_muted"
                     android:textSize="11.5sp"
                     tools:text="阿尔贝·加缪" />
             </LinearLayout>

@@ -17,13 +17,13 @@
             android:id="@+id/timelineTopLine"
             android:layout_width="1dp"
             android:layout_height="10dp"
-            android:background="#33FFFFFF" />
+            android:background="@color/timeline_node_line" />
 
         <View
             android:id="@+id/timelineNodeDot"
             android:layout_width="8dp"
             android:layout_height="8dp"
-            android:background="#DFB25C" />
+            android:background="@color/detail_poster_accent_gold" />
 
         <TextView
             android:id="@+id/timelineNodeIcon"
@@ -37,7 +37,7 @@
             android:layout_width="1dp"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="#33FFFFFF" />
+            android:background="@color/timeline_node_line" />
     </LinearLayout>
 
     <!-- 右侧无框文字流 -->

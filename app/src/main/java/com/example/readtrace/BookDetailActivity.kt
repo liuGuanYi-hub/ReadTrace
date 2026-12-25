@@ -1187,7 +1187,7 @@ class BookDetailActivity : AppCompatActivity() {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("BookDetailActivity", "生成长图失败", e)
             Toast.makeText(this, "生成长图出现异常: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }

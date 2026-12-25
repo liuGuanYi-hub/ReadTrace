@@ -1640,7 +1640,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                 }
                 Toast.makeText(this, "定位至 ${formatMs(entry.timeMs)}", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("VinylCassettePlayer", "歌词跳转失败", e)
             }
         } else {
             // 播放器尚未起播：先触发当前曲目起播，并在起播后 seek 到目标位置

@@ -131,7 +131,7 @@
                     android:fontFamily="serif"
                     android:lineSpacingMultiplier="1.3"
                     android:paddingHorizontal="32dp"
-                    android:textColor="#C0A87A"
+                    android:textColor="@color/player_label_gold"
                     android:textSize="14sp"
                     android:textStyle="italic"
                     android:visibility="gone" />

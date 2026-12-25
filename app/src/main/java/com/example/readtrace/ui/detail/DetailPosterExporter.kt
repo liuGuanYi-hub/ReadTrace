@@ -76,7 +76,7 @@ internal object DetailPosterExporter {
                     success = bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
                 }
             }
-        }.onFailure { it.printStackTrace() }
+        }.onFailure { android.util.Log.w("DetailPosterExporter", "保存时间轴长图失败", it) }
         return success
     }
 
@@ -120,7 +120,7 @@ internal object DetailPosterExporter {
             }
             activity.startActivity(Intent.createChooser(shareIntent, "分享心路长图"))
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("DetailPosterExporter", "分享时间轴长图失败", e)
             Toast.makeText(activity, "分享长图失败", Toast.LENGTH_SHORT).show()
         }
     }
@@ -348,7 +348,7 @@ internal object DetailPosterExporter {
                 Toast.makeText(activity, "保存微卡失败，请重试", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("DetailPosterExporter", "生成锁屏微卡失败", e)
             Toast.makeText(activity, "生成微卡异常: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }

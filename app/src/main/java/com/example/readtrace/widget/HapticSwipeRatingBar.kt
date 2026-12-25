@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -106,12 +107,10 @@ class HapticSwipeRatingBar @JvmOverloads constructor(
     private var lastHapticStep = 0
 
     init {
-        @Suppress("DEPRECATION")
-        val scaledDensity = resources.displayMetrics.scaledDensity
-        scoreTextPaint.textSize = 15f * scaledDensity
+        scoreTextPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15f, resources.displayMetrics)
         scoreTextPaint.color = Color.parseColor("#D9B878")
 
-        tierTextPaint.textSize = 10.5f * scaledDensity
+        tierTextPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10.5f, resources.displayMetrics)
         tierTextPaint.color = Color.parseColor("#E0A96D")
         tierTextPaint.typeface = Typeface.DEFAULT_BOLD
 

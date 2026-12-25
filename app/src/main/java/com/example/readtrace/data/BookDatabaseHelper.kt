@@ -322,7 +322,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
             }
             db.insertWithOnConflict(TABLE_FAVORITES, null, cv, SQLiteDatabase.CONFLICT_REPLACE) > 0
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("BookDatabaseHelper", "添加收藏失败: bookId=$bookId", e)
             false
         }
     }
@@ -331,7 +331,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
         return try {
             writableDatabase.delete(TABLE_FAVORITES, "$COLUMN_FAVORITE_BOOK_ID = ?", arrayOf(bookId.toString())) > 0
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("BookDatabaseHelper", "移除收藏失败: bookId=$bookId", e)
             false
         }
     }

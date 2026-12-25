@@ -3,7 +3,7 @@
     android:id="@+id/resonancePosterRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0E1015">
+    android:background="@color/studio_canvas_obsidian">
 
     <!-- 全屏沉浸滚动展示双生对比长卷 -->
     <ScrollView
@@ -47,7 +47,7 @@
             android:layout_centerVertical="true"
             android:layout_marginStart="56dp"
             android:text="作品对比卡"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -63,7 +63,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="7dp"
             android:text="自选两部"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="13sp"
             android:textStyle="bold" />
     </RelativeLayout>
@@ -86,7 +86,7 @@
             android:paddingHorizontal="16dp"
             android:paddingVertical="9dp"
             android:text="主题 · 导出 ▴"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -110,7 +110,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0"
-        android:background="#26000000"
+        android:background="@color/studio_panel_scrim"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone" />
@@ -132,7 +132,7 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="10dp"
-            android:background="#40FFFFFF" />
+            android:background="@color/studio_handle" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -145,7 +145,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="海报主题"
-                android:textColor="#D0DAE8"
+                android:textColor="@color/studio_ink_soft"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -156,7 +156,7 @@
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
                 android:text="收起 ▾"
-                android:textColor="#9AA6B8"
+                android:textColor="@color/studio_ink_muted_slate"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -191,7 +191,7 @@
                 android:gravity="center"
                 android:paddingVertical="9dp"
                 android:text="宣纸"
-                android:textColor="#E5E5EA"
+                android:textColor="@color/studio_ink_soft"
                 android:textSize="12.5sp" />
 
             <TextView
@@ -204,7 +204,7 @@
                 android:gravity="center"
                 android:paddingVertical="9dp"
                 android:text="霓虹"
-                android:textColor="#E5E5EA"
+                android:textColor="@color/studio_ink_soft"
                 android:textSize="12.5sp" />
 
             <TextView
@@ -217,7 +217,7 @@
                 android:gravity="center"
                 android:paddingVertical="9dp"
                 android:text="晚霞"
-                android:textColor="#E5E5EA"
+                android:textColor="@color/studio_ink_soft"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -237,7 +237,7 @@
                 android:gravity="center"
                 android:paddingVertical="12dp"
                 android:text="保存至相册"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/studio_ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

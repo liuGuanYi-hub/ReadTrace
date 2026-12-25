@@ -138,7 +138,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#15000000" />
+        android:background="@color/overlay_hairline_dark" />
 
     <!-- 滚动画卷容器 -->
     <androidx.core.widget.NestedScrollView

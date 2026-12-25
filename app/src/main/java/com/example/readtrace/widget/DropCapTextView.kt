@@ -44,7 +44,6 @@ class DropCapTextView @JvmOverloads constructor(
     private val textBounds = Rect()
 
     init {
-        val density = resources.displayMetrics.scaledDensity
         dropCapSize = textSize * 2.8f
         dropCapPaint.textSize = dropCapSize
         // 水印控制在首字尺寸内，避免巨幅光晕遮盖正文导致"显示不全"
