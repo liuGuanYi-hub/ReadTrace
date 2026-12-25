@@ -692,56 +692,19 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         val seq = ++workOpSeq
         isFetchingPreview = true
         tvPlayPauseLabel.text = "取曲中..."
-        // 网易云歌单导入的作品自带曲目 ID：优先按 ID 直取链，跳过搜索与相关性过滤，
-        // 且清洗掉标题尾注（如《One Last Kiss (cover 宇多田ヒカル)》的括号），避免匹配被拒导致永久缓冲
-        if (work.sourceType == "netease" && !work.sourceId.isNullOrBlank()) {
-            val directId = work.sourceId.toLongOrNull() ?: -1L
-            if (directId > 0) {
-                val cleanTitle = work.title.replace(Regex("[（(].*?[)）]"), "").trim()
-                val directTrack = com.example.readtrace.util.NeteasePreviewHelper.PlaylistTrack(
-                    id = directId,
-                    name = cleanTitle,
-                    artists = work.author ?: "",
-                    album = "",
-                )
-                com.example.readtrace.util.NeteasePreviewHelper.fetchTrackStreamResult(this, directTrack) { result ->
-                    if (seq != workOpSeq || isDestroyed) {
-                        // 代际过期：本次回调作废，门禁复位交给当前代
-                        if (!isDestroyed) isFetchingPreview = workOpSeq == seq
-                        return@fetchTrackStreamResult
-                    }
-                    if (result != null && result.streamUrl.isNotBlank()) {
-                        applyFetchedPreview(work, result)
-                        return@fetchTrackStreamResult
-                    }
-                    // 按 ID 直取失败（版权变动/未绑 Cookie）：回退搜索匹配路径（门禁保持关闭到搜索结束）
-                    performNeteasePreviewSearch(work, seq)
-                }
-                return
-            }
-        }
-        performNeteasePreviewSearch(work, seq)
-    }
-
-    /** 搜索匹配路径：按「曲名+歌手」搜网易云曲库取可播放源（导入歌 ID 直取失败时的兑底） */
-    private fun performNeteasePreviewSearch(work: Book, seq: Int) {
-        Toast.makeText(this, "正在为《${work.title}》联网检索试听片段...", Toast.LENGTH_SHORT).show()
-        com.example.readtrace.util.NeteasePreviewHelper.fetchPlayablePreview(this, work.title, work.author) { result ->
-            if (seq != workOpSeq || isDestroyed) {
-                isFetchingPreview = false
-                return@fetchPlayablePreview
-            }
-            isFetchingPreview = false
-            if (isDestroyed) return@fetchPlayablePreview
-            if (result == null) {
-                Toast.makeText(this, "《${work.title}》暂无可播放试听源", Toast.LENGTH_LONG).show()
+        com.example.readtrace.ui.player.NeteasePreviewCoordinator.fetchPreview(
+            activity = this,
+            work = work,
+            seq = seq,
+            isSeqCurrent = { it == workOpSeq },
+            onFetchingChanged = { fetching -> isFetchingPreview = fetching },
+            onPreviewFound = { targetWork, result -> applyFetchedPreview(targetWork, result) },
+            onNotFound = {
                 tvPlayPauseLabel.text = "▸ 开始放唱"
                 isPlaying = false
                 setPlayingUi(false)
-                return@fetchPlayablePreview
-            }
-            applyFetchedPreview(work, result)
-        }
+            },
+        )
     }
 
     /** 取链成功落库并续播：完整播放/30s VIP/15s 试听分类标记，供限播与过期重取识别 */
@@ -749,32 +712,16 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         work: Book,
         result: com.example.readtrace.util.NeteasePreviewHelper.PreviewResult,
     ) {
-        // 作品货币性校验：切歌后旧作品的取链回调到此作废，防止旧曲目覆盖新作品并起播（P38-G6）
         if (playlist.getOrNull(currentIndex)?.id != work.id) {
             isFetchingPreview = false
             return
         }
-        // 清理当前作品之前失效的在线试听/缓存直链，保持曲库纯净不堆叠
-        databaseHelper.getAudioTracks(work.id).forEach { old ->
-            if (isOnlineCachedTrack(old)) {
-                databaseHelper.deleteAudioTrack(old.id)
-            }
-        }
-        val order = databaseHelper.getAudioTracks(work.id).size
-        val suffix = when {
-            result.isFullSong -> "完整播放"
-            result.isVip -> "30s VIP 试听"
-            else -> "15s 试听"
-        }
-        databaseHelper.insertAudioTrack(
-            com.example.readtrace.model.AudioTrackItem(
-                bookId = work.id,
-                trackOrder = order,
-                title = "${result.songName} · $suffix",
-                fileUri = result.streamUrl,
-            ),
+        currentAudioTracks = com.example.readtrace.ui.player.NeteasePreviewCoordinator.persistPreviewTrack(
+            databaseHelper = databaseHelper,
+            work = work,
+            result = result,
+            isOnlineCachedTrack = ::isOnlineCachedTrack,
         )
-        currentAudioTracks = databaseHelper.getAudioTracks(work.id)
         isFetchingPreview = false
         isPlaying = true
         playAudioAt(currentAudioTracks.lastIndex)
