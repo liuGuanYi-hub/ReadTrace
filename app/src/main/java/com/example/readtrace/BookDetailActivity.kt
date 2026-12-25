@@ -1705,63 +1705,20 @@ class BookDetailActivity : AppCompatActivity() {
 
     private fun applyPosterTheme(theme: PaletteExtractorHelper.DetailPosterTheme, rebindLists: Boolean) {
         posterTheme = theme
-        findViewById<View>(R.id.detailRoot)?.background = PaletteExtractorHelper.createPosterBackground(theme)
-
-        val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.isAppearanceLightStatusBars = theme.isLightCanvas
-        controller.isAppearanceLightNavigationBars = theme.isLightCanvas
-
-        val accentText = posterAccentTextColor()
-        fun tintTagged(view: View) {
-            when (view.tag) {
-                "poster_ink" -> (view as? TextView)?.setTextColor(theme.inkPrimary)
-                "poster_muted" -> (view as? TextView)?.setTextColor(theme.inkSecondary)
-                "poster_tertiary" -> (view as? TextView)?.setTextColor(theme.inkTertiary)
-                "poster_accent_text" -> (view as? TextView)?.setTextColor(accentText)
-                "poster_divider" -> view.setBackgroundColor(theme.dividerColor)
-            }
-            if (view is ViewGroup) {
-                for (i in 0 until view.childCount) tintTagged(view.getChildAt(i))
-            }
-        }
-        findViewById<View>(R.id.detailRoot)?.let { tintTagged(it) }
-
-        val iconTint = ColorStateList.valueOf(theme.inkPrimary)
-        findViewById<ImageView>(R.id.detailBackButton)?.imageTintList = iconTint
-        findViewById<ImageView>(R.id.detailMoreButton)?.imageTintList = iconTint
-        currentBook?.let {
-            updateFavoriteIconTint(findViewById(R.id.btnToggleFavorite), databaseHelper.isFavorite(it.id))
-        }
-
-        // 顶栏右侧极简细描边分类胶囊
-        findViewById<TextView>(R.id.detailMediaBadge)?.apply {
-            setTextColor(theme.inkPrimary)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dpToPx(999).toFloat()
-                setColor(Color.TRANSPARENT)
-                setStroke(dpToPx(1), theme.chipStrokeColor)
-            }
-        }
-
-        // 远程评分提示条
-        findViewById<TextView>(R.id.detailRemoteRatingAdopt)?.apply {
-            setTextColor(theme.inkPrimary)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dpToPx(10).toFloat()
-                setColor(theme.chipFillColor)
-                setStroke(dpToPx(1), theme.dividerColor)
-            }
-        }
-
-        applyActionButtonStyles()
-        applyNavTabStyles()
-        applyTimelineFilterStyles()
-        applyTopBarScrollState()
-
-        findViewById<com.example.readtrace.widget.MindprintRadarView>(R.id.detailMindprintRadar)
-            ?.applyPosterColors(buildRadarPosterColors())
+        com.example.readtrace.ui.detail.DetailPosterThemeApplier.applyPosterTheme(
+            activity = this,
+            theme = theme,
+            accentTextColor = posterAccentTextColor(),
+            radarColors = buildRadarPosterColors(),
+            onUpdateFavoriteTint = { icon ->
+                currentBook?.let { updateFavoriteIconTint(icon, databaseHelper.isFavorite(it.id)) }
+            },
+            onSyncChromeStyles = {
+                applyNavTabStyles()
+                applyTimelineFilterStyles()
+                applyTopBarScrollState()
+            },
+        )
 
         if (rebindLists) {
             lastBundle?.let { bundle ->
@@ -1778,33 +1735,7 @@ class BookDetailActivity : AppCompatActivity() {
     }
 
     private fun applyActionButtonStyles() {
-        val readBtn = findViewById<TextView>(R.id.detailRead3DButton) ?: return
-        val quoteBtn = findViewById<TextView>(R.id.detailQuotePosterButton) ?: return
-        val isBook = readBtn.visibility != View.VISIBLE
-
-        readBtn.setTextColor(posterTheme.primaryButtonText)
-        readBtn.background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dpToPx(999).toFloat()
-            setColor(posterTheme.primaryButtonBg)
-        }
-
-        if (isBook) {
-            quoteBtn.setTextColor(posterTheme.primaryButtonText)
-            quoteBtn.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dpToPx(999).toFloat()
-                setColor(posterTheme.primaryButtonBg)
-            }
-        } else {
-            quoteBtn.setTextColor(posterTheme.inkPrimary)
-            quoteBtn.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dpToPx(999).toFloat()
-                setColor(Color.TRANSPARENT)
-                setStroke(dpToPx(1), posterTheme.chipStrokeColor)
-            }
-        }
+        com.example.readtrace.ui.detail.DetailPosterThemeApplier.applyActionButtonStyles(this, posterTheme)
     }
 
     private fun applyNavTabStyles() {
