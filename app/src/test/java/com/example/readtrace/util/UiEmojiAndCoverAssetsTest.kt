@@ -93,4 +93,22 @@ class UiEmojiAndCoverAssetsTest {
             )
         }
     }
+
+    @Test
+    fun `seal glyph helper falls back emoji avatars and preset curator avatars stay emoji free`() {
+        assertEquals("小", SealGlyphHelper.resolveCharacterGlyph("👤", "小王子"))
+        assertEquals("玫", SealGlyphHelper.resolveCharacterGlyph("🌹", "玫瑰"))
+        assertEquals("狐", SealGlyphHelper.resolveCharacterGlyph("狐", "狐狸"))
+        assertEquals("·", SealGlyphHelper.resolveCharacterGlyph("🎭", ""))
+        assertEquals("阅", SealGlyphHelper.resolveAvatarGlyph("🌊"))
+        assertEquals("书", SealGlyphHelper.resolveAvatarGlyph("书"))
+
+        com.example.readtrace.model.CuratorAccount.PRESET_AVATARS.forEach { opt ->
+            assertTrue("Preset avatar ${opt.key} should not be blank", opt.emoji.isNotBlank())
+            assertTrue(
+                "Preset avatar ${opt.key} should not contain emoji: ${opt.emoji}",
+                !colorfulEmojiRegex.containsMatchIn(opt.emoji),
+            )
+        }
+    }
 }

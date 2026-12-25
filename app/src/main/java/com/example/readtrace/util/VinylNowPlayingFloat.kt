@@ -32,13 +32,11 @@ object VinylNowPlayingFloat {
         if (content.findViewWithTag<View>(TAG) != null) return
 
         val dp = activity.resources.displayMetrics.density
-        val capsule = TextView(activity).apply {
+        val row = android.widget.LinearLayout(activity).apply {
             tag = TAG
-            text = "♪ 正在播放 · 点我回到唱机"
-            textSize = 13f
-            setTextColor(Color.WHITE)
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             background = ContextCompat.getDrawable(activity, R.drawable.vinyl_now_playing_capsule)
-            setPadding((16 * dp).toInt(), (9 * dp).toInt(), (16 * dp).toInt(), (9 * dp).toInt())
             elevation = 12 * dp
             alpha = 0f
             animate().alpha(1f)
@@ -47,16 +45,50 @@ object VinylNowPlayingFloat {
                 .setInterpolator(MotionTokens.Easing.ENTER)
                 .start()
         }
-        capsule.setOnClickListener { view ->
-            view.isEnabled = false
-            view.animate().alpha(0f)
-                .setDuration(MotionTokens.Duration.INSTANT)
-                .withEndAction {
-                    activity.startActivity(Intent(activity, VinylCassettePlayerActivity::class.java))
-                }.start()
+
+        val label = TextView(activity).apply {
+            text = "♪ 正在播放 · 回到唱机"
+            textSize = 12.5f
+            setTextColor(Color.WHITE)
+            setPadding((14 * dp).toInt(), (9 * dp).toInt(), (10 * dp).toInt(), (9 * dp).toInt())
+            setOnClickListener {
+                row.isEnabled = false
+                row.animate().alpha(0f)
+                    .setDuration(MotionTokens.Duration.INSTANT)
+                    .withEndAction {
+                        activity.startActivity(Intent(activity, VinylCassettePlayerActivity::class.java))
+                    }.start()
+            }
         }
+
+        val divider = View(activity).apply {
+            setBackgroundColor(Color.argb(64, 255, 255, 255))
+            layoutParams = android.widget.LinearLayout.LayoutParams((1 * dp).toInt().coerceAtLeast(1), (14 * dp).toInt())
+        }
+
+        val closeBtn = TextView(activity).apply {
+            text = "✕"
+            textSize = 12f
+            setTextColor(Color.argb(220, 255, 255, 255))
+            contentDescription = "停止播放并关闭悬浮胶囊"
+            gravity = Gravity.CENTER
+            setPadding((10 * dp).toInt(), (9 * dp).toInt(), (13 * dp).toInt(), (9 * dp).toInt())
+            setOnClickListener {
+                VinylCassettePlayerActivity.stopPlaybackFromFloat()
+                row.animate().alpha(0f)
+                    .setDuration(MotionTokens.Duration.INSTANT)
+                    .withEndAction {
+                        content.removeView(row)
+                    }.start()
+            }
+        }
+
+        row.addView(label)
+        row.addView(divider)
+        row.addView(closeBtn)
+
         content.addView(
-            capsule,
+            row,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -68,8 +100,8 @@ object VinylNowPlayingFloat {
     fun remove(activity: Activity) {
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         content.findViewWithTag<View>(TAG)?.let {
+            it.animate().cancel()
             content.removeView(it)
-            (it as? TextView)?.animate()?.cancel()
         }
     }
 }

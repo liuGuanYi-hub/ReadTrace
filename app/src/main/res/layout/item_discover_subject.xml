@@ -3,14 +3,16 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="6dp"
-    android:background="@drawable/bg_glass_panel"
-    android:elevation="6dp"
-    android:orientation="vertical">
+    android:layout_margin="4dp"
+    android:background="@drawable/bg_poster_card"
+    android:clipToOutline="true"
+    android:elevation="2dp"
+    android:orientation="vertical"
+    android:outlineProvider="background">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="200dp">
+        android:layout_height="226dp">
 
         <ImageView
             android:id="@+id/itemDiscoverCover"
@@ -48,12 +50,13 @@
             android:layout_height="wrap_content"
             android:layout_gravity="end|top"
             android:layout_margin="8dp"
-            android:background="@drawable/bg_status_chip_selected"
+            android:background="@drawable/bg_cover_overlay_badge"
+            android:elevation="2dp"
             android:paddingStart="8dp"
             android:paddingTop="3dp"
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
-            android:textColor="?attr/rtAccentText"
+            android:textColor="@color/white"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -64,13 +67,14 @@
             android:layout_height="wrap_content"
             android:layout_gravity="start|top"
             android:layout_margin="8dp"
-            android:background="@drawable/bg_status_chip_selected"
+            android:background="@drawable/bg_cover_overlay_badge"
+            android:elevation="2dp"
             android:paddingStart="8dp"
             android:paddingTop="3dp"
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
             android:text="@string/discover_owned_badge"
-            android:textColor="?attr/rtAccentText"
+            android:textColor="@color/white"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -82,13 +86,14 @@
             android:layout_height="30dp"
             android:layout_gravity="end|bottom"
             android:layout_margin="8dp"
-            android:background="@drawable/bg_status_chip_selected"
+            android:background="@drawable/bg_cover_overlay_badge"
             android:clickable="true"
             android:contentDescription="@string/discover_quick_add_desc"
+            android:elevation="2dp"
             android:focusable="true"
             android:gravity="center"
             android:text="＋"
-            android:textColor="?attr/rtAccentText"
+            android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -122,10 +127,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
-        android:lines="2"
-        android:paddingStart="10dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="10dp"
+        android:maxLines="1"
+        android:paddingStart="8dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="8dp"
         android:textColor="?attr/rtInk"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -136,10 +141,10 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingStart="10dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="10dp"
+        android:paddingStart="8dp"
+        android:paddingTop="1dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp"
         android:textColor="?attr/rtMuted"
         android:textSize="11sp" />
 </LinearLayout>

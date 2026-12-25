@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 零内边距海报卡片底板：让封面顶边/左右边缘满幅贴合，消除白框留白 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/rtGlass" />
+    <stroke
+        android:width="0.5dp"
+        android:color="?attr/rtGlassStroke" />
+    <corners android:radius="14dp" />
+</shape>

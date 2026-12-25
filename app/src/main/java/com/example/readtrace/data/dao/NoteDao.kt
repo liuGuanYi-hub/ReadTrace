@@ -461,7 +461,7 @@ object NoteDao {
                         val shouldReplace = existingMindprint == null ||
                             (incoming.updatedAt.isNotBlank() && incoming.updatedAt > localUpdatedAt)
                         if (shouldReplace) {
-                            MindprintDao.saveMindprint(db, incoming)
+                            MindprintDao.saveMindprint(db, incoming, preserveUpdatedAt = true)
                             allMindprints[targetBookId] = incoming
                         }
                     }

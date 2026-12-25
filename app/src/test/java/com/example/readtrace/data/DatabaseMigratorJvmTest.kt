@@ -302,4 +302,22 @@ class DatabaseMigratorJvmTest {
             assertEquals("podcast 应并入 music 分类", "music", it.getString(0))
         }
     }
+
+    // ---------- v18→v19 迁移守卫 ----------
+
+    @Test
+    fun v18升至v19_保护用户作品评分与笔记且重复执行幂等() {
+        val userBookId = insertBook("用户自录作品", "book", 8.8, "manual")
+        insertNote(userBookId)
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+
+        // 带真实 Context 与 null Context 各跑一次均不得报错或误伤用户数据
+        DatabaseMigrator.onUpgrade(db, 18, 19, context)
+        DatabaseMigrator.onUpgrade(db, 18, 19, null)
+        DatabaseMigrator.onUpgrade(db, 18, 19, context)
+
+        assertEquals("用户作品必须存活", 1, countById(userBookId))
+        assertEquals("用户评分不得被改写", 8.8, ratingOf(userBookId), 0.0001)
+        assertEquals("用户笔记不得丢失", 1, childRowsOf(TABLE_NOTES, userBookId))
+    }
 }

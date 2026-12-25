@@ -71,7 +71,8 @@ data class CuratorAccount(
      * 展示用头像 emoji：第三方登录优先使用第三方头像，否则回退预设艺术头像
      */
     fun displayAvatarEmoji(): String {
-        return thirdPartyAvatarEmoji.ifBlank { getAvatarOption(avatarKey).emoji }
+        val raw = thirdPartyAvatarEmoji.ifBlank { getAvatarOption(avatarKey).emoji }
+        return com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(raw, "阅")
     }
 
     /**
@@ -95,17 +96,17 @@ data class CuratorAccount(
     companion object {
         val PRESET_AVATARS = listOf(
             AvatarOption("default_yue", "默认", "阅", "简约单字"),
-            AvatarOption("book_reader", "书页", "📖", "阅读记录"),
-            AvatarOption("film_director", "胶片", "🎬", "电影观影"),
-            AvatarOption("vintage_turntable", "黑胶", "💽", "音乐专辑"),
-            AvatarOption("pixel_knight", "手柄", "🕹️", "游戏记录"),
-            AvatarOption("scroll_scholar", "笔记", "📝", "摘录随想"),
-            AvatarOption("sakura_otaku", "樱花", "🌸", "动画番剧"),
-            AvatarOption("philosophy_owl", "猫头鹰", "🦉", "夜间阅读"),
-            AvatarOption("aurora_prism", "微光", "✨", "日常心情"),
-            AvatarOption("origami_bird", "飞鸟", "🕊️", "轻松阅读"),
-            AvatarOption("time_capsule", "沙漏", "⏳", "时间记录"),
-            AvatarOption("coffee_cup", "咖啡", "☕", "静心片刻"),
+            AvatarOption("book_reader", "书页", "书", "阅读记录"),
+            AvatarOption("film_director", "胶片", "影", "电影观影"),
+            AvatarOption("vintage_turntable", "黑胶", "音", "音乐专辑"),
+            AvatarOption("pixel_knight", "手柄", "游", "游戏记录"),
+            AvatarOption("scroll_scholar", "笔记", "记", "摘录随想"),
+            AvatarOption("sakura_otaku", "樱花", "樱", "动画番剧"),
+            AvatarOption("philosophy_owl", "猫头鹰", "枭", "夜间阅读"),
+            AvatarOption("aurora_prism", "微光", "光", "日常心情"),
+            AvatarOption("origami_bird", "飞鸟", "羽", "轻松阅读"),
+            AvatarOption("time_capsule", "沙漏", "时", "时间记录"),
+            AvatarOption("coffee_cup", "咖啡", "茶", "静心片刻"),
         )
 
         fun getAvatarOption(key: String): AvatarOption {

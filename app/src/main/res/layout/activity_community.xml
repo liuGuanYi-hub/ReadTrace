@@ -1,129 +1,144 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/communityRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_readtrace_home">
 
-    <LinearLayout
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
-        <!-- 顶栏导航 -->
-        <LinearLayout
+        <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="12dp">
+            android:background="@android:color/transparent"
+            android:elevation="0dp"
+            app:elevation="0dp">
 
             <LinearLayout
-                android:id="@+id/communityHeaderTextContainer"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans"
-                    android:text="阅痕广场"
-                    android:textColor="?attr/rtInk"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans"
-                    android:text="浏览他人书单，发现喜欢的作品"
-                    android:textColor="?attr/rtMuted"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/publishFab"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_primary_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="sans"
-                android:gravity="center"
-                android:paddingStart="13dp"
-                android:paddingEnd="13dp"
-                android:text="+ 发布"
-                android:textColor="?attr/rtPrimaryBtnText"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
-
-            <ImageView
-                android:id="@+id/communityRefreshBtn"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_secondary_button"
-                android:clickable="true"
-                android:contentDescription="刷新展览广场"
-                android:focusable="true"
-                android:padding="9dp"
-                android:src="@drawable/ic_refresh_line" />
-        </LinearLayout>
-
-        <!-- 即时搜索栏 -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp">
-
-            <EditText
-                android:id="@+id/communitySearchInput"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:background="@drawable/bg_search_glass"
-                android:fontFamily="sans"
-                android:hint="搜索书单、书名、作者或昵称..."
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:textColor="?attr/rtInk"
-                android:textColorHint="?attr/rtMuted"
-                android:textSize="13sp" />
-        </FrameLayout>
-
-        <!-- 分类筛选横向滚轮 -->
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:overScrollMode="never"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/communityCategoriesContainer"
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp" />
-        </HorizontalScrollView>
+                android:orientation="vertical"
+                app:layout_scrollFlags="scroll|enterAlways|snap">
+
+                <!-- 顶栏导航 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:id="@+id/communityHeaderTextContainer"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans"
+                            android:text="阅痕广场"
+                            android:textColor="?attr/rtInk"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans"
+                            android:text="浏览他人书单，发现喜欢的作品"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/publishFab"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_primary_button"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans"
+                        android:gravity="center"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:text="+ 发布"
+                        android:textColor="?attr/rtPrimaryBtnText"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/communityRefreshBtn"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_secondary_button"
+                        android:clickable="true"
+                        android:contentDescription="刷新展览广场"
+                        android:focusable="true"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_refresh_line" />
+                </LinearLayout>
+
+                <!-- 即时搜索栏 -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="6dp">
+
+                    <EditText
+                        android:id="@+id/communitySearchInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_search_glass"
+                        android:fontFamily="sans"
+                        android:hint="搜索书单、书名、作者或昵称..."
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:textColor="?attr/rtInk"
+                        android:textColorHint="?attr/rtMuted"
+                        android:textSize="13sp" />
+                </FrameLayout>
+
+                <!-- 分类筛选横向滚轮 -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/communityCategoriesContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp" />
+                </HorizontalScrollView>
+            </LinearLayout>
+        </com.google.android.material.appbar.AppBarLayout>
 
         <!-- 主内容滚动区 -->
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
             android:overScrollMode="never"
-            android:scrollbars="none">
+            android:scrollbars="none"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -200,5 +215,5 @@
                     android:visibility="gone" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
-    </LinearLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </FrameLayout>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 紧凑搜索栏底板：去掉 bg_glass_panel 内置 20dp 大留白 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/rtGlass" />
+    <stroke
+        android:width="0.5dp"
+        android:color="?attr/rtGlassStroke" />
+    <corners android:radius="14dp" />
+</shape>

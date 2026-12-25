@@ -79,7 +79,7 @@ class WXEntryActivity : AppCompatActivity() {
         val btnCancel = findViewById<TextView>(R.id.btnWeChatCancel)
 
         tvNickname.text = profile.nickname
-        tvAvatar.text = profile.avatarEmoji
+        tvAvatar.text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(profile.avatarEmoji)
         tvMode.text = if (com.example.readtrace.BuildConfig.WECHAT_APP_ID.isBlank()) {
             "沙盒模拟授权 · 未配置微信 AppID"
         } else {

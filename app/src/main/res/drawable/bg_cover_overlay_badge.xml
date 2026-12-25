@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 封面叠层角标：深色半透明胶囊底衬 + 微弱亮描边，确保亮/暗/花色封面上白字均清晰可读 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#C7141416" />
+    <stroke
+        android:width="0.6dp"
+        android:color="#38FFFFFF" />
+    <corners android:radius="999dp" />
+</shape>

@@ -5,21 +5,19 @@
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1"
-    android:background="@drawable/bg_glass_panel_soft"
+    android:background="@drawable/bg_poster_card"
     android:clickable="true"
-    android:elevation="3dp"
+    android:clipToOutline="true"
+    android:elevation="2dp"
     android:focusable="true"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:outlineProvider="background">
 
     <FrameLayout
         android:id="@+id/bookGridCoverFrame"
         android:layout_width="match_parent"
-        android:layout_height="170dp"
-        android:background="@drawable/bg_book_placeholder"
-        android:clipToOutline="true"
-        android:elevation="2dp"
-        android:outlineProvider="background">
+        android:layout_height="210dp"
+        android:background="@drawable/bg_book_placeholder">
 
         <ImageView
             android:id="@+id/bookGridCoverImage"
@@ -35,15 +33,16 @@
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
             android:layout_margin="6dp"
-            android:background="@drawable/bg_status_chip"
+            android:background="@drawable/bg_cover_overlay_badge"
+            android:elevation="2dp"
+            android:fontFamily="sans"
+            android:includeFontPadding="false"
             android:paddingStart="6dp"
             android:paddingTop="2dp"
             android:paddingEnd="6dp"
             android:paddingBottom="2dp"
-            android:fontFamily="sans"
-            android:includeFontPadding="false"
             android:text="书"
-            android:textColor="?attr/rtMuted"
+            android:textColor="@color/white"
             android:textSize="10sp"
             android:textStyle="bold" />
 
@@ -53,12 +52,13 @@
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
             android:layout_margin="6dp"
-            android:background="@drawable/bg_status_pill"
+            android:background="@drawable/bg_cover_overlay_badge"
+            android:elevation="2dp"
             android:paddingStart="7dp"
             android:paddingTop="2dp"
             android:paddingEnd="7dp"
             android:paddingBottom="2dp"
-            android:textColor="?attr/rtAccent"
+            android:textColor="@color/white"
             android:textSize="10.5sp"
             android:textStyle="bold"
             tools:text="读完" />
@@ -68,12 +68,14 @@
         android:id="@+id/bookGridTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="7dp"
         android:ellipsize="end"
         android:fontFamily="serif"
         android:maxLines="1"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:textColor="?attr/rtInk"
-        android:textSize="14.5sp"
+        android:textSize="14sp"
         android:textStyle="bold"
         tools:text="海边的卡夫卡" />
 
@@ -84,6 +86,8 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:textColor="?attr/rtMuted"
         android:textSize="11.5sp"
         tools:text="村上春树" />
@@ -91,9 +95,12 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="3dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="9dp">
 
         <TextView
             android:id="@+id/bookGridRating"

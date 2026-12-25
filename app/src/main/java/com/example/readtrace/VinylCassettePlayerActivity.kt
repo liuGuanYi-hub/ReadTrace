@@ -213,6 +213,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        activeInstance = java.lang.ref.WeakReference(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -1277,8 +1278,8 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         tvPlayPauseLabel.text = "缓冲中..."
 
         isPlaying = true
-        // 取曲/缓冲中也视为「播放会话中」，其他页面的悬浮胶囊即时可见可跳回
-        isEnginePlaying = true
+        // 不在取曲/缓冲中提前置位 isEnginePlaying：仅当 mp.start() 真正起播进入 setPlayingUi(true) 后才显示悬浮胶囊，
+        // 避免无声缓冲态退出页面后浮层长期误驻留遮挡内容
         // 曲目信息联动
         tvTrackArtistInfo.text = "—— 正在播放 ${index + 1}/${currentAudioTracks.size} · ${track.title}"
     }
@@ -1773,6 +1774,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         duckedVolume = false
         // 引擎随实例销毁而终止：无条件复位，避免旋转/系统回收后残留幽灵胶囊（P38-G15）
         isEnginePlaying = false
+        if (activeInstance?.get() === this) activeInstance = null
     }
 
     /**
@@ -1813,9 +1815,30 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
     companion object {
         const val EXTRA_BOOK_ID = "extra_book_id"
 
-        /** 引擎是否正在出聲（含試聽/緩衝後的播放態）：其他頁面據此顯示「返回唱機」懸浮膠囊 */
+        /** 引擎是否正在出声（仅 mp.start() 真正起播后置位）：其他页面据此显示「正在播放」悬浮胶囊 */
         var isEnginePlaying = false
             private set
+
+        private var activeInstance: java.lang.ref.WeakReference<VinylCassettePlayerActivity>? = null
+
+        /** 从悬浮胶囊点击关闭按钮时停止播放并复位状态 */
+        fun stopPlaybackFromFloat() {
+            val instance = activeInstance?.get()
+            if (instance != null && !instance.isFinishing && !instance.isDestroyed) {
+                instance.runOnUiThread {
+                    instance.cloudOpSeq++
+                    instance.workOpSeq++
+                    instance.isPlaying = false
+                    instance.releaseMediaPlayer()
+                    instance.abandonAudioFocus()
+                    instance.handler.removeCallbacks(instance.playRunnable)
+                    instance.handler.removeCallbacks(instance.previewStopRunnable)
+                    instance.setPlayingUi(false)
+                }
+            } else {
+                isEnginePlaying = false
+            }
+        }
 
         /** 免费曲目试听片段的限播时长（约 15 秒） */
         const val PREVIEW_LIMIT_MS = 15_000L

@@ -18,8 +18,16 @@ object MindprintDao {
 
     private fun currentTimestamp(): String = BookDatabaseHelper.currentTimestamp()
 
-    fun saveMindprint(db: SQLiteDatabase, mindprint: BookMindprint): Long {
-        val now = currentTimestamp()
+    fun saveMindprint(
+        db: SQLiteDatabase,
+        mindprint: BookMindprint,
+        preserveUpdatedAt: Boolean = false,
+    ): Long {
+        val ts = if (preserveUpdatedAt && mindprint.updatedAt.isNotBlank()) {
+            mindprint.updatedAt
+        } else {
+            currentTimestamp()
+        }
         val values = ContentValues().apply {
             put(COLUMN_BOOK_ID, mindprint.bookId)
             put(COLUMN_DEPTH_SCORE, mindprint.depthScore)
@@ -28,7 +36,7 @@ object MindprintDao {
             put(COLUMN_LOGIC_SCORE, mindprint.logicScore)
             put(COLUMN_DIFFICULTY_SCORE, mindprint.difficultyScore)
             put(COLUMN_HEALING_SCORE, mindprint.healingScore)
-            put(COLUMN_UPDATED_AT, now)
+            put(COLUMN_UPDATED_AT, ts)
         }
         return db.insertWithOnConflict(
             TABLE_BOOK_MINDPRINTS,
@@ -256,7 +264,7 @@ object MindprintDao {
         val session = ReadingSession(
             bookId = bookId,
             durationMinutes = minutes,
-            thought = "⚡ 桌面小组件快捷打卡 +${minutes}min",
+            thought = "桌面小组件快捷打卡 +${minutes}min",
             createdAt = currentTimestamp(),
         )
         return BookDao.insertReadingSession(db, session)

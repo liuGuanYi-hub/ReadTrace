@@ -403,12 +403,10 @@ class BookDetailActivity : AppCompatActivity() {
         characters.forEach { char ->
             val item = layoutInflater.inflate(R.layout.item_character_card, container, false)
             val avatarView = item.findViewById<TextView>(R.id.charAvatarEmoji)
-            val rawEmoji = char.avatarEmoji.trim()
-            avatarView.text = if (rawEmoji.isEmpty() || rawEmoji == "👤" || rawEmoji == "🎭") {
-                char.name.trim().take(1).ifEmpty { "·" }
-            } else {
-                rawEmoji
-            }
+            avatarView.text = com.example.readtrace.util.SealGlyphHelper.resolveCharacterGlyph(
+                char.avatarEmoji,
+                char.name,
+            )
             avatarView.setTextColor(posterTheme.inkPrimary)
             avatarView.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL

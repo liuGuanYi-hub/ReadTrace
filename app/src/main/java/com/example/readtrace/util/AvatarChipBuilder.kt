@@ -57,8 +57,8 @@ object AvatarChipBuilder {
 
             val tvEmoji = TextView(context).apply {
                 text = avatar.emoji
-                textSize = 20f
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                textSize = 19f
+                typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
                 setTextColor(
                     com.example.readtrace.util.ThemeHelper.resolveColor(context, if (isSelected) R.attr.rtAccentText else R.attr.rtInk)
                 )

@@ -140,8 +140,13 @@ class DiscoverActivity : AppCompatActivity() {
                 performSearch(forceRefresh = true)
             }
         }
+        var appBarVerticalOffset = 0
+        val discoverAppBar = findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.discoverAppBar)
+        discoverAppBar.addOnOffsetChangedListener { _, verticalOffset ->
+            appBarVerticalOffset = verticalOffset
+        }
         swipeRefresh.setOnChildScrollUpCallback { _, _ ->
-            gridView.canScrollVertically(-1)
+            appBarVerticalOffset != 0 || gridView.canScrollVertically(-1)
         }
 
         setupShelfBanner()
@@ -376,11 +381,11 @@ class DiscoverActivity : AppCompatActivity() {
         }
 
         modeTitle.text = if (activeFilter.id == "all") {
-            "${shelf.badge} · ${shelf.title} (${allSubjects.size}部)"
+            "${shelf.title} (${allSubjects.size}部)"
         } else {
-            "${shelf.badge} · ${activeFilter.label} (${filtered.size}/${allSubjects.size}部)"
+            "${activeFilter.label} (${filtered.size}/${allSubjects.size}部)"
         }
-        sourceNote.text = "离线精选策展 · 0ms 瞬间直达"
+        sourceNote.text = "离线精选"
     }
 
     private fun setupMediaChips() {

@@ -489,7 +489,7 @@ object BackupHelper {
                         ).joinToString(" · ")
                         val locPrefix = if (loc.isNotEmpty()) " *($loc)*" else ""
 
-                        sb.append("> 💬 **[${note.noteType.displayName}]**${locPrefix}：  \n")
+                        sb.append("> **[${note.noteType.displayName}]**${locPrefix}：  \n")
                         sb.append("> ${note.content.replace("\n", "\n> ")}\n\n")
                     }
                 }
