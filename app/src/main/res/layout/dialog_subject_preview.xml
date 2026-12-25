@@ -126,7 +126,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:textColor="?attr/rtMuted"
-        android:textSize="10sp"
+        android:textSize="11sp"
         tools:text="简介来自 Bangumi" />
 
     <TextView

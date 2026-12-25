@@ -55,7 +55,7 @@
             android:paddingBottom="1dp"
             android:text="NO.1"
             android:textColor="#E5C07B"
-            android:textSize="9.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </FrameLayout>
 
@@ -69,5 +69,5 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="?attr/rtMuted"
-        android:textSize="10.5sp" />
+        android:textSize="11sp" />
 </LinearLayout>

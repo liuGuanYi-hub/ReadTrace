@@ -32,7 +32,7 @@
             android:paddingBottom="5dp"
             android:text="M U S E U M · O F · T R A C E S"
             android:textColor="?attr/rtMuted"
-            android:textSize="9sp" />
+            android:textSize="11sp" />
 
         <!-- 核心画刊大字标：R E A D T R A C E（动态舒展 letterSpacing: 0.15 -> 0.42） -->
         <TextView

@@ -217,7 +217,7 @@
                     android:maxLines="1"
                     android:text="@string/discover_source_note"
                     android:textColor="?attr/rtMuted"
-                    android:textSize="10.5sp" />
+                    android:textSize="11sp" />
 
                 <!-- 批量纪念入口：进入多选模式 -->
                 <TextView

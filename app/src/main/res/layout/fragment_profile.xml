@@ -340,7 +340,7 @@
                     android:textColor="?attr/rtAccentText"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
-                    tools:text="1 · 柔雾蓝" />
+                    tools:text="1 · 素墨温纸" />
             </LinearLayout>
 
             <LinearLayout

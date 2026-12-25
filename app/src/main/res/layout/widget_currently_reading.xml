@@ -70,8 +70,9 @@
                 android:paddingTop="1.5dp"
                 android:paddingEnd="6dp"
                 android:paddingBottom="1.5dp"
+                android:maxLines="1"
                 android:textColor="@color/readtrace_accent"
-                android:textSize="9.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="品读中" />
         </LinearLayout>
@@ -96,7 +97,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/readtrace_muted"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             tools:text="安托万·德·圣-埃克苏佩里" />
 
         <!-- 摘录灵感金句 -->
@@ -125,9 +126,10 @@
                 android:layout_height="26dp"
                 android:background="@drawable/bg_widget_primary_button"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="沉浸品读"
                 android:textColor="@color/readtrace_accent_text"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 

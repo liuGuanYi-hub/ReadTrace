@@ -38,7 +38,7 @@
                 android:paddingEnd="6dp"
                 android:paddingBottom="2dp"
                 android:textColor="?attr/rtAccent"
-                android:textSize="9sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="🏆 影史必看" />
 
@@ -79,7 +79,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="?attr/rtMuted"
-            android:textSize="10sp"
+            android:textSize="11sp"
             tools:text="传世影史神作殿堂" />
     </LinearLayout>
 </FrameLayout>

@@ -59,7 +59,7 @@
             android:paddingHorizontal="4dp"
             android:paddingVertical="1dp"
             android:text="游"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
     </FrameLayout>
 
     <!-- 中间信息区域 -->
@@ -108,7 +108,7 @@
                 android:paddingVertical="2.5dp"
                 android:text="塔防策略"
                 android:textColor="?attr/rtPickerTagText"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
 
             <TextView
                 android:id="@+id/itemWorkScore"
@@ -127,7 +127,7 @@
                 android:layout_marginStart="8dp"
                 android:text="已通关"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 

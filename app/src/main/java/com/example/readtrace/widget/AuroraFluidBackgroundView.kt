@@ -126,10 +126,10 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
                 Color.parseColor("#F4F2EC"),
             )
             com.example.readtrace.util.AppThemeStyle.PRUSSIAN -> intArrayOf(
-                Color.parseColor("#D8E1EE"),
-                Color.parseColor("#E5E9F0"),
-                Color.parseColor("#DEE4EE"),
-                Color.parseColor("#F1F2F4"),
+                Color.parseColor("#DFDBD3"),
+                Color.parseColor("#EAE6DE"),
+                Color.parseColor("#E4E0D7"),
+                Color.parseColor("#F1EFEA"),
             )
         }
     }

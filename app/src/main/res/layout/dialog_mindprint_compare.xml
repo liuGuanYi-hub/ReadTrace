@@ -31,7 +31,7 @@
             android:letterSpacing="0.18"
             android:text="MINDPRINT · COMPARISON"
             android:textColor="?attr/rtMuted"
-            android:textSize="9.5sp" />
+            android:textSize="11sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -94,7 +94,7 @@
             android:letterSpacing="0.12"
             android:text="六维取向差异"
             android:textColor="?attr/rtMuted"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
 
         <LinearLayout
             android:id="@+id/compareDiffContainer"

@@ -58,7 +58,7 @@
                     android:maxLines="2"
                     android:text="33 1/3 RPM · Hi-Res 模拟声场"
                     android:textColor="@color/player_text_muted"
-                    android:textSize="10.5sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView

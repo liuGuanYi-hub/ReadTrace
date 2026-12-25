@@ -96,7 +96,7 @@
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
                 android:textColor="@color/readtrace_accent"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="⏱️ 今日 60 min" />
 
@@ -112,7 +112,7 @@
                 android:paddingBottom="2dp"
                 android:text="对比"
                 android:textColor="@color/readtrace_ink"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

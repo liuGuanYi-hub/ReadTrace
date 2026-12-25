@@ -16,7 +16,7 @@ import com.example.readtrace.data.UserPreferencesManager
  * 1. 素墨（默认，温润纸白/曜炭黑 + 古铜点缀）
  * 2. 宣纸苔绿（旧版书卷风）
  * 3. 素纸墨炭（独立书店风，实心炭墨主按钮 + 朱砂点缀）
- * 4. 雾瓷靛蓝（低饱和普鲁士靛蓝）
+ * 4. 雾石茶灰（低饱和暖石茶灰）
  */
 enum class AppThemeStyle(
     val id: Int,
@@ -60,13 +60,13 @@ enum class AppThemeStyle(
     ),
     PRUSSIAN(
         id = 4,
-        shortName = "靛蓝",
-        displayName = "4 · 雾瓷靛蓝",
+        shortName = "雾石",
+        displayName = "4 · 雾石茶灰",
         overlayResId = R.style.ThemeOverlay_ReadTrace_Prussian,
-        previewDayBg = Color.parseColor("#F1F2F4"),
-        previewDayAccent = Color.parseColor("#2B4469"),
-        previewNightBg = Color.parseColor("#0D1117"),
-        previewNightAccent = Color.parseColor("#6C95C9"),
+        previewDayBg = Color.parseColor("#F1EFEA"),
+        previewDayAccent = Color.parseColor("#5C564E"),
+        previewNightBg = Color.parseColor("#12110F"),
+        previewNightAccent = Color.parseColor("#A89F92"),
     );
 
     companion object {

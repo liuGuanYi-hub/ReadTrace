@@ -25,7 +25,7 @@
         <item name="android:windowAllowEnterTransitionOverlap">true</item>
         <item name="android:windowAllowReturnTransitionOverlap">true</item>
 
-        <!-- 默认主题属性映射（1 · 柔雾蓝，其余主题由 ThemeOverlay 覆盖） -->
+        <!-- 默认主题属性映射（1 · 素墨温纸，其余主题由 ThemeOverlay 覆盖） -->
         <item name="rtBackground">@color/readtrace_background</item>
         <item name="rtNavBarBg">@color/readtrace_nav_bar_bg</item>
         <item name="rtNavBarDivider">@color/readtrace_nav_bar_divider</item>

@@ -42,7 +42,7 @@
             android:letterSpacing="0.2"
             android:text="MEMOIR WORKSHOP"
             android:textColor="?attr/rtAccent"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView

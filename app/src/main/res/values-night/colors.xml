@@ -48,7 +48,7 @@
     <color name="readtrace_gold_text">#FFD60A</color>
     <color name="readtrace_gold_soft">#26FFD60A</color>
 
-    <!-- 选片器 / 弹窗 / 表单色板（夜间：OLED 炭黑阶梯 + 柔雾天蓝） -->
+    <!-- 选片器 / 弹窗 / 表单色板（夜间：曜炭黑阶梯 + 古铜点缀） -->
     <color name="picker_surface_start">#1C1C1E</color>
     <color name="picker_surface_center">#151517</color>
     <color name="picker_surface_end">#0D0D0F</color>

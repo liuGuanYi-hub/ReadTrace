@@ -48,7 +48,7 @@
     <color name="readtrace_gold_text">#B46900</color>
     <color name="readtrace_gold_soft">#1AF59E0B</color>
 
-    <!-- 选片器 / 弹窗 / 表单色板（日间：iOS 原生中性白瓷 + 柔雾蓝） -->
+    <!-- 选片器 / 弹窗 / 表单色板（日间：素墨温纸 + 暖白瓷） -->
     <color name="picker_surface_start">#FFFFFF</color>
     <color name="picker_surface_center">#F8F8FA</color>
     <color name="picker_surface_end">#F2F2F7</color>

@@ -80,7 +80,7 @@
                 android:paddingEnd="7dp"
                 android:paddingBottom="2dp"
                 android:textColor="?attr/rtAccent"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="今天 18:35" />
         </LinearLayout>

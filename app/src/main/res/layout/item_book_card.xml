@@ -62,7 +62,7 @@
                 android:paddingBottom="2dp"
                 android:text="书"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 全局多主题语义色属性（由 Base.Theme.Readtrace 默认绑定为 1 · 柔雾蓝，其余 3 套由 ThemeOverlay 覆盖） -->
+    <!-- 全局多主题语义色属性（由 Base.Theme.Readtrace 默认绑定为 1 · 素墨温纸，其余 3 套由 ThemeOverlay 覆盖） -->
     <attr name="rtBackground" format="color" />
     <attr name="rtNavBarBg" format="color" />
     <attr name="rtNavBarDivider" format="color" />

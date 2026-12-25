@@ -240,9 +240,11 @@
                         android:background="@drawable/bg_status_chip_selected"
                         android:fontFamily="serif"
                         android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:lineSpacingMultiplier="0.92"
                         android:text="阅\n痕"
                         android:textColor="?attr/rtAccentText"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 

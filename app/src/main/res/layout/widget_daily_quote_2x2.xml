@@ -29,8 +29,9 @@
             android:id="@+id/widgetQuoteDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:maxLines="1"
             android:textColor="@color/readtrace_muted"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             tools:text="08.25" />
 
         <!-- 换一句桌面快捷刷新按钮 -->
@@ -44,9 +45,10 @@
             android:paddingTop="1.5dp"
             android:paddingEnd="6dp"
             android:paddingBottom="1.5dp"
+            android:maxLines="1"
             android:text="换一句"
             android:textColor="@color/readtrace_accent"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -96,8 +98,10 @@
             android:paddingTop="2dp"
             android:paddingEnd="7dp"
             android:paddingBottom="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:textColor="@color/readtrace_accent"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             tools:text="⏱️ 今日专注 45 min" />
 
@@ -109,9 +113,10 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:maxLines="1"
             android:text="查看详情"
             android:textColor="@color/readtrace_muted"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
 </LinearLayout>

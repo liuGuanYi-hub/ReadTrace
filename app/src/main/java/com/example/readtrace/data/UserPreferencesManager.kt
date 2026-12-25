@@ -40,7 +40,7 @@ object UserPreferencesManager {
             .apply()
     }
 
-    /** 全局主题风格编号：1=柔雾蓝（默认），2=宣纸苔绿，3=素纸墨炭，4=雾瓷靛蓝 */
+    /** 全局主题风格编号：1=素墨温纸（默认），2=宣纸苔绿，3=素纸墨炭，4=雾石茶灰 */
     fun getThemeStyleId(context: Context): Int =
         context.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE)
             .getInt(KEY_THEME_STYLE, 1)

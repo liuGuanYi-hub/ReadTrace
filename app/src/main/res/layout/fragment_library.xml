@@ -772,7 +772,7 @@
                 android:fontFamily="sans"
                 android:maxLines="1"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 tools:text="番剧" />
         </LinearLayout>
 
