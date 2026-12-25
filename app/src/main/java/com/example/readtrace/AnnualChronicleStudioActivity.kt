@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
@@ -37,6 +38,11 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_annual_chronicle)
+        val isDark = com.example.readtrace.util.ThemeHelper.isDarkMode(this)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
 
         // 项目标准状态栏补偿：内容不再顶格进状态栏
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.chronicleRoot)) { view, insets ->
@@ -286,6 +292,21 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                         dp(220),
                     ).apply { topMargin = dp(12) }
                     setMindprint(mp, animate = false)
+                    // 画册卡片固定深底，雷达图须显式套用高对比浅色系配色，避免日间模式黑字撞深底不可读
+                    applyPosterColors(
+                        com.example.readtrace.widget.MindprintRadarView.RadarPosterColors(
+                            web = 0x2EFFFFFF,
+                            axis = 0x26FFFFFF,
+                            ink = 0xFFEAE6DF.toInt(),
+                            primary = 0xFF7FB28C.toInt(),
+                            primaryFill = 0x447FB28C,
+                            primaryText = 0xFF9AC9A6.toInt(),
+                            compare = 0xFFDFB25C.toInt(),
+                            compareFill = 0x33DFB25C,
+                            compareText = 0xFFDFB25C.toInt(),
+                            dotBorder = 0xFF14181E.toInt(),
+                        ),
+                    )
                 },
             )
         }
