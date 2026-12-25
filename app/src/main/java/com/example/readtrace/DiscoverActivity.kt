@@ -348,7 +348,7 @@ class DiscoverActivity : AppCompatActivity() {
     private fun updateFilterChipStyle(chip: TextView, isSelected: Boolean) {
         if (isSelected) {
             chip.setBackgroundResource(R.drawable.bg_curated_filter_chip_selected)
-            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText))
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent))
             chip.paint.isFakeBoldText = true
         } else {
             chip.setBackgroundResource(R.drawable.bg_curated_filter_chip)
