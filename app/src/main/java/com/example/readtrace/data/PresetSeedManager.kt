@@ -26,7 +26,11 @@ object PresetSeedManager {
     private const val DATABASE_NAME = BookDatabaseHelper.DATABASE_NAME
     private const val DATABASE_VERSION = BookDatabaseHelper.DATABASE_VERSION
 
-    /** 独立于 DATABASE_VERSION 的一次性预置封面修正版本号（升此值不会触发整库重播种） */
+    /**
+     * 独立于 DATABASE_VERSION 的一次性预置封面修正版本号（升此值不会触发整库重播种）。
+     * 说明：assets/preset_all.json 中 characters[].avatarEmoji 已清洗为角色名首字单字印记；
+     * 为避免触发整库重播种，此处不升 DATABASE_VERSION，存量老库记录在渲染层由 SealGlyphHelper 自动兜底。
+     */
     internal const val COVER_FIX_VERSION = 1
 
     /**

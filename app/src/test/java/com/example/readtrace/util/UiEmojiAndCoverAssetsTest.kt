@@ -164,4 +164,31 @@ class UiEmojiAndCoverAssetsTest {
         }
         assertTrue("Found colorful emojis in defaults/seeds: $violations", violations.isEmpty())
     }
+
+    @Test
+    fun `preset_all json character avatars contain no colorful emojis`() {
+        val presetFile = resolveProjectFile("src/main/assets/preset_all.json")
+        val root = JSONObject(presetFile.readText(Charsets.UTF_8))
+        val works = root.getJSONArray("works")
+        val violations = mutableListOf<String>()
+        var charCount = 0
+
+        for (i in 0 until works.length()) {
+            val work = works.getJSONObject(i)
+            val title = work.optString("title", "#$i")
+            val characters = work.optJSONArray("characters") ?: continue
+            for (j in 0 until characters.length()) {
+                val ch = characters.getJSONObject(j)
+                val name = ch.optString("name", "")
+                val avatar = ch.optString("avatarEmoji", "")
+                charCount++
+                if (avatar.isBlank() || colorfulEmojiRegex.containsMatchIn(avatar)) {
+                    violations += "$title/$name -> '$avatar'"
+                }
+            }
+        }
+
+        assertTrue("Expected preset characters to be non-empty", charCount > 1000)
+        assertTrue("Found blank or colorful emoji avatarEmoji in preset_all.json: $violations", violations.isEmpty())
+    }
 }
