@@ -831,189 +831,38 @@ class BookDetailActivity : AppCompatActivity() {
     }
 
     private fun showEditMindprintDialog() {
-        val current = databaseHelper.getMindprint(bookId)
-        val density = resources.displayMetrics.density
-        fun px(v: Int) = (v * density).toInt()
-
-        val dialogBg = if (posterTheme.isLightCanvas) {
-            ColorUtils.blendARGB(posterTheme.canvasColor, Color.WHITE, 0.36f)
-        } else {
-            ColorUtils.blendARGB(posterTheme.canvasColor, Color.WHITE, 0.08f)
-        }
-        val accentText = posterAccentTextColor()
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(px(22), px(18), px(22), px(20))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = px(22).toFloat()
-                setColor(dialogBg)
-                setStroke(px(1), posterTheme.dividerColor)
-            }
-        }
-        container.addView(TextView(this).apply {
-            text = "调整六维评分"
-            textSize = 16.5f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(posterTheme.inkPrimary)
-            setPadding(0, 0, 0, px(4))
-        })
-        container.addView(TextView(this).apply {
-            text = "拖动滑条调整后点保存"
-            textSize = 11.5f
-            setTextColor(posterTheme.inkTertiary)
-            setPadding(0, 0, 0, px(6))
-        })
-
-        data class Row(val seek: android.widget.SeekBar, val valueView: TextView, val label: String)
-        val rows = mutableListOf<Row>()
-
-        fun addRow(label: String, score: Double) {
-            val head = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, px(10), 0, px(2))
-            }
-            head.addView(TextView(this).apply {
-                text = label
-                textSize = 13f
-                setTextColor(posterTheme.inkPrimary)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            val valueView = TextView(this).apply {
-                text = String.format(java.util.Locale.getDefault(), "%.1f", score)
-                textSize = 13.5f
-                setTextColor(accentText)
-                setTypeface(typeface, Typeface.BOLD)
-            }
-            head.addView(valueView)
-            container.addView(head)
-
-            val seek = android.widget.SeekBar(this).apply {
-                max = 90
-                progress = ((score - 1.0) * 10).toInt().coerceIn(0, 90)
-                progressTintList = ColorStateList.valueOf(posterTheme.accentBadgeBg)
-                thumbTintList = ColorStateList.valueOf(posterTheme.accentBadgeBg)
-                progressBackgroundTintList = ColorStateList.valueOf(posterTheme.dividerColor)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                )
-            }
-            seek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                    if (fromUser) valueView.text = String.format(java.util.Locale.getDefault(), "%.1f", 1.0 + progress / 10.0)
-                }
-                override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
-                override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {}
-            })
-            container.addView(seek)
-            rows += Row(seek, valueView, label)
-        }
-
-        addRow("思想深度", current.depthScore)
-        addRow("文笔意境", current.artistryScore)
-        addRow("情感共鸣", current.emotionScore)
-        addRow("逻辑构架", current.logicScore)
-        addRow("阅读门槛", current.difficultyScore)
-        addRow("心灵治愈", current.healingScore)
-
-        // 保存按钮（金色胶囊，松手即存即生效）
-        val btnSave = TextView(this).apply {
-            text = "保存评分"
-            gravity = android.view.Gravity.CENTER
-            textSize = 14f
-            isAllCaps = false
-            setTypeface(typeface, Typeface.BOLD)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = px(999).toFloat()
-                setColor(posterTheme.primaryButtonBg)
-            }
-            setTextColor(posterTheme.primaryButtonText)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, px(44),
-            ).apply { topMargin = px(16) }
-        }
-        container.addView(btnSave)
-
-        val dialog = android.app.Dialog(this).apply {
-            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-            setContentView(android.widget.ScrollView(this@BookDetailActivity).apply {
-                addView(container)
-            })
-            window?.apply {
-                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-                setLayout((resources.displayMetrics.widthPixels * 0.9f).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
-                setGravity(android.view.Gravity.CENTER)
-            }
-        }
-
-        container.alpha = 0f
-        container.translationY = px(28).toFloat()
-        container.animate().alpha(1f).translationY(0f)
-            .setDuration(MotionTokens.Duration.EMPHASIS)
-            .setInterpolator(MotionTokens.Easing.ENTER)
-            .start()
-
-        btnSave.setOnClickListener {
-            fun scoreOf(row: Row): Double = 1.0 + row.seek.progress / 10.0
-            val newMindprint = current.copy(
-                depthScore = scoreOf(rows[0]),
-                artistryScore = scoreOf(rows[1]),
-                emotionScore = scoreOf(rows[2]),
-                logicScore = scoreOf(rows[3]),
-                difficultyScore = scoreOf(rows[4]),
-                healingScore = scoreOf(rows[5]),
-            )
-            databaseHelper.saveMindprint(newMindprint)
-            renderMindprint(databaseHelper.getMindprint(bookId))
-            Toast.makeText(this@BookDetailActivity, "六维评分已更新", Toast.LENGTH_SHORT).show()
-            dialog.dismiss()
-        }
-
-        dialog.show()
+        com.example.readtrace.ui.detail.DetailActionDialogs.showEditMindprintDialog(
+            activity = this,
+            databaseHelper = databaseHelper,
+            bookId = bookId,
+            posterTheme = posterTheme,
+            accentText = posterAccentTextColor(),
+            onSaved = { updated -> renderMindprint(updated) },
+        )
     }
 
     private fun showCompareMindprintDialog() {
-        val allBooks = databaseHelper.getBooks().filter { it.id != bookId }
-        if (allBooks.isEmpty()) {
-            Toast.makeText(this, "藏库中暂无其他作品可用于对比", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val choices = mutableListOf(
-            ElegantChoiceDialog.Choice("取消对比", "恢复单作品雷达图", "×"),
-        )
-        choices.addAll(allBooks.map { ElegantChoiceDialog.Choice("《${it.title}》", it.author ?: "未知作者") })
-
-        ElegantChoiceDialog.show(
-            this,
-            title = "选择要对比的作品",
-            choices = choices,
+        val currentTitle = currentBook?.title ?: "当前作品"
+        val radarView = findViewById<com.example.readtrace.widget.MindprintRadarView>(R.id.detailMindprintRadar)
+        com.example.readtrace.ui.detail.DetailActionDialogs.showCompareMindprintDialog(
+            activity = this,
+            databaseHelper = databaseHelper,
+            bookId = bookId,
+            currentTitle = currentTitle,
             posterTheme = posterTheme,
-        ) { which ->
-            val currentMindprint = databaseHelper.getMindprint(bookId)
-            val currentTitle = currentBook?.title ?: "当前作品"
-            val radarView = findViewById<com.example.readtrace.widget.MindprintRadarView>(R.id.detailMindprintRadar)
-
-            if (which == 0) {
+            onResetSingle = { currentMindprint ->
                 radarView?.setMindprint(currentMindprint, animate = true)
-                Toast.makeText(this, "已恢复单作品雷达图", Toast.LENGTH_SHORT).show()
-            } else {
-                val targetBook = allBooks[which - 1]
-                val targetMindprint = databaseHelper.getMindprint(targetBook.id)
+            },
+            onCompare = { currentMindprint, targetTitle, targetMindprint ->
                 radarView?.setComparison(
                     currentTitle,
                     currentMindprint,
-                    targetBook.title,
+                    targetTitle,
                     targetMindprint,
                     animate = true,
                 )
-                Toast.makeText(this, "已对比《$currentTitle》与《${targetBook.title}》", Toast.LENGTH_SHORT).show()
-            }
-        }
+            },
+        )
     }
 
     private fun renderLocations(locations: List<com.example.readtrace.model.BookLocation>) {
@@ -2111,89 +1960,28 @@ class BookDetailActivity : AppCompatActivity() {
     }
 
     private fun showChangeStatusDialog(book: Book) {
-        val statuses = listOf(
-            BookStatus.READING,
-            BookStatus.FINISHED,
-            BookStatus.WISHLIST,
-            BookStatus.PAUSED,
-            BookStatus.DROPPED,
-        )
-        val mediaType = book.mediaType
-        val choices = statuses.map { status ->
-            val label = status.getDisplayName(mediaType)
-            val subtitle = when (status) {
-                BookStatus.READING -> when (mediaType) {
-                    MediaType.ANIME -> "正在追看连载"
-                    MediaType.MOVIE -> "正在观看中"
-                    MediaType.GAME -> "正在游玩中"
-                    MediaType.MUSIC -> "正在收听中"
-                    else -> "正在阅读中"
-                }
-                BookStatus.FINISHED -> when (mediaType) {
-                    MediaType.ANIME -> "已全剧补完"
-                    MediaType.MOVIE -> "已观影完毕"
-                    MediaType.GAME -> "已通关"
-                    MediaType.MUSIC -> "已完整收听"
-                    else -> "已读完"
-                }
-                BookStatus.WISHLIST -> when (mediaType) {
-                    MediaType.ANIME -> "加入待追番单"
-                    MediaType.MOVIE -> "加入待看片单"
-                    MediaType.GAME -> "加入心愿单"
-                    MediaType.MUSIC -> "加入待听清单"
-                    else -> "加入待读书单"
-                }
-                BookStatus.PAUSED -> "暂时搁置，稍后再续"
-                BookStatus.DROPPED -> "暂不合心意，停止记录"
-            }
-            ElegantChoiceDialog.Choice(
-                label = label,
-                subtitle = subtitle,
-            )
-        }
-
-        val selectedIndex = statuses.indexOf(book.status).takeIf { it >= 0 } ?: 0
-
-        ElegantChoiceDialog.show(
+        com.example.readtrace.ui.detail.DetailActionDialogs.showChangeStatusDialog(
             activity = this,
-            title = "更改作品状态 · 《${book.title}》",
-            choices = choices,
-            selectedIndex = selectedIndex,
+            databaseHelper = databaseHelper,
+            book = book,
             posterTheme = posterTheme,
-        ) { which ->
-            val newStatus = statuses.getOrNull(which) ?: return@show
-            if (newStatus == book.status) return@show
+        ) { reloaded ->
+            currentBook = reloaded
+            val statusMetric = findViewById<TextView>(R.id.detailMetricStatusValue)
+            statusMetric?.text = "${reloaded.status.getDisplayName(reloaded.mediaType)} ▾"
+            ViewAnimationHelper.playCardBounce(statusMetric)
 
-            val now = LocalDate.now().toString()
-            val updated = when {
-                newStatus == BookStatus.FINISHED && book.finishDate.isNullOrBlank() ->
-                    book.copy(status = newStatus, finishDate = now)
-                newStatus == BookStatus.READING && book.startDate.isNullOrBlank() ->
-                    book.copy(status = newStatus, startDate = now)
-                else ->
-                    book.copy(status = newStatus)
-            }
+            findViewById<TextView>(R.id.detailColophonDates)?.text =
+                "开始 ${valueOrFallback(reloaded.startDate)} · 完成 ${valueOrFallback(reloaded.finishDate)}"
+            lastBundle = lastBundle?.copy(book = reloaded)
 
-            databaseHelper.updateBook(updated)
-            currentBook = databaseHelper.getBook(book.id) ?: updated
-
-            currentBook?.let { reloaded ->
-                val statusMetric = findViewById<TextView>(R.id.detailMetricStatusValue)
-                statusMetric?.text = "${reloaded.status.getDisplayName(reloaded.mediaType)} ▾"
-                ViewAnimationHelper.playCardBounce(statusMetric)
-
-                findViewById<TextView>(R.id.detailColophonDates)?.text =
-                    "开始 ${valueOrFallback(reloaded.startDate)} · 完成 ${valueOrFallback(reloaded.finishDate)}"
-                lastBundle = lastBundle?.copy(book = reloaded)
-
-                refreshTimelineOnly(reloaded)
-            }
+            refreshTimelineOnly(reloaded)
 
             com.example.readtrace.util.HapticFeedbackEngine.stampImpact(this)
             Toast.makeText(
                 this,
-                "已将《${book.title}》状态变更为「${newStatus.getDisplayName(mediaType)}」",
-                Toast.LENGTH_SHORT
+                "已将《${book.title}》状态变更为「${reloaded.status.getDisplayName(reloaded.mediaType)}」",
+                Toast.LENGTH_SHORT,
             ).show()
 
             setResult(RESULT_OK)

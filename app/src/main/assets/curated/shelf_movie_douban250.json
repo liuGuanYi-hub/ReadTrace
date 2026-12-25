@@ -23,7 +23,7 @@
     "name": "霸王别姬",
     "name_cn": "霸王别姬",
     "creator": "陈凯歌",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2561716440.jpg",
+    "cover_url": "covers/movie_1291546.webp",
     "rating_score": 9.6,
     "date": "1993-01-01",
     "tags": [
@@ -42,7 +42,7 @@
     "name": "Forrest Gump",
     "name_cn": "阿甘正传",
     "creator": "罗伯特·泽米吉斯",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2372307693.jpg",
+    "cover_url": "covers/movie_1292720.webp",
     "rating_score": 9.5,
     "date": "1994-06-23",
     "tags": [
@@ -99,7 +99,7 @@
     "name": "La vita è bella",
     "name_cn": "美丽人生",
     "creator": "罗伯托·贝尼尼",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2578474672.jpg",
+    "cover_url": "covers/movie_1292063.webp",
     "rating_score": 9.6,
     "date": "1997-12-20",
     "tags": [
@@ -213,7 +213,7 @@
     "name": "The Truman Show",
     "name_cn": "楚门的世界",
     "creator": "彼得·威尔",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p497856664.jpg",
+    "cover_url": "covers/movie_1292213.webp",
     "rating_score": 9.4,
     "date": "1998-06-01",
     "tags": [
@@ -289,7 +289,7 @@
     "name": "The Matrix",
     "name_cn": "黑客帝国",
     "creator": "莉莉·沃卓斯基 / 拉娜·沃卓斯基",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p451926917.jpg",
+    "cover_url": "covers/movie_1300267.webp",
     "rating_score": 9.1,
     "date": "1999-03-31",
     "tags": [
@@ -346,7 +346,7 @@
     "name": "도가니",
     "name_cn": "熔炉",
     "creator": "黄东赫",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p1978709908.jpg",
+    "cover_url": "covers/movie_5912992.webp",
     "rating_score": 9.3,
     "date": "2011-09-22",
     "tags": [
@@ -365,7 +365,7 @@
     "name": "The Godfather",
     "name_cn": "教父",
     "creator": "弗朗西斯·福特·科波拉",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2190556185.jpg",
+    "cover_url": "covers/movie_1291843.webp",
     "rating_score": 9.3,
     "date": "1972-03-24",
     "tags": [
@@ -460,7 +460,7 @@
     "name": "Intouchables",
     "name_cn": "触不可及",
     "creator": "奥利维埃·纳卡什",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p1455584797.jpg",
+    "cover_url": "covers/movie_6786002.webp",
     "rating_score": 9.3,
     "date": "2011-11-02",
     "tags": [
@@ -498,7 +498,7 @@
     "name": "Gone with the Wind",
     "name_cn": "乱世佳人",
     "creator": "维克多·弗莱明",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1963089117.jpg",
+    "cover_url": "covers/movie_1300299.webp",
     "rating_score": 9.3,
     "date": "1939-12-15",
     "tags": [
@@ -517,7 +517,7 @@
     "name": "The Dark Knight",
     "name_cn": "蝙蝠侠：黑暗骑士",
     "creator": "克里斯托弗·诺兰",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p462654316.jpg",
+    "cover_url": "covers/movie_1851857.webp",
     "rating_score": 9.2,
     "date": "2008-07-18",
     "tags": [
@@ -574,7 +574,7 @@
     "name": "Nuovo Cinema Paradiso",
     "name_cn": "天堂电影院",
     "creator": "朱塞佩·托纳多雷",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2625298132.jpg",
+    "cover_url": "covers/movie_1291844.webp",
     "rating_score": 9.2,
     "date": "1988-11-17",
     "tags": [
@@ -593,7 +593,7 @@
     "name": "鬼子来了",
     "name_cn": "鬼子来了",
     "creator": "姜文",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1181775734.jpg",
+    "cover_url": "covers/movie_1291854.webp",
     "rating_score": 9.3,
     "date": "2000-05-12",
     "tags": [
@@ -631,7 +631,7 @@
     "name": "天空の城ラピュタ",
     "name_cn": "天空之城",
     "creator": "宫崎骏",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2892224030.jpg",
+    "cover_url": "covers/movie_1291583.webp",
     "rating_score": 9.2,
     "date": "1986-08-02",
     "tags": [
@@ -650,7 +650,7 @@
     "name": "One Flew Over the Cuckoo's Nest",
     "name_cn": "飞越疯人院",
     "creator": "米洛斯·福尔曼",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p792263738.jpg",
+    "cover_url": "covers/movie_1292224.webp",
     "rating_score": 9.1,
     "date": "1975-11-19",
     "tags": [
@@ -669,7 +669,7 @@
     "name": "The Lord of the Rings: The Two Towers",
     "name_cn": "指环王2：双塔奇兵",
     "creator": "彼得·杰克逊",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2640099008.jpg",
+    "cover_url": "covers/movie_1291572.webp",
     "rating_score": 9.2,
     "date": "2002-12-18",
     "tags": [
@@ -688,7 +688,7 @@
     "name": "Roman Holiday",
     "name_cn": "罗马假日",
     "creator": "威廉·惠勒",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2189264010.jpg",
+    "cover_url": "covers/movie_1293839.webp",
     "rating_score": 9.1,
     "date": "1953-08-20",
     "tags": [
@@ -764,7 +764,7 @@
     "name": "Fight Club",
     "name_cn": "搏击俱乐部",
     "creator": "大卫·芬奇",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2546408289.jpg",
+    "cover_url": "covers/movie_1292064.webp",
     "rating_score": 9.0,
     "date": "1999-09-10",
     "tags": [
@@ -897,7 +897,7 @@
     "name": "Finding Nemo",
     "name_cn": "海底总动员",
     "creator": "安德鲁·斯坦顿",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2512030138.jpg",
+    "cover_url": "covers/movie_1291842.webp",
     "rating_score": 8.5,
     "date": "2003-05-30",
     "tags": [
@@ -973,7 +973,7 @@
     "name": "The Curious Case of Benjamin Button",
     "name_cn": "本杰明·巴顿奇事",
     "creator": "大卫·芬奇",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p476020584.jpg",
+    "cover_url": "covers/movie_1485260.webp",
     "rating_score": 9.0,
     "date": "2008-12-25",
     "tags": [
@@ -1068,7 +1068,7 @@
     "name": "Das Leben der Anderen",
     "name_cn": "窃听风暴",
     "creator": "弗洛里安·亨克尔·冯·多纳斯马尔克",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1808870.jpg",
+    "cover_url": "covers/movie_1808870.webp",
     "rating_score": 9.2,
     "date": "2006-03-23",
     "tags": [
@@ -1106,7 +1106,7 @@
     "name": "おくりびと",
     "name_cn": "入殓师",
     "creator": "泷田洋二郎",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p594972928.jpg",
+    "cover_url": "covers/movie_2149806.webp",
     "rating_score": 8.9,
     "date": "2008-09-13",
     "tags": [
@@ -1163,7 +1163,7 @@
     "name": "Malèna",
     "name_cn": "西西里的美丽传说",
     "creator": "朱塞佩·托纳多雷",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p792457421.jpg",
+    "cover_url": "covers/movie_1292402.webp",
     "rating_score": 8.9,
     "date": "2000-10-27",
     "tags": [
@@ -1239,7 +1239,7 @@
     "name": "Pride & Prejudice",
     "name_cn": "傲慢与偏见",
     "creator": "乔·赖特",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2013532341.jpg",
+    "cover_url": "covers/movie_1418200.webp",
     "rating_score": 8.7,
     "date": "2005-09-16",
     "tags": [
@@ -1258,7 +1258,7 @@
     "name": "Shutter Island",
     "name_cn": "禁闭岛",
     "creator": "马丁·斯科塞斯",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1832875827.jpg",
+    "cover_url": "covers/movie_2334904.webp",
     "rating_score": 8.9,
     "date": "2010-02-19",
     "tags": [
@@ -1334,7 +1334,7 @@
     "name": "Se7en",
     "name_cn": "七宗罪",
     "creator": "大卫·芬奇",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p457631648.jpg",
+    "cover_url": "covers/movie_1292223.webp",
     "rating_score": 8.8,
     "date": "1995-09-22",
     "tags": [
@@ -1372,7 +1372,7 @@
     "name": "Coco",
     "name_cn": "寻梦环游记",
     "creator": "李·昂克里奇",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2505544837.jpg",
+    "cover_url": "covers/movie_20495023.webp",
     "rating_score": 9.1,
     "date": "2017-11-22",
     "tags": [
@@ -1410,7 +1410,7 @@
     "name": "甜蜜蜜",
     "name_cn": "甜蜜蜜",
     "creator": "陈可辛",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p1962625305.jpg",
+    "cover_url": "covers/movie_1292220.webp",
     "rating_score": 8.9,
     "date": "1996-11-02",
     "tags": [
@@ -1429,7 +1429,7 @@
     "name": "喜劇之王",
     "name_cn": "喜剧之王",
     "creator": "李力持 / 周星驰",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1043597424.jpg",
+    "cover_url": "covers/movie_1299398.webp",
     "rating_score": 8.8,
     "date": "1999-02-13",
     "tags": [
@@ -1524,7 +1524,7 @@
     "name": "心迷宫",
     "name_cn": "心迷宫",
     "creator": "忻钰坤",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2275298525.jpg",
+    "cover_url": "covers/movie_25917973.webp",
     "rating_score": 8.7,
     "date": "2014-07-27",
     "tags": [
@@ -1543,7 +1543,7 @@
     "name": "青蛇",
     "name_cn": "青蛇",
     "creator": "徐克",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p584021789.jpg",
+    "cover_url": "covers/movie_1303037.webp",
     "rating_score": 8.6,
     "date": "1993-11-04",
     "tags": [
@@ -1657,7 +1657,7 @@
     "name": "一一",
     "name_cn": "一一",
     "creator": "杨德昌",
-    "cover_url": "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2119648126.jpg",
+    "cover_url": "covers/movie_1292434.webp",
     "rating_score": 9.1,
     "date": "2000-05-14",
     "tags": [
@@ -1676,7 +1676,7 @@
     "name": "牯嶺街少年殺人事件",
     "name_cn": "牯岭街少年杀人事件",
     "creator": "杨德昌",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p848381239.jpg",
+    "cover_url": "covers/movie_1292329.webp",
     "rating_score": 8.9,
     "date": "1991-07-27",
     "tags": [
@@ -1695,7 +1695,7 @@
     "name": "菊次郎の夏",
     "name_cn": "菊次郎的夏天",
     "creator": "北野武",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p751835220.jpg",
+    "cover_url": "covers/movie_1293359.webp",
     "rating_score": 8.9,
     "date": "1999-05-20",
     "tags": [
@@ -1733,7 +1733,7 @@
     "name": "Source Code",
     "name_cn": "源代码",
     "creator": "邓肯·琼斯",
-    "cover_url": "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p988260249.jpg",
+    "cover_url": "covers/movie_3075287.webp",
     "rating_score": 8.5,
     "date": "2011-04-01",
     "tags": [
@@ -1809,7 +1809,7 @@
     "name": "The Pianist",
     "name_cn": "钢琴家",
     "creator": "罗曼·波兰斯基",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p792484461.jpg",
+    "cover_url": "covers/movie_1296736.webp",
     "rating_score": 9.3,
     "date": "2002-05-24",
     "tags": [
@@ -1866,7 +1866,7 @@
     "name": "The Sixth Sense",
     "name_cn": "第六感",
     "creator": "M·奈特·沙马兰",
-    "cover_url": "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1910904979.jpg",
+    "cover_url": "covers/movie_1292225.webp",
     "rating_score": 8.9,
     "date": "1999-08-06",
     "tags": [

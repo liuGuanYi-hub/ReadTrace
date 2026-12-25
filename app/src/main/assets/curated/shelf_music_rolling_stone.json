@@ -42,7 +42,7 @@
     "name": "Fantasy",
     "name_cn": "范特西",
     "creator": "周杰伦",
-    "cover_url": "https://img2.doubanio.com/view/subject/s/public/s1434313.jpg",
+    "cover_url": "covers/music_30003.webp",
     "rating_score": 9.6,
     "date": "2001-09-14",
     "tags": [
@@ -61,7 +61,7 @@
     "name": "Plagiarism",
     "name_cn": "盗作 (Plagiarism)",
     "creator": "Yorushika (ヨルシカ)",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s33649514.jpg",
+    "cover_url": "covers/music_30004.webp",
     "rating_score": 9.4,
     "date": "2020-07-29",
     "tags": [
@@ -289,7 +289,7 @@
     "name": "To Pimp a Butterfly",
     "name_cn": "蝴蝶之舞 (To Pimp a Butterfly)",
     "creator": "Kendrick Lamar",
-    "cover_url": "https://upload.wikimedia.org/wikipedia/en/f/f6/Kendrick_Lamar_-_To_Pimp_a_Butterfly.png",
+    "cover_url": "covers/music_30016.webp",
     "rating_score": 9.6,
     "date": "2015-03-15",
     "tags": [
@@ -308,7 +308,7 @@
     "name": "Back to Black",
     "name_cn": "重回黑色 (Back to Black)",
     "creator": "Amy Winehouse",
-    "cover_url": "https://upload.wikimedia.org/wikipedia/en/6/67/Amy_Winehouse_-_Back_to_Black_%28album%29.png",
+    "cover_url": "covers/music_30017.webp",
     "rating_score": 9.3,
     "date": "2006-10-27",
     "tags": [
@@ -346,7 +346,7 @@
     "name": "A Night at the Opera",
     "name_cn": "歌剧之夜 (A Night at the Opera)",
     "creator": "Queen",
-    "cover_url": "https://upload.wikimedia.org/wikipedia/en/4/4d/Queen_A_Night_At_The_Opera.png",
+    "cover_url": "covers/music_30019.webp",
     "rating_score": 9.6,
     "date": "1975-11-21",
     "tags": [
@@ -384,7 +384,7 @@
     "name": "Yeh Hui-mei",
     "name_cn": "叶惠美",
     "creator": "周杰伦",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434310.jpg",
+    "cover_url": "covers/music_30021.webp",
     "rating_score": 9.5,
     "date": "2003-07-31",
     "tags": [
@@ -422,7 +422,7 @@
     "name": "Black Dream",
     "name_cn": "黑梦",
     "creator": "窦唯",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434273.jpg",
+    "cover_url": "covers/music_30023.webp",
     "rating_score": 9.4,
     "date": "1994-05-01",
     "tags": [
@@ -441,7 +441,7 @@
     "name": "Omnipotent Youth Society",
     "name_cn": "万能青年旅店",
     "creator": "万能青年旅店",
-    "cover_url": "https://img9.doubanio.com/view/subject/s/public/s4520338.jpg",
+    "cover_url": "covers/music_30024.webp",
     "rating_score": 9.4,
     "date": "2010-11-12",
     "tags": [
@@ -460,7 +460,7 @@
     "name": "Born Like Summer Flowers",
     "name_cn": "生如夏花",
     "creator": "朴树",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434316.jpg",
+    "cover_url": "covers/music_30025.webp",
     "rating_score": 9.3,
     "date": "2003-11-28",
     "tags": [
@@ -479,7 +479,7 @@
     "name": "Rock 'N' Roll On The New Long March",
     "name_cn": "新长征路上的摇滚",
     "creator": "崔健",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434272.jpg",
+    "cover_url": "covers/music_30026.webp",
     "rating_score": 9.4,
     "date": "1989-02-01",
     "tags": [
@@ -498,7 +498,7 @@
     "name": "Zhi Hu Zhe Ye",
     "name_cn": "之乎者也",
     "creator": "罗大佑",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434271.jpg",
+    "cover_url": "covers/music_30027.webp",
     "rating_score": 9.5,
     "date": "1982-04-21",
     "tags": [
@@ -517,7 +517,7 @@
     "name": "David Tao",
     "name_cn": "陶喆同名专辑",
     "creator": "陶喆",
-    "cover_url": "https://img2.doubanio.com/view/subject/s/public/s1434312.jpg",
+    "cover_url": "covers/music_30028.webp",
     "rating_score": 9.4,
     "date": "1997-12-06",
     "tags": [
@@ -536,7 +536,7 @@
     "name": "U87",
     "name_cn": "U87",
     "creator": "陈奕迅",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434315.jpg",
+    "cover_url": "covers/music_30029.webp",
     "rating_score": 9.2,
     "date": "2005-06-07",
     "tags": [
@@ -555,7 +555,7 @@
     "name": "Kite",
     "name_cn": "风筝",
     "creator": "孙燕姿",
-    "cover_url": "https://img2.doubanio.com/view/subject/s/public/s1434314.jpg",
+    "cover_url": "covers/music_30030.webp",
     "rating_score": 9.1,
     "date": "2001-07-12",
     "tags": [
@@ -574,7 +574,7 @@
     "name": "Wanderer's Love Song",
     "name_cn": "浪人情歌",
     "creator": "伍佰 & China Blue",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434274.jpg",
+    "cover_url": "covers/music_30031.webp",
     "rating_score": 9.2,
     "date": "1994-12-16",
     "tags": [
@@ -593,7 +593,7 @@
     "name": "Rock and Roll",
     "name_cn": "乐与怒",
     "creator": "Beyond",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434275.jpg",
+    "cover_url": "covers/music_30032.webp",
     "rating_score": 9.6,
     "date": "1993-05-14",
     "tags": [
@@ -612,7 +612,7 @@
     "name": "Sensible and Sensual",
     "name_cn": "理性与感性作品音乐会",
     "creator": "李宗盛",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s2508821.jpg",
+    "cover_url": "covers/music_30033.webp",
     "rating_score": 9.6,
     "date": "2007-09-28",
     "tags": [
@@ -631,7 +631,7 @@
     "name": "12",
     "name_cn": "12",
     "creator": "坂本龙一 (Ryuichi Sakamoto)",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s34394017.jpg",
+    "cover_url": "covers/music_30034.webp",
     "rating_score": 9.4,
     "date": "2023-01-17",
     "tags": [
@@ -650,7 +650,7 @@
     "name": "Kikujiro OST",
     "name_cn": "菊次郎的夏天 原声带",
     "creator": "久石让 (Joe Hisaishi)",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434317.jpg",
+    "cover_url": "covers/music_30035.webp",
     "rating_score": 9.5,
     "date": "1999-05-26",
     "tags": [
@@ -669,7 +669,7 @@
     "name": "Cowboy Bebop OST 1",
     "name_cn": "星际牛仔 原声大碟",
     "creator": "菅野洋子 / The Seatbelts",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434318.jpg",
+    "cover_url": "covers/music_30036.webp",
     "rating_score": 9.6,
     "date": "1998-05-21",
     "tags": [
@@ -688,7 +688,7 @@
     "name": "Attack on Titan OST",
     "name_cn": "进击的巨人 原声大碟",
     "creator": "泽野弘之 (Hiroyuki Sawano)",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s26553880.jpg",
+    "cover_url": "covers/music_30037.webp",
     "rating_score": 9.4,
     "date": "2013-06-28",
     "tags": [
@@ -707,7 +707,7 @@
     "name": "Magic Lantern",
     "name_cn": "幻灯 (Gentou)",
     "creator": "Yorushika (ヨルシカ)",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s34460598.jpg",
+    "cover_url": "covers/music_30038.webp",
     "rating_score": 9.3,
     "date": "2023-04-05",
     "tags": [
@@ -726,7 +726,7 @@
     "name": "Merry Christmas Mr. Lawrence",
     "name_cn": "圣诞快乐，劳伦斯先生",
     "creator": "坂本龙一 (Ryuichi Sakamoto)",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434319.jpg",
+    "cover_url": "covers/music_30039.webp",
     "rating_score": 9.7,
     "date": "1983-05-01",
     "tags": [
@@ -745,7 +745,7 @@
     "name": "Bao Jia Street 43",
     "name_cn": "鲍家街43号",
     "creator": "汪峰 / 鲍家街43号",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s1434276.jpg",
+    "cover_url": "covers/music_30040.webp",
     "rating_score": 9.1,
     "date": "1997-05-01",
     "tags": [
