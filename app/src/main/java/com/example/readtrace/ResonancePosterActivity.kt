@@ -221,15 +221,13 @@ class ResonancePosterActivity : AppCompatActivity() {
         val bHas = mpB != null && hasMindprintData(mpB)
         if (!aHas && !bHas) return NO_DATA_SIMILARITY
         // 仅一方有档案：以有档案的一方为基准，给一个中性偏低的可信区间
-        if (!aHas || !bHas) return ONE_SIDE_SIMILARITY
+        if (mpA == null || mpB == null || !aHas || !bHas) return ONE_SIDE_SIMILARITY
 
-        val ma = mpA!!
-        val mb = mpB!!
-        val diff1 = kotlin.math.abs(ma.depthScore - mb.depthScore)
-        val diff2 = kotlin.math.abs(ma.artistryScore - mb.artistryScore)
-        val diff3 = kotlin.math.abs(ma.emotionScore - mb.emotionScore)
-        val diff4 = kotlin.math.abs(ma.logicScore - mb.logicScore)
-        val diff5 = kotlin.math.abs(ma.healingScore - mb.healingScore)
+        val diff1 = kotlin.math.abs(mpA.depthScore - mpB.depthScore)
+        val diff2 = kotlin.math.abs(mpA.artistryScore - mpB.artistryScore)
+        val diff3 = kotlin.math.abs(mpA.emotionScore - mpB.emotionScore)
+        val diff4 = kotlin.math.abs(mpA.logicScore - mpB.logicScore)
+        val diff5 = kotlin.math.abs(mpA.healingScore - mpB.healingScore)
         val avgDiff = (diff1 + diff2 + diff3 + diff4 + diff5) / 5.0
         // 满量程 2.6：与星系视图 dynamicTrait 保持同一套刻度，避免同一对作品在两处给出不同数字
         return (99.0 - (avgDiff / 2.6) * 30.0).toInt().coerceIn(65, 99)

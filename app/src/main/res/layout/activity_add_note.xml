@@ -30,6 +30,7 @@
             android:orientation="vertical">
 
             <LinearLayout
+                android:baselineAligned="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
@@ -122,6 +123,7 @@
                     android:text="@string/field_note_content" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/contentInput"
                     style="@style/ReadTraceInput"
                     android:gravity="top"
@@ -137,6 +139,7 @@
                     android:text="@string/field_note_page" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/pageInput"
                     style="@style/ReadTraceInput"
                     android:hint="@string/hint_note_page"
@@ -150,6 +153,7 @@
                     android:text="@string/field_note_chapter" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/chapterInput"
                     style="@style/ReadTraceInput"
                     android:hint="@string/hint_note_chapter"

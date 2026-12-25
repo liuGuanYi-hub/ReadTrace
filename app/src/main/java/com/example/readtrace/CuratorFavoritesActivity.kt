@@ -302,7 +302,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
             val ratingVal = book.rating
             if (ratingVal != null && ratingVal > 0) {
                 holder.rating.visibility = View.VISIBLE
-                holder.rating.text = String.format("★ %.1f 分", ratingVal)
+                holder.rating.text = String.format(java.util.Locale.US, "★ %.1f 分", ratingVal)
             } else {
                 holder.rating.visibility = View.GONE
             }

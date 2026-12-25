@@ -4,7 +4,6 @@
     android:id="@+id/passportRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/rtBackground"
     android:orientation="vertical">
 
     <!-- 顶部操作栏：固定最小高度与左侧悬浮返回钮（top=10dp, size=46dp）居中对齐并留出呼吸间距 -->

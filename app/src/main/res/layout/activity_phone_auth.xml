@@ -3,8 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/phoneAuthRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="?attr/rtBackground">
+    android:layout_height="match_parent">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -89,6 +88,7 @@
                         android:background="@color/overlay_hairline_neutral" />
 
                     <EditText
+                android:autofillHints="phone"
                         android:id="@+id/etPhoneNumber"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"

@@ -121,7 +121,10 @@ class CommunityGalleryActivity : AppCompatActivity() {
         focusComment = findViewById(R.id.communityFocusComment)
         saveLocalBtn = findViewById(R.id.communitySaveLocalBtn)
 
-        val ex = exhibition!!
+        val ex = exhibition ?: run {
+            finish()
+            return
+        }
         galleryTitle.text = ex.title
         galleryAuthor.text = "分享者：${ex.authorName}"
         currentThemeIndex = themes.indexOfFirst { it.themeKey == ex.featuredTheme }.coerceAtLeast(0)
@@ -163,8 +166,11 @@ class CommunityGalleryActivity : AppCompatActivity() {
         val localCoversByTitle = BookDatabaseHelper.getInstance(this)
             .getCachedBooks()
             .asSequence()
-            .filter { !it.coverUrl.isNullOrBlank() }
-            .associate { it.title.trim() to it.coverUrl!! }
+            .mapNotNull { book ->
+                val url = book.coverUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                book.title.trim() to url
+            }
+            .toMap()
 
         layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         showcaseRecycler.layoutManager = layoutManager

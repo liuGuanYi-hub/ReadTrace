@@ -1,29 +1,5 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <issues format="6" by="lint 9.1.1" type="baseline" client="gradle" dependencies="false" name="AGP (9.1.1)" variant="all" version="9.1.1">
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="        val timeStr = String.format(&quot;%02d:%02d&quot;, hour, minute)" errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/CircadianLightingEngine.kt" line="78" column="23" />
-    </issue>
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="            focusRating.text = &quot;★ ${String.format(&quot;%.1f&quot;, book.rating)}&quot;" errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/community/ui/CommunityGalleryActivity.kt" line="135" column="37" />
-    </issue>
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="            focusRating.text = &quot;★ ${String.format(&quot;%.1f&quot;, book.rating)}&quot;" errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/community/ui/CommunityGalleryActivity.kt" line="135" column="37" />
-    </issue>
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="                holder.rating.text = String.format(&quot;★ %.1f 分&quot;, ratingVal)" errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/CuratorFavoritesActivity.kt" line="305" column="38" />
-    </issue>
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="                holder.rating.text = String.format(&quot;★ %.1f 分&quot;, ratingVal)" errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/CuratorFavoritesActivity.kt" line="305" column="38" />
-    </issue>
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="        return String.format(&quot;%02d:%02d&quot;, totalSec / 60, totalSec % 60)" errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/VinylCassettePlayerActivity.kt" line="1495" column="16" />
-    </issue>
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="                holder.rating.text = String.format(&quot;★ %.1f&quot;, ratingVal)" errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/ui/dialog/WorkPickerDialog.kt" line="188" column="38" />
-    </issue>
-    <issue id="DefaultLocale" message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead" errorLine1="                holder.rating.text = String.format(&quot;★ %.1f&quot;, ratingVal)" errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/ui/dialog/WorkPickerDialog.kt" line="188" column="38" />
-    </issue>
     <issue id="OldTargetApi" message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details." errorLine1="        targetSdk = 36" errorLine2="        ~~~~~~~~~~~~~~">
         <location file="build.gradle.kts" line="38" column="9" />
     </issue>
@@ -87,30 +63,6 @@
     <issue id="NewerVersionAvailable" message="A newer version of org.json:json than 20240303 is available: 20260814" errorLine1="    testImplementation(&quot;org.json:json:20240303&quot;)" errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="build.gradle.kts" line="115" column="24" />
     </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                background = getDrawable(R.drawable.bg_dark_chip)" errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/AddBookActivity.kt" line="916" column="30" />
-    </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                background = getDrawable(R.drawable.bg_dark_chip)" errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/AddBookActivity.kt" line="916" column="30" />
-    </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                    background = getDrawable(R.drawable.bg_dark_chip_selected)" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/AddBookActivity.kt" line="924" column="34" />
-    </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                    background = getDrawable(R.drawable.bg_dark_chip_selected)" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/AddBookActivity.kt" line="924" column="34" />
-    </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                        background = getDrawable(R.drawable.bg_dark_chip)" errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/BookDetailActivity.kt" line="1698" column="38" />
-    </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                        background = getDrawable(R.drawable.bg_dark_chip)" errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/BookDetailActivity.kt" line="1698" column="38" />
-    </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                    background = getDrawable(R.drawable.bg_dark_chip_selected)" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/BookDetailActivity.kt" line="1717" column="34" />
-    </issue>
-    <issue id="UseCompatLoadingForDrawables" message="Use `AppCompatResources.getDrawable()`" errorLine1="                    background = getDrawable(R.drawable.bg_dark_chip_selected)" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/BookDetailActivity.kt" line="1717" column="34" />
-    </issue>
     <issue id="DataExtractionRules" message="The attribute `android:allowBackup` is deprecated from Android 12 and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures backups and device transfers on Android 12 and higher." errorLine1="        android:allowBackup=&quot;false&quot;" errorLine2="                             ~~~~~">
         <location file="src/main/AndroidManifest.xml" line="13" column="30" />
     </issue>
@@ -125,24 +77,6 @@
     </issue>
     <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="            RectF(hlLeft, hlTop, hlLeft + 2 * cardCornerRadius, hlTop + 2 * cardCornerRadius)," errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/widget/CuratorPassCardView.kt" line="296" column="13" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        val dash = Path()" errorLine2="                   ~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/EmptyStateView.kt" line="42" column="20" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        val leftPath = Path().apply {" errorLine2="                       ~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/EmptyStateView.kt" line="64" column="24" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        val rightPath = Path().apply {" errorLine2="                        ~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/EmptyStateView.kt" line="71" column="25" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="            Triple(cx - r * 0.82f, cy - r * 0.66f, 5f)," errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/EmptyStateView.kt" line="87" column="13" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="            Triple(cx + r * 0.86f, cy - r * 0.5f, 4f)," errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/EmptyStateView.kt" line="88" column="13" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="            Triple(cx + r * 0.66f, cy + r * 0.78f, 3.5f)," errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/EmptyStateView.kt" line="89" column="13" />
     </issue>
     <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        bgPaint.shader = LinearGradient(" errorLine2="                         ^">
         <location file="src/main/java/com/example/readtrace/widget/ExLibrisStampView.kt" line="124" column="26" />
@@ -225,39 +159,6 @@
     <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.Q) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/GameCartridgePosterActivity.kt" line="218" column="17" />
     </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.S) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="28" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="58" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="78" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.Q) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="98" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O` is never true here" errorLine1="            } else if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {" errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="100" column="24" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="114" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="134" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="154" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.Q) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="174" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.Q) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="189" column="17" />
-    </issue>
-    <issue id="ObsoleteSdkInt" message="Unnecessary; `Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O` is never true here" errorLine1="            } else if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {" errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/util/HapticFeedbackEngine.kt" line="191" column="24" />
-    </issue>
     <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.Q) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/MovieTicketPosterActivity.kt" line="217" column="17" />
     </issue>
@@ -273,81 +174,6 @@
     <issue id="UseCompoundDrawables" message="This tag and its children can be replaced by one `&lt;TextView/&gt;` and a compound drawable" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_phone_auth.xml" line="21" column="14" />
     </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="32" column="14" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                &lt;LinearLayout" errorLine2="                 ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="178" column="18" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                &lt;LinearLayout" errorLine2="                 ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="503" column="18" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_note.xml" line="32" column="14" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="        &lt;LinearLayout" errorLine2="         ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_backup.xml" line="18" column="10" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_badges.xml" line="33" column="14" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                &lt;LinearLayout" errorLine2="                 ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_book_detail.xml" line="750" column="18" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                &lt;LinearLayout" errorLine2="                 ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_book_detail.xml" line="789" column="18" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                    &lt;LinearLayout" errorLine2="                     ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_book_detail.xml" line="1172" column="22" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                    &lt;LinearLayout" errorLine2="                     ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_book_detail.xml" line="1213" column="22" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                    &lt;LinearLayout" errorLine2="                     ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_book_detail.xml" line="1255" column="22" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="        &lt;LinearLayout" errorLine2="         ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_main.xml" line="43" column="10" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/dialog_fast_library_onboarding.xml" line="111" column="14" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="    &lt;LinearLayout" errorLine2="     ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/dialog_subject_preview.xml" line="21" column="6" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="                &lt;LinearLayout" errorLine2="                 ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="440" column="18" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="995" column="14" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="1159" column="14" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_book_card.xml" line="2" column="2" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_changelog_card.xml" line="2" column="2" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_similar_book_card.xml" line="2" column="2" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_trash_book.xml" line="2" column="2" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_trash_note.xml" line="2" column="2" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_work_picker_card.xml" line="2" column="2" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_currently_reading.xml" line="2" column="2" />
-    </issue>
-    <issue id="DisableBaselineAlignment" message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance" errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;" errorLine2=" ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_mindprint_dashboard_4x2.xml" line="2" column="2" />
-    </issue>
     <issue id="NestedWeights" message="Nested weights are bad for performance" errorLine1="                android:layout_weight=&quot;1&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_movie_ticket_poster.xml" line="80" column="17" />
     </issue>
@@ -360,35 +186,17 @@
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#12100E` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#12100E&quot;&gt;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_cover_gallery.xml" line="7" column="5" />
     </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `#1B263B` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#1B263B&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_cultural_passport.xml" line="7" column="5" />
-    </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `@color/readtrace_background` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;@color/readtrace_background&quot;&gt;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_curator_auth.xml" line="6" column="5" />
-    </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `@color/readtrace_background` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;@color/readtrace_background&quot;&gt;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_curator_profile_edit.xml" line="6" column="5" />
-    </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#1A140D` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#1A140D&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_ex_libris_studio.xml" line="6" column="5" />
     </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#10141C` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#10141C&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_game_cartridge_poster.xml" line="7" column="5" />
     </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `?android:attr/colorBackground` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;?android:attr/colorBackground&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_library_scroll_preview.xml" line="5" column="5" />
-    </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `?android:attr/colorBackground` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;?android:attr/colorBackground&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_media_timeline_scroll.xml" line="7" column="5" />
-    </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#05070B` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#05070B&quot;&gt;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_mindprint_topology.xml" line="6" column="5" />
     </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#121113` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#121113&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_movie_ticket_poster.xml" line="7" column="5" />
-    </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `@color/readtrace_background` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;@color/readtrace_background&quot;&gt;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_phone_auth.xml" line="6" column="5" />
     </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#12100E` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#12100E&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_resonance_poster.xml" line="7" column="5" />
@@ -398,9 +206,6 @@
     </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `@color/player_surface` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;@color/player_surface&quot;&gt;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_vinyl_cassette_player.xml" line="6" column="5" />
-    </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `#0C111C` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#0C111C&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_webdav_config.xml" line="8" column="5" />
     </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `?attr/selectableItemBackground` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;?attr/selectableItemBackground&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/item_vinyl_lyric_line.xml" line="12" column="5" />
@@ -500,246 +305,6 @@
     </issue>
     <issue id="TextFields" message="This text field does not specify an `inputType`" errorLine1="        &lt;EditText" errorLine2="         ~~~~~~~~">
         <location file="src/main/res/layout/dialog_work_picker_bottom_sheet.xml" line="89" column="10" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                    android:textSize=&quot;10sp&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_book_detail.xml" line="465" column="21" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                android:textSize=&quot;10sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_discover.xml" line="207" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_main.xml" line="79" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_main.xml" line="109" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_main.xml" line="138" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_main.xml" line="167" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_main.xml" line="196" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                android:textSize=&quot;10sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="128" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                        android:textSize=&quot;10sp&quot;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_quote_poster.xml" line="226" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                    android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_vinyl_cassette_player.xml" line="61" column="21" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="            android:textSize=&quot;10sp&quot; /&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_wechat_entry.xml" line="140" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="        android:textSize=&quot;10sp&quot;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/dialog_subject_preview.xml" line="129" column="9" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                    android:textSize=&quot;10.5sp&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/dialog_thought_polisher_bottom_sheet.xml" line="59" column="21" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                        android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/dialog_thought_polisher_bottom_sheet.xml" line="262" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `9.5sp`" errorLine1="                    android:textSize=&quot;9.5sp&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="75" column="21" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `9.5sp`" errorLine1="                    android:textSize=&quot;9.5sp&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="86" column="21" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                        android:textSize=&quot;10sp&quot; /&gt;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="172" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                        android:textSize=&quot;10sp&quot; /&gt;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="198" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                        android:textSize=&quot;10sp&quot; /&gt;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="224" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                        android:textSize=&quot;10sp&quot; /&gt;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="250" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="                        android:textSize=&quot;10sp&quot; /&gt;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="276" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="370" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                        android:textSize=&quot;10.5sp&quot;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="434" column="25" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                    android:textSize=&quot;10.5sp&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="831" column="21" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                    android:textSize=&quot;10.5sp&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/fragment_hub.xml" line="1145" column="21" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_book_card.xml" line="134" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="            android:textSize=&quot;10.5sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_book_grid_card.xml" line="58" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="            android:textSize=&quot;10.5sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_book_grid_card.xml" line="113" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_changelog_card.xml" line="72" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_character_card.xml" line="56" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="        android:textSize=&quot;10.5sp&quot;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_character_card.xml" line="101" column="9" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `9sp`" errorLine1="                android:textSize=&quot;9sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_curated_shelf_card.xml" line="41" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="            android:textSize=&quot;10sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_curated_shelf_card.xml" line="82" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `9.5sp`" errorLine1="            android:textSize=&quot;9.5sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_hub_favorite_card.xml" line="57" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="        android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_hub_favorite_card.xml" line="71" column="9" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="        android:textSize=&quot;10sp&quot;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_location_card.xml" line="91" column="9" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="            android:textSize=&quot;10.5sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_outline_card.xml" line="30" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="            android:textSize=&quot;10sp&quot; /&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_work_picker_card.xml" line="58" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_work_picker_card.xml" line="107" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/item_work_picker_card.xml" line="126" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `9sp`" errorLine1="            android:textSize=&quot;9sp&quot; /&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/layout_editorial_splash_overlay.xml" line="35" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `9.5sp`" errorLine1="                android:textSize=&quot;9.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_currently_reading.xml" line="73" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="            android:textSize=&quot;10.5sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_currently_reading.xml" line="98" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_currently_reading.xml" line="129" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="            android:textSize=&quot;10.5sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_daily_quote_2x2.xml" line="33" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="            android:textSize=&quot;10sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_daily_quote_2x2.xml" line="49" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="            android:textSize=&quot;10sp&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_daily_quote_2x2.xml" line="100" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10sp`" errorLine1="            android:textSize=&quot;10sp&quot; /&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_daily_quote_2x2.xml" line="114" column="13" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_mindprint_dashboard_4x2.xml" line="99" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_mindprint_dashboard_4x2.xml" line="115" column="17" />
-    </issue>
-    <issue id="SmallSp" message="Avoid using sizes smaller than `11sp`: `10.5sp`" errorLine1="                android:textSize=&quot;10.5sp&quot;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/widget_mindprint_dashboard_4x2.xml" line="130" column="17" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="316" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="329" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="342" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="480" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="622" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_book.xml" line="637" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_note.xml" line="124" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_note.xml" line="139" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_add_note.xml" line="152" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="            &lt;EditText" errorLine2="             ~~~~~~~~">
-        <location file="src/main/res/layout/activity_community.xml" line="71" column="14" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_curator_auth.xml" line="301" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_curator_auth.xml" line="326" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_curator_auth.xml" line="351" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_curator_profile_edit.xml" line="142" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_curator_profile_edit.xml" line="164" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="            &lt;EditText" errorLine2="             ~~~~~~~~">
-        <location file="src/main/res/layout/activity_discover.xml" line="83" column="14" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="            &lt;EditText" errorLine2="             ~~~~~~~~">
-        <location file="src/main/res/layout/activity_ex_libris_studio.xml" line="167" column="14" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_exhibition_detail.xml" line="202" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                    &lt;EditText" errorLine2="                     ~~~~~~~~">
-        <location file="src/main/res/layout/activity_media_hub.xml" line="184" column="22" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                    &lt;EditText" errorLine2="                     ~~~~~~~~">
-        <location file="src/main/res/layout/activity_phone_auth.xml" line="96" column="22" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                    &lt;EditText" errorLine2="                     ~~~~~~~~">
-        <location file="src/main/res/layout/activity_publish_exhibition.xml" line="77" column="22" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_publish_exhibition.xml" line="107" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                &lt;EditText" errorLine2="                 ~~~~~~~~">
-        <location file="src/main/res/layout/activity_publish_exhibition.xml" line="120" column="18" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="    &lt;EditText" errorLine2="     ~~~~~~~~">
-        <location file="src/main/res/layout/activity_webdav_config.xml" line="28" column="6" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="    &lt;EditText" errorLine2="     ~~~~~~~~">
-        <location file="src/main/res/layout/activity_webdav_config.xml" line="42" column="6" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="    &lt;EditText" errorLine2="     ~~~~~~~~">
-        <location file="src/main/res/layout/activity_webdav_config.xml" line="56" column="6" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="        &lt;EditText" errorLine2="         ~~~~~~~~">
-        <location file="src/main/res/layout/dialog_work_picker.xml" line="89" column="10" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="        &lt;EditText" errorLine2="         ~~~~~~~~">
-        <location file="src/main/res/layout/dialog_work_picker_bottom_sheet.xml" line="89" column="10" />
-    </issue>
-    <issue id="Autofill" message="Missing `autofillHints` attribute" errorLine1="                    &lt;EditText" errorLine2="                     ~~~~~~~~">
-        <location file="src/main/res/layout/fragment_library.xml" line="83" column="22" />
     </issue>
     <issue id="UseKtx" message="Use the KTX extension function `Int.toDrawable` instead?" errorLine1="            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))" errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/ui/AboutAppBottomSheet.kt" line="29" column="35" />

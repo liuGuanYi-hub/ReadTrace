@@ -1495,7 +1495,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
 
     private fun formatMs(ms: Long): String {
         val totalSec = ms / 1000
-        return String.format("%02d:%02d", totalSec / 60, totalSec % 60)
+        return String.format(java.util.Locale.US, "%02d:%02d", totalSec / 60, totalSec % 60)
     }
 
     private fun updatePlaybackProgress() {

@@ -30,6 +30,7 @@
             android:orientation="vertical">
 
             <LinearLayout
+                android:baselineAligned="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
@@ -176,6 +177,7 @@
 
                 <!-- 本地封面选择与预览 -->
                 <LinearLayout
+                    android:baselineAligned="false"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
@@ -315,6 +317,7 @@
                 </LinearLayout>
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/titleInput"
                     style="@style/ReadTraceInput"
                     android:hint="@string/hint_title"
@@ -328,6 +331,7 @@
                     android:text="@string/field_author" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/authorInput"
                     style="@style/ReadTraceInput"
                     android:hint="@string/hint_author"
@@ -341,6 +345,7 @@
                     android:text="@string/field_cover_url" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/coverUrlInput"
                     style="@style/ReadTraceInput"
                     android:hint="@string/hint_cover_url"
@@ -479,6 +484,7 @@
                     android:text="@string/field_tags" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/tagsInput"
                     style="@style/ReadTraceInput"
                     android:hint="@string/hint_tags"
@@ -495,6 +501,7 @@
                     android:visibility="gone">
 
                     <LinearLayout
+                        android:baselineAligned="false"
                         android:id="@+id/tagCloudRow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -621,6 +628,7 @@
                     android:text="@string/field_short_comment" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/shortCommentInput"
                     style="@style/ReadTraceInput"
                     android:gravity="top"
@@ -636,6 +644,7 @@
                     android:text="@string/field_review" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/reviewInput"
                     style="@style/ReadTraceInput"
                     android:gravity="top"

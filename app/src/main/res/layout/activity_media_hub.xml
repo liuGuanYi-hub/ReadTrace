@@ -183,6 +183,7 @@
                     android:background="@drawable/bg_input_glass">
 
                     <EditText
+                android:importantForAutofill="no"
                         android:id="@+id/hubSearchInput"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"

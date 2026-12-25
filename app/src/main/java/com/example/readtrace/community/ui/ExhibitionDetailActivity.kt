@@ -76,22 +76,25 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         FloatingBack.install(this, lightInDayMode = true)
 
         findViewById<View>(R.id.detail3DExploreBtn).setOnClickListener {
-            startActivity(CommunityGalleryActivity.createIntent(this, exhibition!!.id))
+            val ex = exhibition ?: return@setOnClickListener
+            startActivity(CommunityGalleryActivity.createIntent(this, ex.id))
         }
 
         detailLikeBtn.setOnClickListener {
-            CommunityRepository.toggleLike(exhibition!!.id, this)
+            val ex = exhibition ?: return@setOnClickListener
+            CommunityRepository.toggleLike(ex.id, this)
             // V3：共鸣是纯状态，不再展示无法溯源的数字
-            detailLikeBtn.text = if (exhibition!!.isLiked) "已喜欢" else "喜欢"
+            detailLikeBtn.text = if (ex.isLiked) "已喜欢" else "喜欢"
         }
 
         commentSendBtn.setOnClickListener {
+            val ex = exhibition ?: return@setOnClickListener
             val content = commentInput.text.toString().trim()
             if (content.isEmpty()) {
                 Toast.makeText(this, "请输入评论内容", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            CommunityRepository.addComment(exhibition!!.id, "本地访客", content, this)
+            CommunityRepository.addComment(ex.id, "本地访客", content, this)
             commentInput.setText("")
             Toast.makeText(this, "留言已发送", Toast.LENGTH_SHORT).show()
             renderComments()
@@ -99,13 +102,14 @@ class ExhibitionDetailActivity : AppCompatActivity() {
     }
 
     private fun renderExhibitionInfo() {
-        detailAvatar.text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition!!.authorAvatar, exhibition!!.authorName.trim().take(1).ifEmpty { "阅" })
-        detailAuthor.text = exhibition!!.authorName
-        detailDate.text = "发布于 ${exhibition!!.createdAt} · 已收录 ${curatedDaysLabel(exhibition!!.createdAt)}"
-        detailTitle.text = exhibition!!.title
-        detailDesc.text = exhibition!!.themeDescription
+        val ex = exhibition ?: return
+        detailAvatar.text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(ex.authorAvatar, ex.authorName.trim().take(1).ifEmpty { "阅" })
+        detailAuthor.text = ex.authorName
+        detailDate.text = "发布于 ${ex.createdAt} · 已收录 ${curatedDaysLabel(ex.createdAt)}"
+        detailTitle.text = ex.title
+        detailDesc.text = ex.themeDescription
         // V3：共鸣是纯状态，不再展示无法溯源的数字
-        detailLikeBtn.text = if (exhibition!!.isLiked) "已喜欢" else "喜欢"
+        detailLikeBtn.text = if (ex.isLiked) "已喜欢" else "喜欢"
     }
 
     /**
@@ -123,7 +127,8 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         fun dp(v: Int) = (v * density).toInt()
         val inflater = LayoutInflater.from(this)
 
-        exhibition!!.curatedBooks.forEach { book ->
+        val ex = exhibition ?: return
+        ex.curatedBooks.forEach { book ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(R.drawable.bg_glass_panel_soft)
@@ -216,7 +221,8 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         commentsContainer.removeAllViews()
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
-        val comments = CommunityRepository.getComments(exhibition!!.id)
+        val ex = exhibition ?: return
+        val comments = CommunityRepository.getComments(ex.id)
         if (comments.isEmpty()) {
             val empty = TextView(this).apply {
                 text = "暂无留言"

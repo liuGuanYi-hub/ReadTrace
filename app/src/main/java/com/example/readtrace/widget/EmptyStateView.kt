@@ -29,17 +29,21 @@ class EmptyStateView @JvmOverloads constructor(
         strokeWidth = 3f
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val dashPath = Path()
+    private val leftPagePath = Path()
+    private val rightPagePath = Path()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
         val r = minOf(width, height) / 2f * 0.72f
+        val density = resources.displayMetrics.density
 
-        // 虚线圆环
+        // 虚线圆环（复用 Path，避免 onDraw 频繁分配）
         stroke.color = lineColor
         stroke.strokeWidth = 3f
-        val dash = Path()
+        dashPath.reset()
         var angle = -90.0
         while (angle < 270.0) {
             val sweep = 14.0
@@ -47,11 +51,11 @@ class EmptyStateView @JvmOverloads constructor(
             val py1 = cy + r * sin(Math.toRadians(angle)).toFloat()
             val px2 = cx + r * cos(Math.toRadians(angle + sweep)).toFloat()
             val py2 = cy + r * sin(Math.toRadians(angle + sweep)).toFloat()
-            dash.moveTo(px1, py1)
-            dash.lineTo(px2, py2)
+            dashPath.moveTo(px1, py1)
+            dashPath.lineTo(px2, py2)
             angle += sweep + 10.0
         }
-        canvas.drawPath(dash, stroke)
+        canvas.drawPath(dashPath, stroke)
 
         // 摊开的书（两页线稿）
         stroke.color = lineColor
@@ -61,34 +65,30 @@ class EmptyStateView @JvmOverloads constructor(
         val spineX = cx
         val topY = cy - bookH / 2f
         val botY = cy + bookH / 2f
-        val leftPath = Path().apply {
-            moveTo(spineX, topY + bookH * 0.12f)
-            quadTo(spineX - bookW * 0.5f, topY - bookH * 0.18f, spineX - bookW, topY + bookH * 0.06f)
-            lineTo(spineX - bookW, botY)
-            quadTo(spineX - bookW * 0.5f, botY - bookH * 0.14f, spineX, botY - bookH * 0.06f)
-            close()
-        }
-        val rightPath = Path().apply {
-            moveTo(spineX, topY + bookH * 0.12f)
-            quadTo(spineX + bookW * 0.5f, topY - bookH * 0.18f, spineX + bookW, topY + bookH * 0.06f)
-            lineTo(spineX + bookW, botY)
-            quadTo(spineX + bookW * 0.5f, botY - bookH * 0.14f, spineX, botY - bookH * 0.06f)
-            close()
-        }
-        canvas.drawPath(leftPath, stroke)
-        canvas.drawPath(rightPath, stroke)
+        leftPagePath.reset()
+        leftPagePath.moveTo(spineX, topY + bookH * 0.12f)
+        leftPagePath.quadTo(spineX - bookW * 0.5f, topY - bookH * 0.18f, spineX - bookW, topY + bookH * 0.06f)
+        leftPagePath.lineTo(spineX - bookW, botY)
+        leftPagePath.quadTo(spineX - bookW * 0.5f, botY - bookH * 0.14f, spineX, botY - bookH * 0.06f)
+        leftPagePath.close()
+
+        rightPagePath.reset()
+        rightPagePath.moveTo(spineX, topY + bookH * 0.12f)
+        rightPagePath.quadTo(spineX + bookW * 0.5f, topY - bookH * 0.18f, spineX + bookW, topY + bookH * 0.06f)
+        rightPagePath.lineTo(spineX + bookW, botY)
+        rightPagePath.quadTo(spineX + bookW * 0.5f, botY - bookH * 0.14f, spineX, botY - bookH * 0.06f)
+        rightPagePath.close()
+
+        canvas.drawPath(leftPagePath, stroke)
+        canvas.drawPath(rightPagePath, stroke)
 
         // 书脊
         canvas.drawLine(spineX, topY + bookH * 0.12f, spineX, botY - bookH * 0.06f, stroke)
 
         // 漂浮星点
         fill.color = accentColor
-        listOf(
-            Triple(cx - r * 0.82f, cy - r * 0.66f, 5f),
-            Triple(cx + r * 0.86f, cy - r * 0.5f, 4f),
-            Triple(cx + r * 0.66f, cy + r * 0.78f, 3.5f),
-        ).forEach { (x, y, rad) ->
-            canvas.drawCircle(x, y, rad * resources.displayMetrics.density, fill)
-        }
+        canvas.drawCircle(cx - r * 0.82f, cy - r * 0.66f, 5f * density, fill)
+        canvas.drawCircle(cx + r * 0.86f, cy - r * 0.5f, 4f * density, fill)
+        canvas.drawCircle(cx + r * 0.66f, cy + r * 0.78f, 3.5f * density, fill)
     }
 }

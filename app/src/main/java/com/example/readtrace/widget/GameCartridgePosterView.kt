@@ -297,7 +297,8 @@ class GameCartridgePosterView @JvmOverloads constructor(
         hasSavedFocal: Boolean = false,
     ) {
         val coverUrl = game.coverUrl.orEmpty()
-        val sameCover = coverUrl == loadedCoverUrl && gameCoverBitmap != null && !gameCoverBitmap!!.isRecycled
+        val existingCover = gameCoverBitmap
+        val sameCover = coverUrl == loadedCoverUrl && existingCover != null && !existingCover.isRecycled
         this.game = game
         this.mindprint = mindprint
         this.currentTheme = theme

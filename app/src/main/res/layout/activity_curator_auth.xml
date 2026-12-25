@@ -3,8 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/curatorAuthRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="?attr/rtBackground">
+    android:layout_height="match_parent">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -291,6 +290,7 @@
                     android:textStyle="bold" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/etCuratorNickname"
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
@@ -316,6 +316,7 @@
                     android:textStyle="bold" />
 
                 <EditText
+                android:autofillHints="emailAddress"
                     android:id="@+id/etCuratorEmail"
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
@@ -341,6 +342,7 @@
                     android:textStyle="bold" />
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/etCuratorBio"
                     android:layout_width="match_parent"
                     android:layout_height="64dp"

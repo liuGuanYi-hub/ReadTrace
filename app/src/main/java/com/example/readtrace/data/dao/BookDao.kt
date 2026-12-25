@@ -581,7 +581,7 @@ object BookDao {
      */
     fun getMemoryBook(db: SQLiteDatabase, ): Pair<Book, String>? {
         val today = LocalDate.now()
-        val monthDayPattern = String.format("%%-%02d-%02d", today.monthValue, today.dayOfMonth)
+        val monthDayPattern = String.format(java.util.Locale.US, "%%-%02d-%02d", today.monthValue, today.dayOfMonth)
 
         // 1. 查询历史同月同日完成的作品（非当年今天）
         val todayBooks = db.query(

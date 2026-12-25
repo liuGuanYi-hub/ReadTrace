@@ -91,6 +91,7 @@
                 android:paddingBottom="6dp">
 
                 <EditText
+                android:importantForAutofill="no"
                     android:id="@+id/discoverSearchInput"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

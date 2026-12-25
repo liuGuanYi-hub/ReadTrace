@@ -87,6 +87,7 @@
             android:src="@drawable/ic_search_line" />
 
         <EditText
+                android:importantForAutofill="no"
             android:id="@+id/pickerSearchInput"
             android:layout_width="0dp"
             android:layout_height="match_parent"

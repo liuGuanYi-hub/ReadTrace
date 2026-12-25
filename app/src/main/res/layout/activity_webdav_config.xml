@@ -4,7 +4,6 @@
     android:id="@+id/webdavRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/rtBackground"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -28,6 +27,7 @@
         android:textSize="12.5sp" />
 
     <EditText
+                android:importantForAutofill="no"
         android:id="@+id/webdavServerInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -42,6 +42,7 @@
         android:textSize="13.5sp" />
 
     <EditText
+                android:autofillHints="username"
         android:id="@+id/webdavUserInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -56,6 +57,7 @@
         android:textSize="13.5sp" />
 
     <EditText
+                android:autofillHints="password"
         android:id="@+id/webdavPasswordInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

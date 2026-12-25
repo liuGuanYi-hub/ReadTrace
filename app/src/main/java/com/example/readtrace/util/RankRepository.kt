@@ -304,8 +304,9 @@ object RankRepository {
         MediaType.BOOK, MediaType.MOVIE, MediaType.ANIME ->
             session.doubanExhausted && session.bangumiExhausted
         MediaType.GAME, MediaType.MUSIC -> {
+            val primaryList = session.primaryList
             val listDone = session.primaryFailed ||
-                (session.primaryList != null && session.primaryIndex >= session.primaryList!!.size)
+                (primaryList != null && session.primaryIndex >= primaryList.size)
             listDone && session.bangumiExhausted
         }
     }

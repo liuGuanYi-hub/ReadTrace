@@ -353,12 +353,13 @@ class LibraryFragment : Fragment() {
                     currentPage = 0
                     librarySearchClearButton.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
                     searchRunnable?.let { searchHandler.removeCallbacks(it) }
-                    searchRunnable = Runnable {
+                    val task = Runnable {
                         if (isAdded) {
                             refreshLibrary(forceDbReload = false)
                         }
                     }
-                    searchHandler.postDelayed(searchRunnable!!, 250)
+                    searchRunnable = task
+                    searchHandler.postDelayed(task, 250)
                 }
             }
             override fun afterTextChanged(s: Editable?) {}
@@ -683,10 +684,11 @@ class LibraryFragment : Fragment() {
             cachedAllBooks = databaseHelper.getBooksForList()
             loadedCacheVersion = globalVersion
         }
+        val activeRatingRange = selectedRatingRange
         val baseFilteredBooks = cachedAllBooks.filter { book ->
             val matchesMedia = selectedMediaType == null || book.mediaType == selectedMediaType
             val matchesStatus = selectedStatus == null || book.status == selectedStatus
-            val matchesRating = selectedRatingRange == null || selectedRatingRange!!.matches(book.rating)
+            val matchesRating = activeRatingRange == null || activeRatingRange.matches(book.rating)
             val matchesKeyword = searchKeyword.isEmpty() ||
                 com.example.readtrace.util.PinyinSearchHelper.matchesBook(book, searchKeyword)
             matchesMedia && matchesStatus && matchesRating && matchesKeyword
@@ -777,12 +779,13 @@ class LibraryFragment : Fragment() {
     }
 
     private fun refreshShelfOnly(baseBooks: List<Book>? = null) {
+        val activeRatingRange = selectedRatingRange
         val candidates = baseBooks ?: run {
             val allBooks = databaseHelper.getCachedBooks()
             allBooks.filter { book ->
                 val matchesMedia = selectedMediaType == null || book.mediaType == selectedMediaType
                 val matchesStatus = selectedStatus == null || book.status == selectedStatus
-                val matchesRating = selectedRatingRange == null || selectedRatingRange!!.matches(book.rating)
+                val matchesRating = activeRatingRange == null || activeRatingRange.matches(book.rating)
                 val matchesKeyword = searchKeyword.isEmpty() ||
                     com.example.readtrace.util.PinyinSearchHelper.matchesBook(book, searchKeyword)
                 matchesMedia && matchesStatus && matchesRating && matchesKeyword

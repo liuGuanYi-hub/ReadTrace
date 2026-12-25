@@ -25,13 +25,8 @@ object HapticFeedbackEngine {
 
     private fun getVibrator(context: Context): Vibrator? {
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                vm?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
         } catch (e: Throwable) {
             Log.w(TAG, "Failed to obtain Vibrator service: ${e.message}")
             null
@@ -57,17 +52,12 @@ object HapticFeedbackEngine {
      */
     fun stampImpact(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val timings = longArrayOf(0, 45, 25, 20)
-                val amplitudes = intArrayOf(0, 255, 0, 90)
-                if (vibrator.hasAmplitudeControl()) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-                } else {
-                    vibrator.vibrate(VibrationEffect.createOneShot(55, VibrationEffect.DEFAULT_AMPLITUDE))
-                }
+            val timings = longArrayOf(0, 45, 25, 20)
+            val amplitudes = intArrayOf(0, 255, 0, 90)
+            if (vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
             } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(55L)
+                vibrator.vibrate(VibrationEffect.createOneShot(55, VibrationEffect.DEFAULT_AMPLITUDE))
             }
         }
     }
@@ -77,17 +67,12 @@ object HapticFeedbackEngine {
      */
     fun ticketTearRipped(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val timings = longArrayOf(0, 12, 16, 14, 18, 16, 20, 22)
-                val amplitudes = intArrayOf(0, 120, 0, 160, 0, 200, 0, 240)
-                if (vibrator.hasAmplitudeControl()) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-                } else {
-                    vibrator.vibrate(VibrationEffect.createOneShot(35, VibrationEffect.DEFAULT_AMPLITUDE))
-                }
+            val timings = longArrayOf(0, 12, 16, 14, 18, 16, 20, 22)
+            val amplitudes = intArrayOf(0, 120, 0, 160, 0, 200, 0, 240)
+            if (vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
             } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(35L)
+                vibrator.vibrate(VibrationEffect.createOneShot(35, VibrationEffect.DEFAULT_AMPLITUDE))
             }
         }
     }
@@ -97,14 +82,7 @@ object HapticFeedbackEngine {
      */
     fun pageTurnRustle(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(18, 60))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(18L)
-            }
+            vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
         }
     }
 
@@ -113,17 +91,12 @@ object HapticFeedbackEngine {
      */
     fun needleDropCrackle(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val timings = longArrayOf(0, 20, 15, 12)
-                val amplitudes = intArrayOf(0, 180, 0, 110)
-                if (vibrator.hasAmplitudeControl()) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-                } else {
-                    vibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE))
-                }
+            val timings = longArrayOf(0, 20, 15, 12)
+            val amplitudes = intArrayOf(0, 180, 0, 110)
+            if (vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
             } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(30L)
+                vibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE))
             }
         }
     }
@@ -133,17 +106,12 @@ object HapticFeedbackEngine {
      */
     fun cartridgeSnap(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val timings = longArrayOf(0, 22, 18, 30)
-                val amplitudes = intArrayOf(0, 160, 0, 255)
-                if (vibrator.hasAmplitudeControl()) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-                } else {
-                    vibrator.vibrate(VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE))
-                }
+            val timings = longArrayOf(0, 22, 18, 30)
+            val amplitudes = intArrayOf(0, 160, 0, 255)
+            if (vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
             } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(45L)
+                vibrator.vibrate(VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE))
             }
         }
     }
@@ -153,17 +121,12 @@ object HapticFeedbackEngine {
      */
     fun celestialResonancePulse(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val timings = longArrayOf(0, 30, 20, 50, 30, 25)
-                val amplitudes = intArrayOf(0, 90, 0, 190, 0, 80)
-                if (vibrator.hasAmplitudeControl()) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-                } else {
-                    vibrator.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
-                }
+            val timings = longArrayOf(0, 30, 20, 50, 30, 25)
+            val amplitudes = intArrayOf(0, 90, 0, 190, 0, 80)
+            if (vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
             } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(60L)
+                vibrator.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
             }
         }
     }
@@ -173,12 +136,7 @@ object HapticFeedbackEngine {
      */
     fun lightClick(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(20L)
-            }
+            vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
         }
     }
 
@@ -188,14 +146,7 @@ object HapticFeedbackEngine {
      */
     fun dockBrushRatchetTick(context: Context) {
         safeVibrate(context) { vibrator ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(10, 80))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(10L)
-            }
+            vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
         }
     }
 }

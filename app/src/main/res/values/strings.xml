@@ -137,8 +137,6 @@
     <string name="badges_prompt_all_done">卷帙、笔札与藏界均已集齐，余韵长存。</string>
     <string name="badges_prompt_remaining">尚有 %1$d 枚藏印虚位以待，慢慢积累即可。</string>
     <string name="badge_tier_sealed">%1$s · 落款</string>
-    <string name="badge_status_unlocked">已解锁</string>
-    <string name="badge_status_locked">未解锁</string>
     <string name="media_type_book">书籍</string>
     <string name="media_type_anime">番剧</string>
     <string name="media_type_movie">影视</string>

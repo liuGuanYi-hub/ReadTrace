@@ -914,7 +914,7 @@ class AddBookActivity : AppCompatActivity() {
                 text = "+ $tag"
                 textSize = 12f
                 setPadding(dp(12), dp(6), dp(12), dp(6))
-                background = getDrawable(R.drawable.bg_status_chip)
+                background = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@AddBookActivity, R.drawable.bg_status_chip)
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@AddBookActivity, R.attr.rtInk))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -922,7 +922,7 @@ class AddBookActivity : AppCompatActivity() {
                 ).apply { marginEnd = dp(6) }
                 setOnClickListener {
                     HapticFeedbackEngine.lightClick(this@AddBookActivity)
-                    background = getDrawable(R.drawable.bg_status_chip_selected)
+                    background = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@AddBookActivity, R.drawable.bg_status_chip_selected)
                     setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@AddBookActivity, R.attr.rtAccentText))
                     appendTagToInput(tag)
                     isEnabled = false

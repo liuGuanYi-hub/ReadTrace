@@ -386,8 +386,8 @@ class GameCartridgePosterActivity : AppCompatActivity() {
             theme = gameCartridgePosterView.getTheme(),
             hasSavedFocal = hasSaved,
         )
-        if (hasSaved) {
-            gameCartridgePosterView.coverFocalX = savedFocal!![0]
+        if (savedFocal != null && savedFocal.size >= 2) {
+            gameCartridgePosterView.coverFocalX = savedFocal[0]
             gameCartridgePosterView.coverFocalY = savedFocal[1]
         }
 

@@ -53,6 +53,9 @@ class SealStampView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
     }
+    private val lockedDashEffect by lazy {
+        DashPathEffect(floatArrayOf(dpf(4f), dpf(3.2f)), 0f)
+    }
 
     private fun dpf(v: Float): Float = v * resources.displayMetrics.density
 
@@ -116,7 +119,7 @@ class SealStampView @JvmOverloads constructor(
 
             outerStrokePaint.strokeWidth = dpf(1.1f)
             outerStrokePaint.color = ColorUtils.setAlphaComponent(mutedColor, if (isDark) 0x66 else 0x55)
-            outerStrokePaint.pathEffect = DashPathEffect(floatArrayOf(dpf(4f), dpf(3.2f)), 0f)
+            outerStrokePaint.pathEffect = lockedDashEffect
             canvas.drawRoundRect(rect, corner, corner, outerStrokePaint)
 
             textPaint.color = ColorUtils.setAlphaComponent(mutedColor, if (isDark) 0x7A else 0x6B)

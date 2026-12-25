@@ -118,7 +118,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
 
         val tagStats = dbHelper.getAllUniqueTags()
         val best = finished.filter { it.rating != null }
-            .sortedByDescending { it.rating!! }
+            .sortedByDescending { it.rating ?: Double.NEGATIVE_INFINITY }
             .take(3)
 
         val monthly = IntArray(12)

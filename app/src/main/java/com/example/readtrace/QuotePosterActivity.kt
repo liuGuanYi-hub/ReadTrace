@@ -253,8 +253,11 @@ class QuotePosterActivity : AppCompatActivity() {
                 }
                 val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
                 if (imageUri != null) {
-                    fos = resolver.openOutputStream(imageUri)
-                    success = bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos!!)
+                    val stream = resolver.openOutputStream(imageUri)
+                    fos = stream
+                    if (stream != null) {
+                        success = bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                    }
                 }
             } else {
                 val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).toString() + "/ReadTrace"

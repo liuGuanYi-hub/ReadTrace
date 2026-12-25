@@ -248,10 +248,8 @@ class CulturalPassportView @JvmOverloads constructor(
         touchTargets.clear()
 
         // 1. 绘制复古护照羊皮纸纹理底色（先重置 color/alpha，避免上一帧的半透明色污染 Shader）
-        val bgShader = if (cachedBgShader != null && cachedBgW == w && cachedBgH == h) {
-            cachedBgShader!!
-        } else {
-            LinearGradient(
+        val bgShader = cachedBgShader?.takeIf { cachedBgW == w && cachedBgH == h }
+            ?: LinearGradient(
                 0f, 0f, w, h,
                 intArrayOf(Color.parseColor("#FAF6F0"), Color.parseColor("#F4EDE2"), Color.parseColor("#EDE4D5")),
                 null,
@@ -261,7 +259,6 @@ class CulturalPassportView @JvmOverloads constructor(
                 cachedBgH = h
                 cachedBgShader = it
             }
-        }
         paint.color = Color.WHITE
         paint.alpha = 255
         paint.shader = bgShader
@@ -285,16 +282,12 @@ class CulturalPassportView @JvmOverloads constructor(
         val headerRadius = w * 0.022f
 
         // 护照抬头背板 (同色相深曜石海蓝三段渐变 + 抖动抗色带)：必须重置 color/alpha，避免继承外金边透明度
-        val headerBgShader = if (
-            cachedHeaderShader != null &&
+        val headerBgShader = cachedHeaderShader?.takeIf {
             cachedHeaderLeft == headerRect.left &&
-            cachedHeaderTop == headerRect.top &&
-            cachedHeaderRight == headerRect.right &&
-            cachedHeaderBottom == headerRect.bottom
-        ) {
-            cachedHeaderShader!!
-        } else {
-            LinearGradient(
+                cachedHeaderTop == headerRect.top &&
+                cachedHeaderRight == headerRect.right &&
+                cachedHeaderBottom == headerRect.bottom
+        } ?: LinearGradient(
                 headerRect.left, headerRect.top, headerRect.right, headerRect.bottom,
                 intArrayOf(
                     Color.parseColor("#1E283A"),
@@ -310,7 +303,6 @@ class CulturalPassportView @JvmOverloads constructor(
                 cachedHeaderBottom = headerRect.bottom
                 cachedHeaderShader = it
             }
-        }
         paint.color = Color.WHITE
         paint.alpha = 255
         paint.shader = headerBgShader
