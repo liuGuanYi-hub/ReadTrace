@@ -784,124 +784,18 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
 
     /** 选择自创歌单 → 选择曲目 → 在唱机内完整播放，支持上一曲/下一曲与自动连播 */
     private fun showCloudPlaylistPicker() {
-        val helper = com.example.readtrace.util.NeteasePreviewHelper
-        if (!helper.isBound(this)) {
-            Toast.makeText(this, "请先绑定网易云会员 Cookie（长按右侧搜索键）", Toast.LENGTH_LONG).show()
-            showVipBindingDialog()
-            return
-        }
-        Toast.makeText(this, "正在载入我的歌单...", Toast.LENGTH_SHORT).show()
-        helper.fetchUserPlaylists(this) { playlists ->
-            if (isDestroyed) return@fetchUserPlaylists
-            if (playlists.isNullOrEmpty()) {
-                Toast.makeText(this, "未读到自创歌单，请确认 Cookie 有效或已重新登录", Toast.LENGTH_LONG).show()
-                return@fetchUserPlaylists
-            }
-            val items = playlists.mapIndexed { index, pl ->
-                CloudMusicPickerBottomSheet.PickerItem(
-                    id = pl.id,
-                    title = pl.name,
-                    subtitle = "${pl.trackCount} 首 · 歌单 #${index + 1}",
-                    emoji = "单",
-                )
-            }
-            CloudMusicPickerBottomSheet.show(
-                fragmentManager = supportFragmentManager,
-                title = "我的歌单（${playlists.size}）",
-                items = items,
-                onSelected = { which ->
-                    val pl = playlists[which]
-                    // App 风格深夜选片器替代系统 AlertDialog：与唱机页氛围统一
-                    CloudMusicPickerBottomSheet.show(
-                        fragmentManager = supportFragmentManager,
-                        title = "${pl.name} · ${pl.trackCount} 首",
-                        items = listOf(
-                            CloudMusicPickerBottomSheet.PickerItem(id = 0, title = "在唱机播放", subtitle = "加载歌单内全部曲目连续播放", emoji = "▸"),
-                            CloudMusicPickerBottomSheet.PickerItem(id = 1, title = "选择曲目导入藏品", subtitle = "勾选心仪曲目收藏入藏库", emoji = "导"),
-                        ),
-                        onSelected = { which2 ->
-                            if (which2 == 0) loadCloudTrackList(pl) else importCloudPlaylistToLibrary(pl)
-                        },
-                    )
-                },
-            )
-        }
-    }
-
-    /** 选择歌单曲目导入为音乐藏品：弹出多选清单（默认全不选），只导入勾选曲目；按网易云曲目 ID 去重，只追加新歌，绝不覆盖已入库条目 */
-    private fun importCloudPlaylistToLibrary(playlist: com.example.readtrace.util.NeteasePreviewHelper.UserPlaylist) {
-        Toast.makeText(this, "正在读取《${playlist.name}》曲目...", Toast.LENGTH_SHORT).show()
-        com.example.readtrace.util.NeteasePreviewHelper.fetchPlaylistTracks(this, playlist.id) { tracks ->
-            if (isDestroyed) return@fetchPlaylistTracks
-            if (tracks.isNullOrEmpty()) {
-                Toast.makeText(this, "《${playlist.name}》没有可导入的曲目", Toast.LENGTH_LONG).show()
-                return@fetchPlaylistTracks
-            }
-            val names = tracks.map { it.name }.toTypedArray()
-            val checked = BooleanArray(tracks.size)
-            // Material 对话框才会读取 M3 colorSurfaceContainer 色牌（AppCompat 版不认，弹白底系统框）
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.Theme_ReadTrace_PlayerAlertDialog)
-                .setTitle("选择要导入的曲目（共 ${tracks.size} 首）")
-                .setMultiChoiceItems(names, checked) { _, which, isChecked ->
-                    checked[which] = isChecked
-                }
-                .setPositiveButton("导入所选") { _, _ ->
-                    val picked = tracks.filterIndexed { index, _ -> checked[index] }
-                    if (picked.isEmpty()) {
-                        Toast.makeText(this, "未勾选任何曲目", Toast.LENGTH_SHORT).show()
-                    } else {
-                        importPickedTracksToLibrary(playlist, picked)
-                    }
-                }
-                .setNegativeButton("取消", null)
-                .show()
-        }
-    }
-
-    private fun importPickedTracksToLibrary(
-        playlist: com.example.readtrace.util.NeteasePreviewHelper.UserPlaylist,
-        picked: List<com.example.readtrace.util.NeteasePreviewHelper.PlaylistTrack>,
-    ) {
-        // 批量查重 + 批量插入，走串行队列
-        runOnSerial({
-            val fresh = mutableListOf<com.example.readtrace.model.Book>()
-            picked.forEach { t ->
-                if (t.name.isNotBlank() &&
-                    databaseHelper.findBookBySource("netease", t.id.toString()) == null
-                ) {
-                    val discreteRating = ((70 + (kotlin.math.abs(t.name.hashCode()) % 11)) / 10.0)
-                    fresh += com.example.readtrace.model.Book(
-                        title = t.name,
-                        author = t.artists.ifBlank { null },
-                        coverUrl = t.picUrl.ifBlank { null },
-                        category = "网易云歌单 · ${playlist.name}",
-                        status = com.example.readtrace.model.BookStatus.FINISHED,
-                        mediaType = com.example.readtrace.model.MediaType.MUSIC,
-                        rating = discreteRating,
-                        sourceType = "netease",
-                        sourceId = t.id.toString(),
-                    )
-                }
-            }
-            val inserted = if (fresh.isEmpty()) 0 else databaseHelper.insertBooksBatch(fresh)
-            val targetBook = picked.firstOrNull()?.let { firstPicked ->
-                databaseHelper.findBookBySource("netease", firstPicked.id.toString())
-            }
-            Triple(fresh.size, inserted, targetBook?.id)
-        }) { (freshCount, inserted, targetBookId) ->
-            cloudTracks = emptyList()
-            cloudIndex = -1
-            cloudRetryUsed = false
-            preparingCloudTrack = null
-            loadPlaylist(targetBookId = targetBookId, autoPlay = true)
-            val skipped = picked.size - freshCount
-            Toast.makeText(
-                this,
-                "已导入勾选曲目：新增 $inserted / 勾选 ${picked.size} 首" +
-                    if (skipped > 0) "（已在藏库，跳过 $skipped 首）" else "",
-                Toast.LENGTH_LONG,
-            ).show()
-        }
+        com.example.readtrace.ui.player.CloudPlaylistImportHelper.showCloudPlaylistPicker(
+            activity = this,
+            databaseHelper = databaseHelper,
+            onPlayPlaylist = { pl -> loadCloudTrackList(pl) },
+            onImported = { targetBookId ->
+                cloudTracks = emptyList()
+                cloudIndex = -1
+                cloudRetryUsed = false
+                preparingCloudTrack = null
+                loadPlaylist(targetBookId = targetBookId, autoPlay = true)
+            },
+        )
     }
 
     /** 云歌单曲目无本地短评：羊皮纸笺轮换的星空系占位金句 */
@@ -1110,34 +1004,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
      * 绑定后会员曲目可直接取完整直链持续播放；Cookie 仅存应用私有目录，不上传不落日志。
      */
     private fun showVipBindingDialog() {
-        val helper = com.example.readtrace.util.NeteasePreviewHelper
-        val current = helper.getMusicUCookie(this)
-        val bound = !current.isNullOrBlank()
-
-        ElegantFormDialog.show(
-            this,
-            title = if (bound) "网易云会员配置" else "绑定网易云会员",
-            confirmText = "保存配置",
-            fields = listOf(
-                ElegantFormDialog.Field(
-                    key = "cookie",
-                    label = "MUSIC_U Cookie 凭据",
-                    hint = "粘贴 MUSIC_U 值或整段 Cookie 文本（清空并保存即可解绑）",
-                    preset = current.orEmpty(),
-                    minLines = 3,
-                ),
-            ),
-        ) { values ->
-            val raw = values.getValue("cookie")
-            val value = helper.extractMusicU(raw)
-            if (value.isNullOrEmpty()) {
-                helper.setMusicUCookie(this, null)
-                Toast.makeText(this, "已解除会员绑定", Toast.LENGTH_SHORT).show()
-            } else {
-                helper.setMusicUCookie(this, value)
-                Toast.makeText(this, "会员绑定成功，VIP 曲目将完整播放", Toast.LENGTH_LONG).show()
-            }
-        }
+        com.example.readtrace.ui.player.CloudPlaylistImportHelper.showVipBindingDialog(this)
     }
 
     /** 曲目是否为在线试听（外链带时间戳，失效后应删除重取） */
