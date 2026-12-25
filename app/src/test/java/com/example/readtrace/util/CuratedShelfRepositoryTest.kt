@@ -62,6 +62,17 @@ class CuratedShelfRepositoryTest {
         val shelves = CuratedShelfRepository.getShelves()
         var totalSubjectsCount = 0
 
+        val assetsDir = curatedDir!!.parentFile!!
+        val coversDir = File(assetsDir, "covers")
+        val cdnMapFile = File(assetsDir, "cover_cdn_map.json")
+        val cdnMapJson = org.json.JSONObject(cdnMapFile.readText(Charsets.UTF_8))
+        val localBases = coversDir.listFiles().orEmpty()
+            .filter { it.isFile && it.length() > 0 }
+            .map { it.name.substringBeforeLast('.') }
+            .toSet()
+        val steamAppIdRegex = Regex("""steam_(\d+)_""")
+        val normRegex = Regex("""[\s()（）·:：\-—_,.，。!！?？'"]+""")
+
         shelves.forEach { shelf ->
             val jsonFile = File(curatedDir, shelf.assetFileName.removePrefix("curated/"))
             assertTrue("数据包 ${jsonFile.name} 应当存在", jsonFile.exists())
@@ -71,16 +82,47 @@ class CuratedShelfRepositoryTest {
             assertTrue("数据包 ${jsonFile.name} 内容不应为空", jsonArray.length() > 0)
             totalSubjectsCount += jsonArray.length()
 
-            // 抽样校验前 5 部作品的字段完整性
-            for (i in 0 until minOf(5, jsonArray.length())) {
+            val seenIds = mutableSetOf<Long>()
+            val seenTitles = mutableSetOf<String>()
+            val seenSteamIds = mutableSetOf<String>()
+            val seenCoverUrls = mutableSetOf<String>()
+
+            for (i in 0 until jsonArray.length()) {
                 val item = jsonArray.getJSONObject(i)
-                assertTrue("每部作品应包含合法 id", item.optLong("id") > 0)
-                val hasName = item.optString("name").isNotBlank() || item.optString("name_cn").isNotBlank()
-                assertTrue("每部作品应包含非空名称", hasName)
-                assertTrue("每部作品应具备客观评分", item.optDouble("rating_score", 0.0) > 0.0)
+                val id = item.optLong("id")
+                assertTrue("${jsonFile.name}[$i] 应包含合法 id", id > 0)
+                assertTrue("${jsonFile.name} 存在重复 id=$id", seenIds.add(id))
+
+                val name = item.optString("name", "")
+                val nameCn = item.optString("name_cn", "")
+                val displayName = nameCn.ifBlank { name }
+                assertTrue("${jsonFile.name}[$i] 应包含非空名称", displayName.isNotBlank())
+                val normTitle = normRegex.replace(displayName.lowercase(), "")
+                assertTrue("${jsonFile.name} 存在重复规范化标题=$displayName", seenTitles.add(normTitle))
+
+                val coverUrl = item.optString("cover_url", "")
+                if (coverUrl.isNotBlank()) {
+                    assertTrue("${jsonFile.name} 存在重复封面=$coverUrl", seenCoverUrls.add(coverUrl))
+                    if (coverUrl.startsWith("covers/")) {
+                        val fileName = coverUrl.removePrefix("covers/")
+                        val base = fileName.substringBeforeLast('.')
+                        assertTrue(
+                            "${jsonFile.name}[$i] 本地封面缺失且无 CDN 映射: $coverUrl",
+                            base in localBases || cdnMapJson.has(coverUrl),
+                        )
+                    }
+                    steamAppIdRegex.find(coverUrl)?.groupValues?.get(1)?.let { appId ->
+                        assertTrue("${jsonFile.name} 存在重复 Steam AppID=$appId", seenSteamIds.add(appId))
+                    }
+                }
+
+                if (i < 5) {
+                    assertTrue("每部作品应具备客观评分", item.optDouble("rating_score", 0.0) > 0.0)
+                }
             }
         }
 
-        assertEquals("5 大策展主题榜单离线作品总数应精确为 336 部", 336, totalSubjectsCount)
+        // 已去除重复条目：豆瓣读书《1984》(1010002) 与 Steam《Hollow Knight》(9000019)
+        assertEquals("5 大策展主题榜单离线作品总数应精确为 334 部", 334, totalSubjectsCount)
     }
 }

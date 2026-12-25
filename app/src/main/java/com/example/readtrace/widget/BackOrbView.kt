@@ -44,16 +44,19 @@ class BackOrbView @JvmOverloads constructor(
         const val DARK_ARROW_COLOR = Color.WHITE
         const val DARK_SHEEN_ALPHA = 0x1AFFFFFF
 
-        // 浅色白瓷玻璃（日间常规浅底页使用）
+        // 浅色白瓷玻璃（日间常规浅底页页首态）；滚离页首（affixed）后切为深色半透明胶囊确保压在任何浅/深封面上均清晰
         const val LIGHT_GLASS_TOP = 0xF5FFFFFF.toInt()
         const val LIGHT_GLASS_BOTTOM = 0xEBF2F2F7.toInt()
         const val LIGHT_STROKE_REST = 0x14000000
-        const val LIGHT_STROKE_AFFIXED = 0x24000000
+        const val LIGHT_STROKE_AFFIXED = 0x38FFFFFF
         const val LIGHT_ARROW_COLOR = 0xFF1C1C1E.toInt()
         const val LIGHT_SHEEN_ALPHA = 0x40FFFFFF
+        const val LIGHT_AFFIXED_GLASS_TOP = 0xC91A1A1C.toInt()
+        const val LIGHT_AFFIXED_GLASS_BOTTOM = 0xBA141416.toInt()
     }
 
     private var lightSurface = false
+    private var isAffixedState = false
     private val strokeRest get() = if (lightSurface) LIGHT_STROKE_REST else DARK_STROKE_REST
     private val strokeAffixed get() = if (lightSurface) LIGHT_STROKE_AFFIXED else DARK_STROKE_AFFIXED
 
@@ -147,9 +150,14 @@ class BackOrbView @JvmOverloads constructor(
 
     private fun rebuildShaders(w: Int, h: Int) {
         val r = minOf(w, h) / 2f
-        val top = if (lightSurface) LIGHT_GLASS_TOP else DARK_GLASS_TOP
-        val bottom = if (lightSurface) LIGHT_GLASS_BOTTOM else DARK_GLASS_BOTTOM
-        val sheen = if (lightSurface) LIGHT_SHEEN_ALPHA else DARK_SHEEN_ALPHA
+        val useLightColors = lightSurface && !isAffixedState
+        val top = if (useLightColors) LIGHT_GLASS_TOP else if (lightSurface) LIGHT_AFFIXED_GLASS_TOP else DARK_GLASS_TOP
+        val bottom = if (useLightColors) LIGHT_GLASS_BOTTOM else if (lightSurface) LIGHT_AFFIXED_GLASS_BOTTOM else DARK_GLASS_BOTTOM
+        val sheen = if (useLightColors) LIGHT_SHEEN_ALPHA else DARK_SHEEN_ALPHA
+        val arrowColor = if (useLightColors) LIGHT_ARROW_COLOR else DARK_ARROW_COLOR
+        arrowPaint.color = arrowColor
+        dashPaint.color = arrowColor
+        pulsePaint.color = arrowColor
         glassPaint.shader = LinearGradient(
             w / 2f, 0f,
             w / 2f, h.toFloat(),
@@ -249,8 +257,12 @@ class BackOrbView @JvmOverloads constructor(
         val targetStroke = if (affixed) strokeAffixed else strokeRest
         val baseZ = if (lightSurface) 3f else 6f
         val targetZ = dpf(if (affixed) baseZ + 5f else baseZ)
-        if (strokeCurrent == targetStroke && translationZ == targetZ) return
+        if (isAffixedState == affixed && strokeCurrent == targetStroke && translationZ == targetZ) return
+        isAffixedState = affixed
         strokeCurrent = targetStroke
+        if (width > 0 && height > 0) {
+            rebuildShaders(width, height)
+        }
         animate().translationZ(targetZ)
             .setDuration(MotionTokens.Duration.STANDARD)
             .setInterpolator(MotionTokens.Easing.ENTER)

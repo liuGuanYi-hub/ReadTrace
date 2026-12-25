@@ -61,7 +61,7 @@
     "name": "Hollow Knight",
     "name_cn": "空洞骑士",
     "creator": "Team Cherry",
-    "cover_url": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/367520/header.jpg",
+    "cover_url": "covers/steam_367520_library_600x900.jpg",
     "rating_score": 9.7,
     "date": "2017-02-24",
     "tags": [
@@ -466,25 +466,6 @@
       "皇室城堡"
     ],
     "summary": "打击感与动作流畅度首屈一指的横版银河恶魔城肉鸽。百种武器搭配与细胞升级体系极具深度。",
-    "subject_type": 4,
-    "source": "curated_steam"
-  },
-  {
-    "id": 9000019,
-    "name": "Hollow Knight",
-    "name_cn": "Hollow Knight",
-    "creator": "Team Cherry",
-    "cover_url": "covers/steam_367520_library_600x900.jpg",
-    "rating_score": 8.0,
-    "date": "2020-01-01",
-    "tags": [
-      "银河恶魔城巅峰",
-      "圣巢",
-      "小骑士",
-      "丝之歌",
-      "神作"
-    ],
-    "summary": "银河恶魔城类型的无上丰碑。精雕细琢的昆虫王国地下世界、手绘哥特暗黑美学与富有挑战性的 BOSS 战体验。",
     "subject_type": 4,
     "source": "curated_steam"
   },

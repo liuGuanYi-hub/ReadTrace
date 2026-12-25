@@ -59,17 +59,6 @@
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            canvas.drawText(&quot;★ ${String.format(&quot;%.1f&quot;, book.rating)}&quot;, width / 2f, 578f, ratingTextPaint)"
-        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="176"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
         errorLine1="        return String.format(&quot;%02d:%02d&quot;, totalSec / 60, totalSec % 60)"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -604,17 +593,6 @@
             file="src/main/java/com/example/readtrace/widget/GlassRefractionOverlay.kt"
             line="88"
             column="28"/>
-    </issue>
-
-    <issue
-        id="DrawAllocation"
-        message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)"
-        errorLine1="                    LinearGradient("
-        errorLine2="                    ^">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="513"
-            column="21"/>
     </issue>
 
     <issue
@@ -1159,17 +1137,6 @@
     <issue
         id="DisableBaselineAlignment"
         message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance"
-        errorLine1="    &lt;LinearLayout"
-        errorLine2="     ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="20"
-            column="6"/>
-    </issue>
-
-    <issue
-        id="DisableBaselineAlignment"
-        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance"
         errorLine1="            &lt;LinearLayout"
         errorLine2="             ~~~~~~~~~~~~">
         <location
@@ -1345,17 +1312,6 @@
 
     <issue
         id="Overdraw"
-        message="Possible overdraw: Root element paints background `#11161B` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)"
-        errorLine1="    android:background=&quot;#11161B&quot;>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="6"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
         message="Possible overdraw: Root element paints background `#12100E` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)"
         errorLine1="    android:background=&quot;#12100E&quot;>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -1444,17 +1400,6 @@
 
     <issue
         id="Overdraw"
-        message="Possible overdraw: Root element paints background `@color/readtrace_background` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)"
-        errorLine1="    android:background=&quot;@color/readtrace_background&quot;>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="8"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
         message="Possible overdraw: Root element paints background `#05070B` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)"
         errorLine1="    android:background=&quot;#05070B&quot;>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -1527,17 +1472,6 @@
         <location
             file="src/main/res/layout/activity_webdav_config.xml"
             line="8"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `#0A0C10` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)"
-        errorLine1="    android:background=&quot;#0A0C10&quot;>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="7"
             column="5"/>
     </issue>
 
@@ -1638,17 +1572,6 @@
             file="src/main/res/layout/activity_curator_profile_edit.xml"
             line="8"
             column="6"/>
-    </issue>
-
-    <issue
-        id="UselessParent"
-        message="This `LinearLayout` layout or its `LinearLayout` parent is unnecessary; transfer the `background` attribute to the other view"
-        errorLine1="        &lt;LinearLayout"
-        errorLine2="         ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="36"
-            column="10"/>
     </issue>
 
     <issue
@@ -3597,94 +3520,6 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        val color: Int = Color.parseColor(&quot;#4DEEEA&quot;),"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="48"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        val color: Int = Color.parseColor(&quot;#4DEEEA&quot;),"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="48"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                MediaType.MUSIC -> Color.parseColor(&quot;#88A4B8&quot;) // 霁蓝水墨"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="174"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                MediaType.BOOK -> Color.parseColor(&quot;#C8A265&quot;)  // 沉香暖金"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="175"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                MediaType.ANIME -> Color.parseColor(&quot;#D48590&quot;) // 浅绯樱粉"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="176"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                MediaType.MOVIE -> Color.parseColor(&quot;#8E80A8&quot;) // 幽兰微紫"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="177"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                MediaType.GAME -> Color.parseColor(&quot;#6FA886&quot;)  // 苍竹松绿"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="178"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                intArrayOf(Color.WHITE, node.color, Color.parseColor(&quot;#141A22&quot;)),"
-        errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="197"
-            column="53"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
         errorLine1="                    t.setTextColor(if (isSelected) Color.WHITE else Color.parseColor(&quot;#E8E2D9&quot;))"
         errorLine2="                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -5121,270 +4956,6 @@
             file="src/main/java/com/example/readtrace/widget/FlowLayout.kt"
             line="56"
             column="17"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="81"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.BOOK -> Pair(Color.parseColor(&quot;#1C2833&quot;), Color.parseColor(&quot;#0E1626&quot;))"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="86"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.BOOK -> Pair(Color.parseColor(&quot;#1C2833&quot;), Color.parseColor(&quot;#0E1626&quot;))"
-        errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="86"
-            column="65"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.ANIME -> Pair(Color.parseColor(&quot;#341B2D&quot;), Color.parseColor(&quot;#150A13&quot;))"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="87"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.ANIME -> Pair(Color.parseColor(&quot;#341B2D&quot;), Color.parseColor(&quot;#150A13&quot;))"
-        errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="87"
-            column="66"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.MOVIE -> Pair(Color.parseColor(&quot;#2C1820&quot;), Color.parseColor(&quot;#120A0E&quot;))"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="88"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.MOVIE -> Pair(Color.parseColor(&quot;#2C1820&quot;), Color.parseColor(&quot;#120A0E&quot;))"
-        errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="88"
-            column="66"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.GAME -> Pair(Color.parseColor(&quot;#17252A&quot;), Color.parseColor(&quot;#0B1316&quot;))"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="89"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.GAME -> Pair(Color.parseColor(&quot;#17252A&quot;), Color.parseColor(&quot;#0B1316&quot;))"
-        errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="89"
-            column="65"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.MUSIC -> Pair(Color.parseColor(&quot;#2A1E17&quot;), Color.parseColor(&quot;#140E0A&quot;))"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="90"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.MUSIC -> Pair(Color.parseColor(&quot;#2A1E17&quot;), Color.parseColor(&quot;#140E0A&quot;))"
-        errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="90"
-            column="66"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#D4AF37&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="103"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#D4AF37&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="103"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#C8D6E5&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="121"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#C8D6E5&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="121"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `Canvas.withTranslation` instead?"
-        errorLine1="        canvas.save()"
-        errorLine2="        ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="144"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#A0B2C6&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="152"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#A0B2C6&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="152"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                color = Color.parseColor(&quot;#D4AF37&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="162"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                color = Color.parseColor(&quot;#D4AF37&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="162"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                color = Color.parseColor(&quot;#1A1A1A&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="170"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="                color = Color.parseColor(&quot;#1A1A1A&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="170"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#576574&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="181"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            color = Color.parseColor(&quot;#576574&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTextureHelper.kt"
-            line="181"
-            column="21"/>
     </issue>
 
     <issue
@@ -7123,358 +6694,6 @@
             file="src/main/java/com/example/readtrace/widget/MediaTimelineScrollView.kt"
             line="817"
             column="22"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            Triple(-dpToPx(380f), -dpToPx(320f), Color.parseColor(&quot;#E07A5F&quot;)),"
-        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="133"
-            column="50"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            Triple(dpToPx(380f), -dpToPx(320f), Color.parseColor(&quot;#9B5DE5&quot;)),"
-        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="134"
-            column="49"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            Triple(-dpToPx(360f), dpToPx(360f), Color.parseColor(&quot;#F4A261&quot;)),"
-        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="135"
-            column="49"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            Triple(dpToPx(380f), dpToPx(340f), Color.parseColor(&quot;#00BBF9&quot;)),"
-        errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="136"
-            column="48"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.BOOK to Color.parseColor(&quot;#E07A5F&quot;), // 珊瑚琥珀"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="334"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.ANIME to Color.parseColor(&quot;#9B5DE5&quot;), // 幻境紫罗兰"
-        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="335"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.MOVIE to Color.parseColor(&quot;#F4A261&quot;), // 光影落日金"
-        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="336"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.GAME to Color.parseColor(&quot;#00BBF9&quot;), // 赛博冰川青"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="337"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            MediaType.MUSIC to Color.parseColor(&quot;#81B29A&quot;), // 灵息翡翠绿"
-        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="338"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            val baseColor = mediaPalette[mediaType] ?: Color.parseColor(&quot;#E07A5F&quot;)"
-        errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="346"
-            column="56"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#FFFFFF&quot;) else Color.parseColor(&quot;#E6E1D8&quot;)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="644"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#FFFFFF&quot;) else Color.parseColor(&quot;#E6E1D8&quot;)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="644"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#FFFFFF&quot;) else Color.parseColor(&quot;#E6E1D8&quot;)"
-        errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="644"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#FFFFFF&quot;) else Color.parseColor(&quot;#E6E1D8&quot;)"
-        errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="644"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#141312&quot;) else Color.parseColor(&quot;#3C342C&quot;)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="646"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#141312&quot;) else Color.parseColor(&quot;#3C342C&quot;)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="646"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#141312&quot;) else Color.parseColor(&quot;#3C342C&quot;)"
-        errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="646"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isSelected) Color.parseColor(&quot;#141312&quot;) else Color.parseColor(&quot;#3C342C&quot;)"
-        errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="646"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#E6262420&quot;) else Color.parseColor(&quot;#F5FFFFFF&quot;)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="664"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#E6262420&quot;) else Color.parseColor(&quot;#F5FFFFFF&quot;)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="664"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#E6262420&quot;) else Color.parseColor(&quot;#F5FFFFFF&quot;)"
-        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="664"
-            column="61"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#E6262420&quot;) else Color.parseColor(&quot;#F5FFFFFF&quot;)"
-        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="664"
-            column="61"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#9912151D&quot;) else Color.parseColor(&quot;#B3FFFFFF&quot;)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="666"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#9912151D&quot;) else Color.parseColor(&quot;#B3FFFFFF&quot;)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="666"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#9912151D&quot;) else Color.parseColor(&quot;#B3FFFFFF&quot;)"
-        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="666"
-            column="61"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="            if (isNight) Color.parseColor(&quot;#9912151D&quot;) else Color.parseColor(&quot;#B3FFFFFF&quot;)"
-        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="666"
-            column="61"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        private val SKELETON_LINE_NIGHT = Color.parseColor(&quot;#506072&quot;)"
-        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="687"
-            column="43"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        private val SKELETON_LINE_DAY = Color.parseColor(&quot;#BDB2A3&quot;)"
-        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="688"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        private val AMBIENT_PARTICLE_DAY = Color.parseColor(&quot;#9E9282&quot;)"
-        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="689"
-            column="44"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        private val SKY_NIGHT = Color.parseColor(&quot;#080B11&quot;)"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="690"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        private val SKY_DAY = Color.parseColor(&quot;#F5F1E8&quot;)"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="691"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        private val FOCUS_RING_COLOR = Color.parseColor(&quot;#FFD166&quot;)"
-        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="692"
-            column="40"/>
     </issue>
 
     <issue
@@ -11791,17 +11010,6 @@
 
     <issue
         id="ClickableViewAccessibility"
-        message="Custom view `CosmicGravityGraphView` overrides `onTouchEvent` but not `performClick`"
-        errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {"
-        errorLine2="                 ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/CosmicGravityGraphView.kt"
-            line="471"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
         message="Custom view `CulturalPassportView` overrides `onTouchEvent` but not `performClick`"
         errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {"
         errorLine2="                 ~~~~~~~~~~~~">
@@ -11846,17 +11054,6 @@
 
     <issue
         id="ClickableViewAccessibility"
-        message="`GalleryTouchHandler#onTouch` should call `View#performClick` when a click is detected"
-        errorLine1="    override fun onTouch(v: View, event: MotionEvent): Boolean {"
-        errorLine2="                 ~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/gallery3d/GalleryTouchHandler.kt"
-            line="50"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
         message="Custom view `GameCartridgePosterView` overrides `onTouchEvent` but not `performClick`"
         errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {"
         errorLine2="                 ~~~~~~~~~~~~">
@@ -11896,17 +11093,6 @@
         <location
             file="src/main/java/com/example/readtrace/widget/HolographicRatingView.kt"
             line="141"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="Custom view `MindprintConstellationView` overrides `onTouchEvent` but not `performClick`"
-        errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {"
-        errorLine2="                 ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/widget/MindprintConstellationView.kt"
-            line="448"
             column="18"/>
     </issue>
 
@@ -11968,17 +11154,6 @@
     <issue
         id="ContentDescription"
         message="Missing `contentDescription` attribute on image"
-        errorLine1="                &lt;ImageView"
-        errorLine2="                 ~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="120"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
         errorLine1="                        &lt;ImageView"
         errorLine2="                         ~~~~~~~~~">
         <location
@@ -11995,17 +11170,6 @@
         <location
             file="src/main/res/layout/dialog_book_hologram_peek.xml"
             line="17"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
-        errorLine1="        &lt;ImageView"
-        errorLine2="         ~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="172"
             column="10"/>
     </issue>
 
@@ -12590,50 +11754,6 @@
             file="src/main/java/com/example/readtrace/community/ui/CommunityGalleryActivity.kt"
             line="143"
             column="29"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        constellationSubtitle.text = &quot;共聚联 ${books.size} 颗精神星辰 · 极光脉冲交织&quot;"
-        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/ui/fragment/ConstellationFragment.kt"
-            line="144"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        nodeTitle.text = &quot;${book.mediaType.emoji} 《${book.title}》&quot;"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/ui/fragment/ConstellationFragment.kt"
-            line="150"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        nodeMeta.text = &quot;${book.author ?: &quot;未知作者&quot;} · 思想 ${mindprint.depthScore} · 情感 ${mindprint.emotionScore}&quot;"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/ui/fragment/ConstellationFragment.kt"
-            line="151"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        tvGalaxySubtitle.text = &quot;共收录 ${allBooks.size} 部 · 呈现星等最高的 $shownCount 部 · 拖拽/点击天体&quot;"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/CosmicGalaxyActivity.kt"
-            line="90"
-            column="33"/>
     </issue>
 
     <issue
@@ -13404,50 +12524,6 @@
             file="src/main/java/com/example/readtrace/ui/fragment/MemoirFragment.kt"
             line="173"
             column="75"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            &quot;共汇聚 ${books.size} 颗心智星辰 · 拖拽漫游星空&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/MindprintConstellationActivity.kt"
-            line="154"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        findViewById&lt;TextView>(R.id.starBookTitle).text = &quot;${book.mediaType.emoji} 《${book.title}》&quot;"
-        errorLine2="                                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/MindprintConstellationActivity.kt"
-            line="165"
-            column="59"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        findViewById&lt;TextView>(R.id.starBookAuthor).text = &quot;${book.author ?: getString(R.string.unknown_author)} · ${book.category ?: &quot;典藏&quot;}&quot;"
-        errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/MindprintConstellationActivity.kt"
-            line="166"
-            column="60"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            crossMediaText.text = &quot;✨ 跨媒介共鸣：${peer.book.mediaType.emoji}《${peer.book.title}》${edge.similarity}%\n(${edge.resonanceTrait})&quot;"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/readtrace/MindprintConstellationActivity.kt"
-            line="187"
-            column="35"/>
     </issue>
 
     <issue
@@ -14915,83 +13991,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;🪐 跨媒介心智星图&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;🪐 跨媒介心智星图&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="49"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;528Hz 治愈微波 · 拖拽牵引天体 · 点击查看详情&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;528Hz 治愈微波 · 拖拽牵引天体 · 点击查看详情&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="60"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;💽 音乐·夜鹿&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;💽 音乐·夜鹿&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="100"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;🌸 番剧·芙莉莲&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;🌸 番剧·芙莉莲&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="111"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;📖 哲学文学&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;📖 哲学文学&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="122"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;🎬 影视&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;🎬 影视&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="133"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;🎮 游戏&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;🎮 游戏&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_cosmic_galaxy.xml"
-            line="144"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;🖼️&quot;, should use `@string` resource"
         errorLine1="                        android:text=&quot;🖼️&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~">
@@ -16274,50 +15273,6 @@
         <location
             file="src/main/res/layout/activity_media_timeline_scroll.xml"
             line="132"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;🌌 阅痕 · 心智认知星系&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;🌌 阅痕 · 心智认知星系&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="47"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;✕&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;✕&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="174"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;🚀 漫游聚焦&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;🚀 漫游聚焦&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="209"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;🎨 双生微卡&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;🎨 双生微卡&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_mindprint_constellation.xml"
-            line="222"
             column="17"/>
     </issue>
 
@@ -18211,105 +17166,6 @@
             file="src/main/res/layout/dialog_work_picker_bottom_sheet.xml"
             line="247"
             column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;🌌 跨媒介心智星系&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;🌌 跨媒介心智星系&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="46"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;⛶ 全屏漫游&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;⛶ 全屏漫游&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="62"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;全景星系&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;全景星系&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="96"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;文学 📚&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;文学 📚&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="106"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;番剧 🌸&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;番剧 🌸&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="116"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;影视 🎬&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;影视 🎬&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="126"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;游戏 🎮&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;游戏 🎮&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="136"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;双生共鸣 ✨&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;双生共鸣 ✨&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="146"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;查看&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;查看&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_constellation.xml"
-            line="216"
-            column="13"/>
     </issue>
 
     <issue

@@ -1199,164 +1199,20 @@ class BookDetailActivity : AppCompatActivity() {
         val emptyView = findViewById<TextView>(R.id.detailTimelineEmpty)
         container.removeAllViews()
 
-        val events = mutableListOf<com.example.readtrace.model.TimelineEvent>()
-
-        // 媒介适配文案：番剧/影视/游戏/音乐不再使用"全书/阅读"类书籍字眼
-        val startTitle = when (book.mediaType) {
-            MediaType.BOOK -> "启程 · 翻开扉页"
-            MediaType.ANIME -> "启程 · 点开第一话"
-            MediaType.MOVIE -> "启程 · 熄灯开场"
-            MediaType.GAME -> "启程 · 开机启程"
-            MediaType.MUSIC -> "启程 · 戴上耳机开听"
+        val filter = when (currentTimelineFilter) {
+            TimelineFilter.ALL -> com.example.readtrace.ui.detail.DetailTimelineBuilder.Filter.ALL
+            TimelineFilter.SESSIONS_ONLY -> com.example.readtrace.ui.detail.DetailTimelineBuilder.Filter.SESSIONS_ONLY
+            TimelineFilter.NOTES_ONLY -> com.example.readtrace.ui.detail.DetailTimelineBuilder.Filter.NOTES_ONLY
         }
-        val startContent = when (book.mediaType) {
-            MediaType.BOOK -> "初读期待与相遇"
-            MediaType.ANIME -> "初看期待与相遇"
-            MediaType.MOVIE -> "初看期待与相遇"
-            MediaType.GAME -> "初玩期待与相遇"
-            MediaType.MUSIC -> "初听期待与相遇"
-        }
-        val focusVerb = when (book.mediaType) {
-            MediaType.BOOK -> "阅读"
-            MediaType.ANIME -> "追番"
-            MediaType.MOVIE -> "观影"
-            MediaType.GAME -> "游玩"
-            MediaType.MUSIC -> "聆听"
-        }
-        val progressPrefix = if (book.mediaType == MediaType.BOOK) "读至" else "进度"
-        val outlineIcon = book.mediaType.emoji
-        val outlineUnit = when (book.mediaType) {
-            MediaType.BOOK -> "章"
-            MediaType.ANIME -> "话"
-            MediaType.MOVIE -> "幕"
-            MediaType.GAME -> "章"
-            MediaType.MUSIC -> "首"
-        }
-        val outlineSubtitle = when (book.mediaType) {
-            MediaType.BOOK -> "全书大纲脉络"
-            MediaType.ANIME -> "全剧集脉络"
-            MediaType.MOVIE -> "全片脉络"
-            MediaType.GAME -> "全程流程脉络"
-            MediaType.MUSIC -> "全曲目脉络"
-        }
-        val finishTitle = when (book.mediaType) {
-            MediaType.BOOK -> "终章 · 全书完读复盘"
-            MediaType.ANIME -> "终章 · 全剧补完复盘"
-            MediaType.MOVIE -> "落幕 · 观影终章复盘"
-            MediaType.GAME -> "终章 · 全作通关复盘"
-            MediaType.MUSIC -> "终章 · 全曲听完复盘"
-        }
-
-        // 1. 初读起点（日期为占位文本如「待整理」时不再拼接时间后缀）
-        if (!book.startDate.isNullOrBlank()) {
-            val startDate = book.startDate.trim()
-            val startValid = TIMELINE_DATE_PATTERN.matches(startDate)
-            events.add(
-                com.example.readtrace.model.TimelineEvent(
-                    id = "start_${book.id}",
-                    type = com.example.readtrace.model.TimelineEventType.START_READING,
-                    timestamp = if (startValid) startDate + "T08:00:00" else book.createdAt,
-                    title = startTitle,
-                    subtitle = "当前状态：${book.mediaType.getStatusLabel(book.status)} · 载体：${book.mediaType.displayName}",
-                    content = startContent,
-                    extraMeta = book.category?.let { "分类：$it" },
-                    pendingTime = !startValid,
-                ),
-            )
-        }
-
-        // 2. 专注阅读打卡
-        sessions.forEach { session ->
-            events.add(
-                com.example.readtrace.model.TimelineEvent(
-                    id = "session_${session.id}",
-                    type = com.example.readtrace.model.TimelineEventType.READING_SESSION,
-                    timestamp = session.createdAt,
-                    title = "专注$focusVerb ${session.durationMinutes} 分钟",
-                    subtitle = session.pagesRead?.takeIf { it.isNotBlank() }?.let { "$progressPrefix：$it" },
-                    content = session.thought,
-                    extraMeta = "打卡记录",
-                    rawId = session.id,
-                ),
-            )
-        }
-
-        // 3. 灵感与高光摘录
-        notes.forEach { note ->
-            val positionMeta = notePositionLabel(note.page, note.chapter, book.mediaType)
-
-            events.add(
-                com.example.readtrace.model.TimelineEvent(
-                    id = "note_${note.id}",
-                    type = com.example.readtrace.model.TimelineEventType.NOTE_QUOTE,
-                    timestamp = note.createdAt,
-                    title = "[${note.noteType.displayName}] 灵感火花",
-                    subtitle = positionMeta.takeIf { it.isNotEmpty() },
-                    content = note.content,
-                    extraMeta = "点击制作金句海报",
-                    rawId = note.id,
-                ),
-            )
-        }
-
-        // 4. 空间叙事地标
-        locations.forEach { loc ->
-            events.add(
-                com.example.readtrace.model.TimelineEvent(
-                    id = "loc_${loc.id}",
-                    type = com.example.readtrace.model.TimelineEventType.LOCATION_DISCOVERED,
-                    timestamp = loc.createdAt,
-                    title = "空间地点：${loc.name}",
-                    subtitle = loc.locationType + (loc.coordinates?.let { " · $it" } ?: ""),
-                    content = loc.description,
-                    extraMeta = loc.significance?.let { "象征：$it" },
-                    rawId = loc.id,
-                ),
-            )
-        }
-
-        // 5. 章节大纲脑图
-        outlines.forEach { outline ->
-            events.add(
-                com.example.readtrace.model.TimelineEvent(
-                    id = "outline_${outline.id}",
-                    type = com.example.readtrace.model.TimelineEventType.OUTLINE_CHAPTER,
-                    timestamp = outline.createdAt,
-                    title = "$outlineIcon 第 ${outline.chapterOrder} $outlineUnit：${outline.title}",
-                    subtitle = outlineSubtitle,
-                    content = outline.summary,
-                    extraMeta = outline.keyTakeaways?.let { "思想精髓：$it" },
-                    rawId = outline.id,
-                ),
-            )
-        }
-
-        // 6. 完读与深度复盘（日期为占位文本时退回更新时间排序，并标记待整理）
-        if (!book.finishDate.isNullOrBlank() || book.status == BookStatus.FINISHED) {
-            val finishDate = book.finishDate?.trim()
-            val finishValid = finishDate != null && TIMELINE_DATE_PATTERN.matches(finishDate)
-            events.add(
-                com.example.readtrace.model.TimelineEvent(
-                    id = "finish_${book.id}",
-                    type = com.example.readtrace.model.TimelineEventType.FINISH_REVIEW,
-                    timestamp = if (finishValid) finishDate + "T23:59:59" else book.updatedAt,
-                    title = finishTitle,
-                    subtitle = book.rating?.let { "个人评分：${String.format(Locale.getDefault(), "%.1f", it)} / 10" } ?: book.mediaType.finishedLabel,
-                    content = book.review?.takeIf { it.isNotBlank() } ?: book.shortComment,
-                    extraMeta = "书摘与笔记",
-                    pendingTime = book.finishDate != null && !finishValid,
-                ),
-            )
-        }
-
-        // 按发生时间排序
-        events.sort()
-
-        val filteredEvents = when (currentTimelineFilter) {
-            TimelineFilter.ALL -> events
-            TimelineFilter.SESSIONS_ONLY -> events.filter { it.type == com.example.readtrace.model.TimelineEventType.READING_SESSION }
-            TimelineFilter.NOTES_ONLY -> events.filter { it.type == com.example.readtrace.model.TimelineEventType.NOTE_QUOTE }
-        }
+        val filteredEvents = com.example.readtrace.ui.detail.DetailTimelineBuilder.build(
+            book = book,
+            sessions = sessions,
+            notes = notes,
+            locations = locations,
+            outlines = outlines,
+            filter = filter,
+            notePositionLabel = ::notePositionLabel,
+        )
 
         if (filteredEvents.isEmpty()) {
             emptyView.visibility = View.VISIBLE
@@ -1459,74 +1315,23 @@ class BookDetailActivity : AppCompatActivity() {
         }
 
         try {
-            // P3 内存保护：主线程采样时若高度超限（如多笔记巨长轴）按比例缩放至 ≤4096px，防止 OOM
-            val maxDimension = 4096f
-            val rawHeight = timelineView.height.toFloat()
-            val scale = if (rawHeight > maxDimension) maxDimension / rawHeight else 1.0f
-            val targetWidth = (timelineView.width * scale).toInt().coerceAtLeast(1)
-            val targetHeight = (timelineView.height * scale).toInt().coerceAtLeast(1)
-
-            val bitmap = android.graphics.Bitmap.createBitmap(
-                targetWidth,
-                targetHeight,
-                android.graphics.Bitmap.Config.ARGB_8888,
+            val bitmap = com.example.readtrace.ui.detail.DetailPosterExporter.captureTimelineBitmap(
+                timelineView,
+                posterTheme.canvasColor,
             )
-            val canvas = android.graphics.Canvas(bitmap)
-            canvas.drawColor(posterTheme.canvasColor)
-            if (scale < 1.0f) {
-                canvas.scale(scale, scale)
-            }
-            val padPx = dpToPx(12)
-            canvas.save()
-            timelineView.draw(canvas)
-            canvas.restore()
-            @Suppress("UNUSED_VARIABLE") val _pad = padPx
             pendingTimelineBitmap = bitmap
-
-            val bookName = currentBook?.title?.replace(" ", "_") ?: "book"
-            val filename = "ReadTrace_Timeline_${bookName}_${System.currentTimeMillis()}.png"
+            val bookTitle = currentBook?.title ?: "book"
+            val filename = "ReadTrace_Timeline_${bookTitle.replace(" ", "_")}_${System.currentTimeMillis()}.png"
 
             runOnIo({
-                var success = false
-                runCatching {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                        val resolver = contentResolver
-                        val contentValues = android.content.ContentValues().apply {
-                            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/ReadTrace")
-                        }
-                        val imageUri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                        if (imageUri != null) {
-                            resolver.openOutputStream(imageUri)?.use { fos ->
-                                success = bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos)
-                            }
-                        }
-                    } else {
-                        val imagesDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES).toString() + "/ReadTrace"
-                        val file = java.io.File(imagesDir)
-                        if (!file.exists()) file.mkdirs()
-                        val imageFile = java.io.File(file, filename)
-                        java.io.FileOutputStream(imageFile).use { fos ->
-                            success = bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos)
-                        }
-                    }
-                }.onFailure { e ->
-                    e.printStackTrace()
-                }
-
-                success
+                com.example.readtrace.ui.detail.DetailPosterExporter.savePngToGallery(this, bitmap, filename)
             }) { success ->
                 if (success) {
-                    ElegantConfirmDialog.show(
-                        activity = this,
-                        title = "时间轴长图已生成",
-                        message = "心路长图已保存至系统相册，是否立即分享？",
-                        confirmText = "立即分享",
-                        cancelText = "稍后再说",
-                        isDanger = false,
-                        posterTheme = posterTheme,
-                        onConfirm = { shareTimelineBitmap(bitmap) },
+                    com.example.readtrace.ui.detail.DetailPosterExporter.promptShareTimeline(
+                        this,
+                        bookTitle,
+                        bitmap,
+                        posterTheme,
                     )
                 } else {
                     Toast.makeText(this, "导出长图失败，请稍后重试", Toast.LENGTH_SHORT).show()
@@ -1535,34 +1340,6 @@ class BookDetailActivity : AppCompatActivity() {
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, "生成长图出现异常: ${e.message}", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun shareTimelineBitmap(bitmap: android.graphics.Bitmap) {
-        if (bitmap.isRecycled) {
-            Toast.makeText(this, "图片已释放，请重新点击导出", Toast.LENGTH_SHORT).show()
-            return
-        }
-        try {
-            val cachePath = java.io.File(cacheDir, "images")
-            cachePath.mkdirs()
-            val file = java.io.File(cachePath, "share_timeline.png")
-            val stream = java.io.FileOutputStream(file)
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)
-            stream.close()
-
-            val contentUri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, contentUri)
-                putExtra(Intent.EXTRA_SUBJECT, "《${currentBook?.title}》心路历程 · 阅痕 ReadTrace")
-                putExtra(Intent.EXTRA_TEXT, "我在《${currentBook?.title}》留下的阅读记录。")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(shareIntent, "分享心路长图"))
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "分享长图失败", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -2457,256 +2234,12 @@ class BookDetailActivity : AppCompatActivity() {
     private fun exportMindprintWidgetCard(theme: com.example.readtrace.model.WidgetCardTheme = com.example.readtrace.model.WidgetCardTheme.ALABASTER_PAPER) {
         val book = currentBook ?: return
         val mindprint = databaseHelper.getMindprint(book.id)
-
-        try {
-            val width = 1080
-            val height = 1080
-            val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-            val canvas = android.graphics.Canvas(bitmap)
-
-            val bgColor = theme.bgColor
-            val cardBgColor = theme.cardBgColor
-            val strokeColor = theme.strokeColor
-            val textPrimaryColor = theme.textPrimaryColor
-            val textMutedColor = theme.textMutedColor
-            val accentColor = theme.accentColor
-
-            // 1. 背景底色
-            canvas.drawColor(bgColor)
-
-            // 2. 居中微卡 (Margin 48px, CornerRadius 44px)
-            val cardRect = android.graphics.RectF(48f, 48f, width - 48f, height - 48f)
-            val cardPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = cardBgColor
-                style = android.graphics.Paint.Style.FILL
-            }
-            canvas.drawRoundRect(cardRect, 44f, 44f, cardPaint)
-
-            val strokePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = strokeColor
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 3f
-            }
-            canvas.drawRoundRect(cardRect, 44f, 44f, strokePaint)
-
-            // 3. 顶部 Header
-            val headerPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = accentColor
-                textSize = 30f
-                isFakeBoldText = true
-            }
-            canvas.drawText("阅痕 · 作品微卡", 96f, 126f, headerPaint)
-
-            val subHeaderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = textMutedColor
-                textSize = 24f
-                textAlign = android.graphics.Paint.Align.RIGHT
-            }
-            val dateStr = java.text.SimpleDateFormat("yyyy.MM.dd", java.util.Locale.getDefault()).format(java.util.Date())
-            canvas.drawText(dateStr, width - 96f, 126f, subHeaderPaint)
-
-            // 4. 左侧作品档案信息
-            val titlePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = textPrimaryColor
-                textSize = 46f
-                isFakeBoldText = true
-            }
-            val shortTitle = if (book.title.length > 12) book.title.take(11) + "…" else book.title
-            canvas.drawText("《$shortTitle》", 96f, 210f, titlePaint)
-
-            val authorPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = textMutedColor
-                textSize = 28f
-            }
-            val authorStr = "${book.mediaType.emoji} ${book.author ?: "未知作者"} · ${book.category ?: "精选"}"
-            canvas.drawText(authorStr, 96f, 260f, authorPaint)
-
-            // 左侧心智评语与指标徽章
-            val badgeBoxPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = theme.pillBgColor
-                style = android.graphics.Paint.Style.FILL
-            }
-            val badgeTextPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = accentColor
-                textSize = 24f
-                isFakeBoldText = true
-            }
-
-            val p1 = "深度 ${mindprint.depthScore} · 文笔 ${mindprint.artistryScore}"
-            val p2 = "情感 ${mindprint.emotionScore} · 逻辑 ${mindprint.logicScore}"
-            val p3 = "门槛 ${mindprint.difficultyScore} · 治愈 ${mindprint.healingScore}"
-
-            canvas.drawRoundRect(android.graphics.RectF(96f, 310f, 520f, 368f), 18f, 18f, badgeBoxPaint)
-            canvas.drawText(p1, 114f, 348f, badgeTextPaint)
-
-            canvas.drawRoundRect(android.graphics.RectF(96f, 388f, 520f, 446f), 18f, 18f, badgeBoxPaint)
-            canvas.drawText(p2, 114f, 426f, badgeTextPaint)
-
-            canvas.drawRoundRect(android.graphics.RectF(96f, 466f, 520f, 524f), 18f, 18f, badgeBoxPaint)
-            canvas.drawText(p3, 114f, 504f, badgeTextPaint)
-
-            // 左下方短评金句
-            val quoteContent = book.shortComment?.takeIf { it.isNotBlank() }
-                ?: book.review?.takeIf { it.isNotBlank() }
-                ?: "暂无短评"
-            val quotePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = textMutedColor
-                textSize = 26f
-            }
-            val qLine = if (quoteContent.length > 16) quoteContent.take(15) + "…" else quoteContent
-            canvas.drawText("短评：", 96f, 600f, badgeTextPaint)
-            canvas.drawText(qLine, 96f, 646f, quotePaint)
-
-            // 底部水印
-            val footerPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = textMutedColor
-                textSize = 22f
-                letterSpacing = 0.1f
-            }
-            canvas.drawText("READTRACE · ${theme.name}", 96f, 980f, footerPaint)
-
-            // 5. 右侧原生绘制六维心智雷达
-            val radarCenterX = 780f
-            val radarCenterY = 560f
-            val radarRadius = 210f
-
-            val webPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = theme.radarWebColor
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 2.5f
-            }
-            val axisPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = theme.radarAxisColor
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 2.5f
-            }
-            val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = theme.radarFillColor
-                style = android.graphics.Paint.Style.FILL
-            }
-            val strokeRadarPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = theme.radarStrokeColor
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 5f
-            }
-            val dotPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = theme.radarDotColor
-                style = android.graphics.Paint.Style.FILL
-            }
-            val labelRadarPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = textPrimaryColor
-                textSize = 24f
-                textAlign = android.graphics.Paint.Align.CENTER
-                isFakeBoldText = true
-            }
-
-            val scores = floatArrayOf(
-                mindprint.depthScore.toFloat(),
-                mindprint.artistryScore.toFloat(),
-                mindprint.emotionScore.toFloat(),
-                mindprint.logicScore.toFloat(),
-                mindprint.difficultyScore.toFloat(),
-                mindprint.healingScore.toFloat(),
-            )
-            val labels = arrayOf("思想", "文笔", "情感", "逻辑", "门槛", "治愈")
-
-            // 绘制 4 层蛛网多边形
-            for (level in 1..4) {
-                val r = radarRadius * (level / 4f)
-                val path = android.graphics.Path()
-                for (i in 0 until 6) {
-                    val angle = (Math.PI / 3 * i - Math.PI / 2).toFloat()
-                    val px = radarCenterX + r * Math.cos(angle.toDouble()).toFloat()
-                    val py = radarCenterY + r * Math.sin(angle.toDouble()).toFloat()
-                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-                }
-                path.close()
-                canvas.drawPath(path, webPaint)
-            }
-
-            // 绘制 6 条放射轴线及标签
-            for (i in 0 until 6) {
-                val angle = (Math.PI / 3 * i - Math.PI / 2).toFloat()
-                val ax = radarCenterX + radarRadius * Math.cos(angle.toDouble()).toFloat()
-                val ay = radarCenterY + radarRadius * Math.sin(angle.toDouble()).toFloat()
-                canvas.drawLine(radarCenterX, radarCenterY, ax, ay, axisPaint)
-
-                val lx = radarCenterX + (radarRadius + 44f) * Math.cos(angle.toDouble()).toFloat()
-                val ly = radarCenterY + (radarRadius + 44f) * Math.sin(angle.toDouble()).toFloat() + 8f
-                canvas.drawText(labels[i], lx, ly, labelRadarPaint)
-            }
-
-            // 绘制心智数据多边形
-            val polyPath = android.graphics.Path()
-            for (i in 0 until 6) {
-                val angle = (Math.PI / 3 * i - Math.PI / 2).toFloat()
-                val r = radarRadius * (scores[i] / 10f).coerceIn(0.1f, 1f)
-                val px = radarCenterX + r * Math.cos(angle.toDouble()).toFloat()
-                val py = radarCenterY + r * Math.sin(angle.toDouble()).toFloat()
-                if (i == 0) polyPath.moveTo(px, py) else polyPath.lineTo(px, py)
-            }
-            polyPath.close()
-            canvas.drawPath(polyPath, fillPaint)
-            canvas.drawPath(polyPath, strokeRadarPaint)
-
-            for (i in 0 until 6) {
-                val angle = (Math.PI / 3 * i - Math.PI / 2).toFloat()
-                val r = radarRadius * (scores[i] / 10f).coerceIn(0.1f, 1f)
-                val px = radarCenterX + r * Math.cos(angle.toDouble()).toFloat()
-                val py = radarCenterY + r * Math.sin(angle.toDouble()).toFloat()
-                canvas.drawCircle(px, py, 9f, dotPaint)
-            }
-
-            // 6. 保存至相册与分享
-            val bookName = book.title.replace(" ", "_")
-            val filename = "ReadTrace_Widget_${theme.name}_${bookName}_${System.currentTimeMillis()}.png"
-            var fos: java.io.OutputStream? = null
-            var imageUri: android.net.Uri? = null
-
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                val resolver = contentResolver
-                val contentValues = android.content.ContentValues().apply {
-                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/ReadTrace")
-                }
-                imageUri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                if (imageUri != null) {
-                    fos = resolver.openOutputStream(imageUri)
-                }
-            } else {
-                val imagesDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES).toString() + "/ReadTrace"
-                val file = java.io.File(imagesDir)
-                if (!file.exists()) file.mkdirs()
-                val imgFile = java.io.File(imagesDir, filename)
-                fos = java.io.FileOutputStream(imgFile)
-                imageUri = androidx.core.content.FileProvider.getUriForFile(
-                    this,
-                    "$packageName.fileprovider",
-                    imgFile,
-                )
-            }
-
-            if (fos != null && imageUri != null) {
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos)
-                fos.flush()
-                fos.close()
-                Toast.makeText(this, "已导出「${theme.displayName}」锁屏微卡至相册", Toast.LENGTH_SHORT).show()
-
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "image/png"
-                    putExtra(Intent.EXTRA_STREAM, imageUri)
-                    putExtra(Intent.EXTRA_TEXT, "《${book.title}》的「${theme.displayName}」评分卡片。")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(shareIntent, "分享「${theme.displayName}」锁屏微卡"))
-            } else {
-                Toast.makeText(this, "保存微卡失败，请重试", Toast.LENGTH_SHORT).show()
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "生成微卡异常: ${e.message}", Toast.LENGTH_SHORT).show()
-        }
+        com.example.readtrace.ui.detail.DetailPosterExporter.exportMindprintWidgetCard(
+            activity = this,
+            book = book,
+            mindprint = mindprint,
+            theme = theme,
+        )
     }
 
     private fun updatePosterThemeFromCover(coverPath: String?) {

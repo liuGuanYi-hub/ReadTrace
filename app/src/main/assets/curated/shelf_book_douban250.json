@@ -80,7 +80,7 @@
     "name": "1984",
     "name_cn": "一九八四",
     "creator": "乔治·奥威尔",
-    "cover_url": "https://img2.doubanio.com/view/subject/s/public/s4371408.jpg",
+    "cover_url": "covers/douban_s4371408.jpg",
     "rating_score": 9.4,
     "date": "1949-06-08",
     "tags": [
@@ -137,7 +137,7 @@
     "name": "The Moon and Sixpence",
     "name_cn": "月亮与六便士",
     "creator": "毛姆",
-    "cover_url": "https://img9.doubanio.com/view/subject/s/public/s1793509.jpg",
+    "cover_url": "covers/douban_s29634528.jpg",
     "rating_score": 9.0,
     "date": "1919-04-15",
     "tags": [
@@ -166,24 +166,6 @@
       "经典"
     ],
     "summary": "这是一本写给所有曾经是小孩的大人的童话。它用最纯净的语言，道出了人世间最深刻的真理：爱是驯服与责任，唯有用心才能看清本质。",
-    "subject_type": 1,
-    "source": "curated_douban"
-  },
-  {
-    "id": 1010002,
-    "name": "Nineteen Eighty-Four",
-    "name_cn": "1984",
-    "creator": "乔治·奥威尔",
-    "cover_url": "covers/douban_s4371408.jpg",
-    "rating_score": 9.4,
-    "date": "1949-06-08",
-    "tags": [
-      "反乌托邦",
-      "极权批判",
-      "思想控制",
-      "经典"
-    ],
-    "summary": "反乌托邦文学的三大巅峰之首。冷峻剖析了极权主义对人类思想、语言与自由意志的终极剥夺。",
     "subject_type": 1,
     "source": "curated_douban"
   },
@@ -729,7 +711,7 @@
     "name": "Pride and Prejudice",
     "name_cn": "傲慢与偏见",
     "creator": "简·奥斯汀",
-    "cover_url": "covers/bgm_426638_51raR.jpg",
+    "cover_url": "covers/douban_s4571103.jpg",
     "rating_score": 9.0,
     "date": "1813-01-28",
     "tags": [
@@ -873,7 +855,7 @@
     "name": "War and Peace",
     "name_cn": "战争与和平",
     "creator": "列夫·托尔斯泰",
-    "cover_url": "covers/bgm_172940_jHsTY.jpg",
+    "cover_url": "covers/douban_s34394508.jpg",
     "rating_score": 9.3,
     "date": "1869-01-01",
     "tags": [
@@ -1036,7 +1018,7 @@
     "name": "Ordinary World",
     "name_cn": "平凡的世界",
     "creator": "路遥",
-    "cover_url": "https://img9.doubanio.com/view/subject/s/public/s1220562.jpg",
+    "cover_url": "covers/douban_s8865866.jpg",
     "rating_score": 9.0,
     "date": "1986-12-01",
     "tags": [
@@ -1055,7 +1037,7 @@
     "name": "The Brothers Karamazov",
     "name_cn": "卡拉马佐夫兄弟",
     "creator": "费奥多尔·陀思妥耶夫斯基",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s27237850.jpg",
+    "cover_url": "covers/douban_s34711695.jpg",
     "rating_score": 9.6,
     "date": "1880-11-01",
     "tags": [
@@ -1093,7 +1075,7 @@
     "name": "Fang Siqi's First Love Paradise",
     "name_cn": "房思琪的初恋乐园",
     "creator": "林奕含",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s29656730.jpg",
+    "cover_url": "covers/douban_s29651121.jpg",
     "rating_score": 9.2,
     "date": "2017-02-07",
     "tags": [
@@ -1112,7 +1094,7 @@
     "name": "The Courage to Be Disliked",
     "name_cn": "被讨厌的勇气",
     "creator": "岸见一郎 / 古贺史健",
-    "cover_url": "https://img9.doubanio.com/view/subject/s/public/s27237850.jpg",
+    "cover_url": "covers/douban_s33828853.jpg",
     "rating_score": 8.6,
     "date": "2013-12-13",
     "tags": [
@@ -1131,7 +1113,7 @@
     "name": "In the Field",
     "name_cn": "置身事内：中国政府与经济发展",
     "creator": "兰小欢",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s33989393.jpg",
+    "cover_url": "covers/douban_s33956867.jpg",
     "rating_score": 9.1,
     "date": "2021-08-01",
     "tags": [
@@ -1150,7 +1132,7 @@
     "name": "Those Stories in Ming Dynasty",
     "name_cn": "明朝那些事儿",
     "creator": "当年明月",
-    "cover_url": "https://img1.doubanio.com/view/subject/s/public/s3848243.jpg",
+    "cover_url": "covers/douban_s29399938.jpg",
     "rating_score": 9.3,
     "date": "2006-09-01",
     "tags": [

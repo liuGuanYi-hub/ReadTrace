@@ -126,6 +126,14 @@ object FloatingBack {
                     })
                     if (view.computeVerticalScrollOffset() > threshold) scrolledAwayIds.add(id)
                 }
+                is com.google.android.material.appbar.AppBarLayout -> {
+                    val id = stableIdOf(view)
+                    view.addOnOffsetChangedListener { _, verticalOffset ->
+                        if (-verticalOffset > threshold) scrolledAwayIds.add(id)
+                        else scrolledAwayIds.remove(id)
+                        recompute()
+                    }
+                }
             }
             if (view is ViewGroup) {
                 for (index in 0 until view.childCount) {
