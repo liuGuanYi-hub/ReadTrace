@@ -54,14 +54,14 @@ class WebDavConfigActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.webdavTestButton).setOnClickListener {
             HapticFeedbackEngine.cartridgeSnap(this)
             saveConfig()
-            statusText.text = "🔗 正在测试连接…"
+            statusText.text = "正在测试连接…"
             runOnIo({
                 WebDavClient.testConnection(WebDavSyncEngine.toClientConfig(WebDavSyncEngine.loadConfig(this)))
             }) { result ->
                 statusText.text = if (result.success) {
-                    "✅ 连接成功（HTTP ${result.httpCode}）"
+                    "连接成功（HTTP ${result.httpCode}）"
                 } else {
-                    "❌ 连接失败：${result.message ?: "HTTP ${result.httpCode}"}"
+                    "连接失败：${result.message ?: "HTTP ${result.httpCode}"}"
                 }
             }
         }
@@ -69,10 +69,10 @@ class WebDavConfigActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.webdavSyncButton).setOnClickListener {
             HapticFeedbackEngine.stampImpact(this)
             saveConfig()
-            statusText.text = "⚡ 正在双向增量同步…"
+            statusText.text = "正在双向增量同步…"
             ElegantConfirmDialog.show(
                 activity = this,
-                title = "🛡️ 开始同步？",
+                title = "开始同步？",
                 message = "将拉取云端备份合入本地，再把本地全量数据推送至云端。两端内容自动去重合并，不会产生重复数据。",
                 confirmText = "开始同步",
                 isDanger = false,
@@ -94,7 +94,7 @@ class WebDavConfigActivity : AppCompatActivity() {
 
     private fun startSync() {
         WebDavSyncEngine.performSync(this) { result ->
-            statusText.text = if (result.success) "✅ ${result.message}" else "❌ ${result.message}"
+            statusText.text = result.message
             Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
             if (result.success) renderLastSync()
         }

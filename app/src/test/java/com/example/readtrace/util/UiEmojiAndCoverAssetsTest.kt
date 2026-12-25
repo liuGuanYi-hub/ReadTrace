@@ -1,0 +1,96 @@
+package com.example.readtrace.util
+
+import android.app.Application
+import android.content.Context
+import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.model.MediaType
+import com.example.readtrace.model.TimelineEventType
+import com.example.readtrace.model.WidgetCardTheme
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class UiEmojiAndCoverAssetsTest {
+
+    private val colorfulEmojiRegex = Regex(
+        "[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{2300}-\\x{23FF}\\x{2B00}-\\x{2BFF}\\x{25B6}\\x{25C0}]"
+    )
+
+    private fun resolveProjectFile(relativePath: String): File {
+        val candidates = listOf(
+            File(relativePath),
+            File("app/$relativePath"),
+            File("../$relativePath"),
+        )
+        return candidates.firstOrNull { it.exists() }
+            ?: error("Cannot locate $relativePath from cwd=${File(".").absolutePath}")
+    }
+
+    @Test
+    fun `all lain bgm tv entries in cover_cdn_map have bundled offline cover files`() {
+        val mapFile = resolveProjectFile("src/main/assets/cover_cdn_map.json")
+        val coversDir = resolveProjectFile("src/main/assets/covers")
+        val json = JSONObject(mapFile.readText(Charsets.UTF_8))
+
+        val missing = mutableListOf<String>()
+        var lainCount = 0
+        for (key in json.keys()) {
+            val url = json.getString(key)
+            if (!url.contains("lain.bgm.tv", ignoreCase = true)) continue
+            lainCount++
+            val base = key.removePrefix(CoverImageHelper.LAN_COVER_KEY_PREFIX)
+            val webpName = base.substringBeforeLast('.', base) + ".webp"
+            val exactFile = File(coversDir, base)
+            val webpFile = File(coversDir, webpName)
+            val bundled = (exactFile.exists() && exactFile.length() > 0) ||
+                (webpFile.exists() && webpFile.length() > 0)
+            if (!bundled) missing += "$key -> $url"
+        }
+
+        assertTrue("Expected at least 19 lain.bgm.tv entries, found $lainCount", lainCount >= 19)
+        assertTrue("Missing offline bundled covers for lain.bgm.tv entries: $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun `core UI enums and vibe chips contain no colorful emojis`() {
+        val checkedValues = buildList {
+            MediaType.entries.forEach { add("MediaType.${it.name}" to it.emoji) }
+            TimelineEventType.entries.forEach { add("TimelineEventType.${it.name}" to it.icon) }
+            WidgetCardTheme.entries.forEach { add("WidgetCardTheme.${it.name}" to it.displayName) }
+            CircadianLightingEngine.CircadianPhase.entries.forEach { add("CircadianPhase.${it.name}" to it.emoji) }
+            ThoughtPolisherEngine.PolishingStyle.entries.forEach { add("PolishingStyle.${it.name}" to it.displayName) }
+            MediaType.entries.forEach { media ->
+                VibeChipEngine.getVibeChips(media).forEach { chip ->
+                    add("VibeChip.${media.name}.${chip.tag}" to chip.chipText)
+                    add("VibeChipEmoji.${media.name}.${chip.tag}" to chip.emoji)
+                }
+            }
+        }
+
+        val violations = checkedValues.filter { (_, text) -> colorfulEmojiRegex.containsMatchIn(text) }
+        assertTrue("Found unexpected colorful emojis: $violations", violations.isEmpty())
+    }
+
+    @Test
+    fun `milestone badges use non-empty single-character seal labels without emojis`() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val helper = BookDatabaseHelper.getInstance(context)
+        val badges = MilestoneBadgeHelper.calculateBadges(helper)
+        assertEquals(10, badges.size)
+        badges.forEach { badge ->
+            assertTrue("Badge ${badge.id} iconEmoji should not be blank", badge.iconEmoji.isNotBlank())
+            assertTrue(
+                "Badge ${badge.id} iconEmoji should not contain emoji: ${badge.iconEmoji}",
+                !colorfulEmojiRegex.containsMatchIn(badge.iconEmoji),
+            )
+        }
+    }
+}

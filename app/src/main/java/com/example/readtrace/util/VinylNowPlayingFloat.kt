@@ -34,7 +34,7 @@ object VinylNowPlayingFloat {
         val dp = activity.resources.displayMetrics.density
         val capsule = TextView(activity).apply {
             tag = TAG
-            text = "💿 正在播放 · 点我回到唱机"
+            text = "♪ 正在播放 · 点我回到唱机"
             textSize = 13f
             setTextColor(Color.WHITE)
             background = ContextCompat.getDrawable(activity, R.drawable.vinyl_now_playing_capsule)

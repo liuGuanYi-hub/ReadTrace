@@ -50,7 +50,7 @@ class SwipeableActionLayout @JvmOverloads constructor(
 
         // 右滑指示器（青绿：标记在读）
         tvLeftAction = TextView(context).apply {
-            text = "📖 标记在读"
+            text = "标记在读"
             textSize = 13f
             setTextColor(Color.WHITE)
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -66,7 +66,7 @@ class SwipeableActionLayout @JvmOverloads constructor(
 
         // 左滑指示器（赤红：移入回收站）
         tvRightAction = TextView(context).apply {
-            text = "🗑️ 移入回收站"
+            text = "移入回收站"
             textSize = 13f
             setTextColor(Color.WHITE)
             typeface = android.graphics.Typeface.DEFAULT_BOLD

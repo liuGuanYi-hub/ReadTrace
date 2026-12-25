@@ -59,7 +59,7 @@ class ResonancePosterView @JvmOverloads constructor(
         val borderGlowColor: Int,
     ) {
         OBSIDIAN(
-            "🌌 黑曜星云",
+            "黑曜星云",
             intArrayOf(Color.parseColor("#0E0C0B"), Color.parseColor("#17131A"), Color.parseColor("#0C0E14")),
             Color.parseColor("#18141C"),
             Color.parseColor("#201A26"),
@@ -74,7 +74,7 @@ class ResonancePosterView @JvmOverloads constructor(
             Color.parseColor("#4DD9B878"),
         ),
         RICE_PAPER(
-            "📜 宣纸朱砂",
+            "宣纸朱砂",
             intArrayOf(Color.parseColor("#FAF8F3"), Color.parseColor("#F3ECE0"), Color.parseColor("#EAE1D0")),
             Color.parseColor("#FFFFFF"),
             Color.parseColor("#F8F3EA"),
@@ -104,7 +104,7 @@ class ResonancePosterView @JvmOverloads constructor(
             Color.parseColor("#66F72585"),
         ),
         SUNSET(
-            "🌅 落日余晖",
+            "落日余晖",
             intArrayOf(Color.parseColor("#1E1110"), Color.parseColor("#2C1518"), Color.parseColor("#14101A")),
             Color.parseColor("#2B181B"),
             Color.parseColor("#381E23"),
@@ -405,7 +405,7 @@ class ResonancePosterView @JvmOverloads constructor(
             book = bookA,
             coverBitmap = cachedCoverA,
             accentColor = t.accentAColor,
-            dimensionTag = "🪐 NO.01 · ALPHA",
+            dimensionTag = "NO.01 · ALPHA",
             t = t,
         )
 
@@ -430,7 +430,7 @@ class ResonancePosterView @JvmOverloads constructor(
             book = bookB,
             coverBitmap = cachedCoverB,
             accentColor = t.accentBColor,
-            dimensionTag = "✨ NO.02 · OMEGA",
+            dimensionTag = "NO.02 · OMEGA",
             t = t,
         )
 
@@ -705,10 +705,10 @@ class ResonancePosterView @JvmOverloads constructor(
         val matrixTop = headY + 48f * scale
         val rowGap = 88f * scale
         val traits = listOf(
-            Triple("🧠 思想", (mpA?.depthScore ?: 8.5).toFloat(), (mpB?.depthScore ?: 8.2).toFloat()),
-            Triple("🎨 文笔", (mpA?.artistryScore ?: 9.2).toFloat(), (mpB?.artistryScore ?: 8.6).toFloat()),
-            Triple("💖 情感", (mpA?.emotionScore ?: 8.8).toFloat(), (mpB?.emotionScore ?: 9.0).toFloat()),
-            Triple("🍵 治愈", (mpA?.healingScore ?: 8.2).toFloat(), (mpB?.healingScore ?: 8.5).toFloat())
+            Triple("思想", (mpA?.depthScore ?: 8.5).toFloat(), (mpB?.depthScore ?: 8.2).toFloat()),
+            Triple("文笔", (mpA?.artistryScore ?: 9.2).toFloat(), (mpB?.artistryScore ?: 8.6).toFloat()),
+            Triple("情感", (mpA?.emotionScore ?: 8.8).toFloat(), (mpB?.emotionScore ?: 9.0).toFloat()),
+            Triple("治愈", (mpA?.healingScore ?: 8.2).toFloat(), (mpB?.healingScore ?: 8.5).toFloat())
         )
 
         traits.forEachIndexed { idx, (label, scoreA, scoreB) ->

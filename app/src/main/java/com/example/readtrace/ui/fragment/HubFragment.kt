@@ -815,7 +815,7 @@ class HubFragment : Fragment() {
         memoryBookMeta.text = "$authorStr$categoryStr$ratingStr"
 
         val quote = if (memoryReason.isNotBlank() && isYearsAgo) {
-            "⏳ $memoryReason"
+            memoryReason
         } else {
             val raw = memoryBook.shortComment?.takeIf { it.isNotBlank() }
                 ?: memoryBook.review?.takeIf { it.isNotBlank() }
@@ -851,9 +851,9 @@ class HubFragment : Fragment() {
         // （加入《进击的巨人》六季后已由 218 部变为 224 部），写死数字每次都要同步，
         // 否则就变成向用户展示错误信息的僵尸文案。
         val options = listOf(
-            "🌟  一键全量合入（内置全库精选集）",
-            "📂  选择本地 CSV 文件...",
-            "🎨  选择本地富内容 JSON 文件...",
+            "一键全量合入（内置全库精选集）",
+            "选择本地 CSV 文件...",
+            "选择本地富内容 JSON 文件...",
         )
         val actions: List<() -> Unit> = listOf(
             { importAllPresetCsvs() },

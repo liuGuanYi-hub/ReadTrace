@@ -23,10 +23,10 @@ object CircadianLightingEngine {
         val secondaryColorHex: String,
         val ambientGlowHex: String,
     ) {
-        DAWN("清晨", "🌅", "#CFE4FF", "#E8EEFF", "#18007AFF"),
-        SOLAR("白天", "☀️", "#DCEBFF", "#ECEFF5", "#14007AFF"),
-        TWILIGHT("傍晚", "🌆", "#D9E2FF", "#E6DCF5", "#185E5CE6"),
-        MIDNIGHT("夜晚", "🌙", "#1D3557", "#1C2433", "#1A0A84FF"),
+        DAWN("清晨", "晨", "#CFE4FF", "#E8EEFF", "#18007AFF"),
+        SOLAR("白天", "昼", "#DCEBFF", "#ECEFF5", "#14007AFF"),
+        TWILIGHT("傍晚", "暮", "#D9E2FF", "#E6DCF5", "#185E5CE6"),
+        MIDNIGHT("夜晚", "夜", "#1D3557", "#1C2433", "#1A0A84FF"),
     }
 
     /**

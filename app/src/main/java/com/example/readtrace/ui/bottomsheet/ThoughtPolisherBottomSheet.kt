@@ -158,7 +158,7 @@ object ThoughtPolisherBottomSheet {
                 val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("GoldenQuote", quote))
                 HapticFeedbackEngine.lightClick(activity)
-                Toast.makeText(activity, "✨ 已复制金句：$quote", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, "已复制金句：$quote", Toast.LENGTH_SHORT).show()
             }
         }
 

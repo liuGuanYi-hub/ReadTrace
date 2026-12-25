@@ -19,7 +19,7 @@ enum class WidgetCardTheme(
     val radarAxisColor: Int,
 ) {
     ALABASTER_PAPER(
-        displayName = "📜 极简白晶纸",
+        displayName = "极简白晶纸",
         description = "温暖宣纸底色 · 墨绿点睛 · 苹果极简呼吸感",
         bgColor = Color.parseColor("#F5F3EC"),
         cardBgColor = Color.parseColor("#FFFFFF"),
@@ -35,7 +35,7 @@ enum class WidgetCardTheme(
         radarAxisColor = Color.parseColor("#EADFD5"),
     ),
     OBSIDIAN_GOLD(
-        displayName = "👑 深邃黑曜金",
+        displayName = "深邃黑曜金",
         description = "深黑底色与暖金点缀",
         bgColor = Color.parseColor("#0E110F"),
         cardBgColor = Color.parseColor("#181C19"),
@@ -67,7 +67,7 @@ enum class WidgetCardTheme(
         radarAxisColor = Color.parseColor("#132922"),
     ),
     SUNSET_CORAL(
-        displayName = "🌇 晚霞落日橙",
+        displayName = "晚霞落日橙",
         description = "暮色微紫 · 落日珊瑚暖橙 · 浪漫微醺情感",
         bgColor = Color.parseColor("#1A141A"),
         cardBgColor = Color.parseColor("#261B24"),

@@ -19,17 +19,17 @@ object ThoughtPolisherEngine {
         val toneKeywords: String,
     ) {
         PHILOSOPHICAL(
-            displayName = "🌿 典雅哲思",
+            displayName = "典雅哲思",
             promptDesc = "文学质感舒缓克制，注重意象与留白。",
             toneKeywords = "诗性、沉潜、回甘、留白、形而上",
         ),
         CRITICAL(
-            displayName = "⚡ 犀利艺评",
+            displayName = "犀利艺评",
             promptDesc = "结构严整、洞察深刻的资深文艺评论人风格，直击叙事内核、戏剧张力与社会人文隐喻，言辞精确有力，剖析作品最具震慑力的艺术锚点。",
             toneKeywords = "透彻、张力、解构、冷峻、内核",
         ),
         INTIMATE(
-            displayName = "🕊️ 私享手记",
+            displayName = "私享手记",
             promptDesc = "真诚克制、自然的日记随笔风格，记录具体而细微的感受。",
             toneKeywords = "温润、自白、轻语、共振、真诚",
         )

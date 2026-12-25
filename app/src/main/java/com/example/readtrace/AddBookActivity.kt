@@ -159,7 +159,7 @@ class AddBookActivity : AppCompatActivity() {
             }
 
             val btn = it as TextView
-            btn.text = "✨ 补齐中…"
+            btn.text = "补齐中…"
             btn.isEnabled = false
             com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
 
@@ -170,7 +170,7 @@ class AddBookActivity : AppCompatActivity() {
             ) { result ->
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    btn.text = "✨ AI 智能一键补齐"
+                    btn.text = "AI 智能一键补齐"
                     btn.isEnabled = true
 
                     expandFullForm()
@@ -198,7 +198,7 @@ class AddBookActivity : AppCompatActivity() {
                     }
 
                     com.example.readtrace.util.HapticFeedbackEngine.stampImpact(this)
-                    android.widget.Toast.makeText(this, "✨ 已为您智能补全《$title》的全部信息！", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this, "已为您智能补全《$title》的全部信息", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -573,33 +573,33 @@ class AddBookActivity : AppCompatActivity() {
 
     private fun updateStatusChipsText() {
         chipStatusWishlist.text = when (selectedMediaType) {
-            MediaType.BOOK -> "🌟 想读"
-            MediaType.ANIME -> "🌟 想追"
-            MediaType.MOVIE -> "🌟 想看"
-            MediaType.GAME -> "🌟 想玩"
-            MediaType.MUSIC -> "🌟 想听"
+            MediaType.BOOK -> "想读"
+            MediaType.ANIME -> "想追"
+            MediaType.MOVIE -> "想看"
+            MediaType.GAME -> "想玩"
+            MediaType.MUSIC -> "想听"
         }
         chipStatusReading.text = when (selectedMediaType) {
-            MediaType.BOOK -> "📖 在读"
-            MediaType.ANIME -> "📖 追番中"
-            MediaType.MOVIE -> "🍿 在看"
-            MediaType.GAME -> "🕹️ 游玩中"
-            MediaType.MUSIC -> "🎧 在听"
+            MediaType.BOOK -> "在读"
+            MediaType.ANIME -> "追番中"
+            MediaType.MOVIE -> "在看"
+            MediaType.GAME -> "游玩中"
+            MediaType.MUSIC -> "在听"
         }
         chipStatusFinished.text = when (selectedMediaType) {
-            MediaType.BOOK -> "✅ 读完"
-            MediaType.ANIME -> "🌸 补完"
-            MediaType.MOVIE -> "🎬 已看"
+            MediaType.BOOK -> "读完"
+            MediaType.ANIME -> "补完"
+            MediaType.MOVIE -> "已看"
             MediaType.GAME -> "已通关"
-            MediaType.MUSIC -> "💿 听完"
+            MediaType.MUSIC -> "听完"
         }
-        chipStatusPaused.text = "⏸️ 搁置"
+        chipStatusPaused.text = "搁置"
         chipStatusDropped.text = when (selectedMediaType) {
-            MediaType.BOOK -> "✖️ 弃读"
-            MediaType.ANIME -> "✖️ 弃追"
-            MediaType.MOVIE -> "✖️ 弃看"
-            MediaType.GAME -> "✖️ 弃玩"
-            MediaType.MUSIC -> "✖️ 弃听"
+            MediaType.BOOK -> "弃读"
+            MediaType.ANIME -> "弃追"
+            MediaType.MOVIE -> "弃看"
+            MediaType.GAME -> "弃玩"
+            MediaType.MUSIC -> "弃听"
         }
     }
 
@@ -870,7 +870,7 @@ class AddBookActivity : AppCompatActivity() {
     private fun showCustomCategoryDialog() {
         com.example.readtrace.util.ElegantFormDialog.show(
             activity = this,
-            title = "✨ 自定义分类",
+            title = "自定义分类",
             confirmText = "确 定",
             fields = listOf(
                 com.example.readtrace.util.ElegantFormDialog.Field(

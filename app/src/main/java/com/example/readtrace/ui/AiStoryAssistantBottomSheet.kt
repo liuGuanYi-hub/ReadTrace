@@ -49,7 +49,7 @@ object AiStoryAssistantBottomSheet {
         val btnFillDesc = view.findViewById<TextView>(R.id.btnAiFillDescription)
         val btnSaveNote = view.findViewById<TextView>(R.id.btnAiSaveAsNote)
 
-        tvTitle.text = "🤖 AI 角色与故事大纲"
+        tvTitle.text = "AI 角色与故事大纲"
         tvSubtitle.text = "《${book.title}》· 智能梳理人物与脉络"
 
         var currentAnalysis: AiAssistantEngine.AiStoryAnalysis? = null
@@ -188,7 +188,7 @@ object AiStoryAssistantBottomSheet {
             val updated = book.copy(description = fullText)
             db.updateBook(updated)
             onBookUpdated()
-            Toast.makeText(activity, "✨ 角色与大纲已成功填入作品简介", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "角色与大纲已填入作品简介", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
 
@@ -203,7 +203,7 @@ object AiStoryAssistantBottomSheet {
                 bookId = book.id,
                 content = fullText,
                 noteType = NoteType.NOTE,
-                chapter = "🤖 AI 角色与大纲",
+                chapter = "AI 角色与大纲",
             )
             db.insertNote(note)
 
@@ -215,7 +215,7 @@ object AiStoryAssistantBottomSheet {
                         name = c.name,
                         roleTitle = c.identity,
                         description = c.description,
-                        avatarEmoji = "🎭",
+                        avatarEmoji = c.name.trim().take(1),
                     )
                 )
             }
@@ -234,7 +234,7 @@ object AiStoryAssistantBottomSheet {
             }
 
             onBookUpdated()
-            Toast.makeText(activity, "📝 角色谱与分幕大纲已全量入库沉淀", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "角色谱与分幕大纲已入库沉淀", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
 
@@ -252,12 +252,12 @@ object AiStoryAssistantBottomSheet {
         sb.appendLine("【核心主旨与背景】")
         sb.appendLine(a.premise)
         sb.appendLine()
-        sb.appendLine("【🎭 核心人物角色表】")
+        sb.appendLine("【核心人物角色表】")
         a.characters.forEach {
             sb.appendLine("• ${it.name}（${it.identity}）：${it.description}")
         }
         sb.appendLine()
-        sb.appendLine("【📖 故事分幕与大纲】")
+        sb.appendLine("【故事分幕与大纲】")
         a.outline.forEach {
             sb.appendLine("• [${it.phase}] ${it.title}：${it.summary}")
         }
@@ -355,7 +355,7 @@ object AiStoryAssistantBottomSheet {
         layout.addView(tvTip)
 
         AlertDialog.Builder(activity)
-            .setTitle("⚙️ AI 助手模型配置")
+            .setTitle("AI 助手模型配置")
             .setView(layout)
             .setPositiveButton("保存") { _, _ ->
                 UserPreferencesManager.setAiApiKey(activity, etKey.text.toString())

@@ -140,7 +140,7 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
 
                 views.setTextViewText(
                     R.id.widgetDashboardTimerBadge,
-                    if (todayMinutes > 0) "⏱️ 今日 ${todayMinutes} min" else "⏱️ 开启专注",
+                    if (todayMinutes > 0) "今日 ${todayMinutes} min" else "开启专注",
                 )
 
                 // 点击卡片直接进入双生微卡生成器
@@ -171,7 +171,7 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widgetDashboardQuote, "“$singleQuote”")
                 views.setTextViewText(
                     R.id.widgetDashboardTimerBadge,
-                    if (todayMinutes > 0) "⏱️ 今日专注 ${todayMinutes} min" else "⏱️ 今日专注打卡",
+                    if (todayMinutes > 0) "今日专注 ${todayMinutes} min" else "今日专注打卡",
                 )
 
                 val clickIntent = if (singleBook != null) {

@@ -39,9 +39,9 @@ class MindprintTopologyView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     enum class RenderMode(val displayName: String) {
-        CONTOUR("🌌 3D 等高线"),
-        WIREFRAME("🌐 立体网格"),
-        HEATMAP("🌋 引力热力场"),
+        CONTOUR("3D 等高线"),
+        WIREFRAME("立体网格"),
+        HEATMAP("引力热力场"),
     }
 
     data class LandmarkBeacon(
@@ -493,7 +493,7 @@ class MindprintTopologyView @JvmOverloads constructor(
         textPaint.textSize = 40f
         textPaint.isFakeBoldText = true
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("🗺️ READTRACE 3D MINDPRINT TOPOLOGY", cx, 90f, textPaint)
+        canvas.drawText("READTRACE 3D MINDPRINT TOPOLOGY", cx, 90f, textPaint)
 
         textPaint.color = Color.parseColor("#E5C07B")
         textPaint.textSize = 22f

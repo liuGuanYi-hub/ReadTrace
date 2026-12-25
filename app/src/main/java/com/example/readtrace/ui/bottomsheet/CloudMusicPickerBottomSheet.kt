@@ -29,7 +29,7 @@ class CloudMusicPickerBottomSheet : BottomSheetDialogFragment() {
         val id: Long = -1,
         val title: String,
         val subtitle: String? = null,
-        val emoji: String = "🎵",
+        val emoji: String = "♪",
     )
 
     private var pickerTitle: String = ""

@@ -251,7 +251,7 @@ class MediaHubActivity : AppCompatActivity() {
     }
 
     private fun updateViewModeButton() {
-        btnHubToggleViewMode.text = if (isGridView) "📋 列表" else "🍱 双列"
+        btnHubToggleViewMode.text = if (isGridView) "列表" else "双列"
     }
 
     private fun configureSearchAndFilters() {

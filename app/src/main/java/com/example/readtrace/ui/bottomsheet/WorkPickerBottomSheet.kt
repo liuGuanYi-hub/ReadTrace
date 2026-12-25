@@ -35,7 +35,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
  */
 class WorkPickerBottomSheet : BottomSheetDialogFragment() {
 
-    private var pickerTitle: String = "✨ 选择作品"
+    private var pickerTitle: String = "选择作品"
     private var allWorks: List<Book> = emptyList()
     private var selectedWorkId: Long? = null
     private var onWorkSelectedListener: ((Book) -> Unit)? = null
@@ -261,7 +261,7 @@ class WorkPickerBottomSheet : BottomSheetDialogFragment() {
                 // 标签与状态
                 txtCategory.text = book.category ?: "未分类"
                 // 评分统一十分制口径：直接展示，不再折半
-                txtScore.text = "⭐ ${String.format(java.util.Locale.US, "%.1f", book.rating ?: 0.0)}"
+                txtScore.text = "★ ${String.format(java.util.Locale.US, "%.1f", book.rating ?: 0.0)}"
                 // 音乐作品没有阅读状态语义：不显示「已读」状态签
                 if (book.mediaType == MediaType.MUSIC) {
                     txtStatus.visibility = View.GONE

@@ -52,13 +52,13 @@ class DailyQuoteWidgetProvider : AppWidgetProvider() {
                     val authorPart = book.author?.let { " · $it" } ?: ""
                     "${book.mediaType.emoji} 《${book.title}》$authorPart"
                 } else {
-                    "📖 阅痕 ReadTrace"
+                    "阅痕 ReadTrace"
                 },
             )
             views.setTextViewText(R.id.widgetQuoteContent, "“$quote”")
             views.setTextViewText(
                 R.id.widgetReadingTimerBadge,
-                if (todayMinutes > 0) "⏱️ 今日专注 ${todayMinutes} min" else "⏱️ 开启今日专注",
+                if (todayMinutes > 0) "今日专注 ${todayMinutes} min" else "开启今日专注",
             )
 
             // 点击卡片主体：进入该作品详情或首页

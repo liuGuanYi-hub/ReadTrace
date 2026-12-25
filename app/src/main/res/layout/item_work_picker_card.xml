@@ -39,8 +39,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="🎮"
-                android:textSize="24sp" />
+                android:fontFamily="serif"
+                android:text="游"
+                android:textColor="?attr/rtMuted"
+                android:textSize="20sp"
+                android:textStyle="bold" />
         </FrameLayout>
 
         <!-- 封面右下角媒介胶囊 -->

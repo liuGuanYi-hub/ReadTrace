@@ -80,11 +80,11 @@
         android:orientation="horizontal"
         android:paddingHorizontal="14dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="🔍"
-            android:textSize="14sp" />
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_search_line" />
 
         <EditText
             android:id="@+id/pickerSearchInput"

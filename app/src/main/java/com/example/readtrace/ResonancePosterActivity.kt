@@ -415,7 +415,7 @@ class ResonancePosterActivity : AppCompatActivity() {
         }) { result ->
             result.fold(
                 onSuccess = {
-                    Toast.makeText(this, "✨ 成功保存至相册 /Pictures/ReadTrace！", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "已保存至相册 /Pictures/ReadTrace", Toast.LENGTH_LONG).show()
                 },
                 onFailure = {
                     Toast.makeText(this, "保存相册失败: ${it.message}", Toast.LENGTH_SHORT).show()
@@ -450,7 +450,7 @@ class ResonancePosterActivity : AppCompatActivity() {
                         type = "image/png"
                         putExtra(Intent.EXTRA_STREAM, uri)
                         putExtra(Intent.EXTRA_SUBJECT, "《阅痕》作品对比卡")
-                        putExtra(Intent.EXTRA_TEXT, "✨ 跨媒介关联：$resonanceTrait · $similarity% 契合度")
+                        putExtra(Intent.EXTRA_TEXT, "跨媒介关联：$resonanceTrait · $similarity% 契合度")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     startActivity(Intent.createChooser(shareIntent, "分享对比卡片"))

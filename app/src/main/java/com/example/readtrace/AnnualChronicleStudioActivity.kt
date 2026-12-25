@@ -299,9 +299,9 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- 导出工坊 (4K 长图 & 多页矢量 PDF)
 
     private fun showExportMenu() {
-        val options = arrayOf("🖼️ 导出 4K 印刷级长图 (PNG)", "📄 导出多页矢量画册 (PDF)")
+        val options = arrayOf("导出 4K 印刷级长图 (PNG)", "导出多页矢量画册 (PDF)")
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("✨ 选择导出格式")
+            .setTitle("选择导出格式")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> exportChronicle()

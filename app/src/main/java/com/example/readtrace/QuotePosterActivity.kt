@@ -273,7 +273,7 @@ class QuotePosterActivity : AppCompatActivity() {
         }
 
         if (success) {
-            Toast.makeText(this, "🎉 金句海报已成功保存至系统相册！", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "金句海报已保存至系统相册", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "保存海报失败，请稍后重试", Toast.LENGTH_SHORT).show()
         }

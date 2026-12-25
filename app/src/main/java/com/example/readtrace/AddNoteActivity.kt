@@ -236,7 +236,7 @@ class AddNoteActivity : AppCompatActivity() {
     private fun confirmArchive() {
         ElegantConfirmDialog.show(
             activity = this,
-            title = "📦 " + getString(R.string.note_archive_confirm_title),
+            title = getString(R.string.note_archive_confirm_title),
             message = getString(R.string.note_archive_confirm_message),
             confirmText = getString(R.string.action_archive),
             isDanger = true,

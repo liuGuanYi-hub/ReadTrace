@@ -273,7 +273,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="▶ 沉浸播放"
+                        android:text="▸ 沉浸播放"
                         android:textColor="@color/player_play_text"
                         android:textSize="14sp"
                         android:textStyle="bold" />

@@ -486,7 +486,7 @@ class BookDetailActivity : AppCompatActivity() {
     private fun generateCharactersWithAi() {
         val book = currentBook ?: return
         val addBtn = findViewById<TextView>(R.id.detailAddCharButton)
-        addBtn.text = "⏳ AI 生成中..."
+        addBtn.text = "AI 生成中..."
         addBtn.isEnabled = false
         Toast.makeText(this, "AI 正在梳理《${book.title}》的核心人物，请稍候", Toast.LENGTH_SHORT).show()
 
@@ -521,7 +521,7 @@ class BookDetailActivity : AppCompatActivity() {
                                 name = c.name,
                                 roleTitle = c.identity,
                                 description = c.description,
-                                avatarEmoji = "🎭",
+                                avatarEmoji = c.name.trim().take(1),
                             )
                         )
                         added += 1
@@ -559,7 +559,7 @@ class BookDetailActivity : AppCompatActivity() {
                     bookId = bookId,
                     name = name,
                     roleTitle = v.getValue("role").ifBlank { null },
-                    avatarEmoji = v.getValue("emoji").ifBlank { "👤" },
+                    avatarEmoji = v.getValue("emoji").ifBlank { name.trim().take(1) },
                     description = v.getValue("desc").ifBlank { null },
                     relationship = v.getValue("rel").ifBlank { null },
                 )
@@ -649,7 +649,7 @@ class BookDetailActivity : AppCompatActivity() {
     private fun generateOutlinesWithAi() {
         val book = currentBook ?: return
         val addBtn = findViewById<TextView>(R.id.detailAddOutlineButton)
-        addBtn.text = "⏳ AI 生成中..."
+        addBtn.text = "AI 生成中..."
         addBtn.isEnabled = false
         Toast.makeText(this, "AI 正在梳理《${book.title}》的章节脉络，请稍候", Toast.LENGTH_SHORT).show()
 
@@ -1205,11 +1205,11 @@ class BookDetailActivity : AppCompatActivity() {
 
         // 媒介适配文案：番剧/影视/游戏/音乐不再使用"全书/阅读"类书籍字眼
         val startTitle = when (book.mediaType) {
-            MediaType.BOOK -> "🏁 启程 · 翻开扉页"
-            MediaType.ANIME -> "🏁 启程 · 点开第一话"
-            MediaType.MOVIE -> "🏁 启程 · 熄灯开场"
-            MediaType.GAME -> "🏁 启程 · 开机启程"
-            MediaType.MUSIC -> "🏁 启程 · 戴上耳机开听"
+            MediaType.BOOK -> "启程 · 翻开扉页"
+            MediaType.ANIME -> "启程 · 点开第一话"
+            MediaType.MOVIE -> "启程 · 熄灯开场"
+            MediaType.GAME -> "启程 · 开机启程"
+            MediaType.MUSIC -> "启程 · 戴上耳机开听"
         }
         val startContent = when (book.mediaType) {
             MediaType.BOOK -> "初读期待与相遇"
@@ -1226,13 +1226,7 @@ class BookDetailActivity : AppCompatActivity() {
             MediaType.MUSIC -> "聆听"
         }
         val progressPrefix = if (book.mediaType == MediaType.BOOK) "读至" else "进度"
-        val outlineIcon = when (book.mediaType) {
-            MediaType.BOOK -> "📖"
-            MediaType.ANIME -> "🌸"
-            MediaType.MOVIE -> "🎬"
-            MediaType.GAME -> "🎮"
-            MediaType.MUSIC -> "💿"
-        }
+        val outlineIcon = book.mediaType.emoji
         val outlineUnit = when (book.mediaType) {
             MediaType.BOOK -> "章"
             MediaType.ANIME -> "话"
@@ -1248,11 +1242,11 @@ class BookDetailActivity : AppCompatActivity() {
             MediaType.MUSIC -> "全曲目脉络"
         }
         val finishTitle = when (book.mediaType) {
-            MediaType.BOOK -> "🌟 终章 · 全书完读复盘"
-            MediaType.ANIME -> "🌟 终章 · 全剧补完复盘"
-            MediaType.MOVIE -> "🌟 落幕 · 观影终章复盘"
-            MediaType.GAME -> "🌟 终章 · 全作通关复盘"
-            MediaType.MUSIC -> "🌟 终章 · 全曲听完复盘"
+            MediaType.BOOK -> "终章 · 全书完读复盘"
+            MediaType.ANIME -> "终章 · 全剧补完复盘"
+            MediaType.MOVIE -> "落幕 · 观影终章复盘"
+            MediaType.GAME -> "终章 · 全作通关复盘"
+            MediaType.MUSIC -> "终章 · 全曲听完复盘"
         }
 
         // 1. 初读起点（日期为占位文本如「待整理」时不再拼接时间后缀）
@@ -1280,7 +1274,7 @@ class BookDetailActivity : AppCompatActivity() {
                     id = "session_${session.id}",
                     type = com.example.readtrace.model.TimelineEventType.READING_SESSION,
                     timestamp = session.createdAt,
-                    title = "⏱️ 专注$focusVerb ${session.durationMinutes} 分钟",
+                    title = "专注$focusVerb ${session.durationMinutes} 分钟",
                     subtitle = session.pagesRead?.takeIf { it.isNotBlank() }?.let { "$progressPrefix：$it" },
                     content = session.thought,
                     extraMeta = "打卡记录",
@@ -1298,10 +1292,10 @@ class BookDetailActivity : AppCompatActivity() {
                     id = "note_${note.id}",
                     type = com.example.readtrace.model.TimelineEventType.NOTE_QUOTE,
                     timestamp = note.createdAt,
-                    title = "💬 [${note.noteType.displayName}] 灵感火花",
+                    title = "[${note.noteType.displayName}] 灵感火花",
                     subtitle = positionMeta.takeIf { it.isNotEmpty() },
                     content = note.content,
-                    extraMeta = "🎨 点击制作金句海报",
+                    extraMeta = "点击制作金句海报",
                     rawId = note.id,
                 ),
             )
@@ -1317,7 +1311,7 @@ class BookDetailActivity : AppCompatActivity() {
                     title = "空间地点：${loc.name}",
                     subtitle = loc.locationType + (loc.coordinates?.let { " · $it" } ?: ""),
                     content = loc.description,
-                    extraMeta = loc.significance?.let { "📍 象征：$it" },
+                    extraMeta = loc.significance?.let { "象征：$it" },
                     rawId = loc.id,
                 ),
             )
@@ -1333,7 +1327,7 @@ class BookDetailActivity : AppCompatActivity() {
                     title = "$outlineIcon 第 ${outline.chapterOrder} $outlineUnit：${outline.title}",
                     subtitle = outlineSubtitle,
                     content = outline.summary,
-                    extraMeta = outline.keyTakeaways?.let { "💡 思想精髓：$it" },
+                    extraMeta = outline.keyTakeaways?.let { "思想精髓：$it" },
                     rawId = outline.id,
                 ),
             )

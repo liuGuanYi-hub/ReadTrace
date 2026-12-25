@@ -205,7 +205,7 @@ class TrashActivity : AppCompatActivity() {
         val mediaName = book.mediaType.displayName
         ElegantConfirmDialog.show(
             activity = this,
-            title = "⚠️ 彻底删除${mediaName}？",
+            title = "彻底删除${mediaName}？",
             message = "此操作不可恢复！该${mediaName}及其所有关联笔记、本地封面将永久从设备中清除。",
             confirmText = getString(R.string.action_hard_delete),
             isDanger = true,
@@ -224,7 +224,7 @@ class TrashActivity : AppCompatActivity() {
     private fun confirmHardDeleteNote(note: com.example.readtrace.model.Note) {
         ElegantConfirmDialog.show(
             activity = this,
-            title = "⚠️ " + getString(R.string.hard_delete_note_confirm_title),
+            title = getString(R.string.hard_delete_note_confirm_title),
             message = getString(R.string.hard_delete_note_confirm_message),
             confirmText = getString(R.string.action_hard_delete),
             isDanger = true,
@@ -243,7 +243,7 @@ class TrashActivity : AppCompatActivity() {
     private fun confirmClearAllTrash() {
         ElegantConfirmDialog.show(
             activity = this,
-            title = "🧹 " + getString(R.string.clear_all_trash_confirm_title),
+            title = getString(R.string.clear_all_trash_confirm_title),
             message = getString(R.string.clear_all_trash_confirm_message),
             confirmText = getString(R.string.action_clear_all_trash),
             isDanger = true,

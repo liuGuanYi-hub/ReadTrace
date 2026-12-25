@@ -1437,7 +1437,7 @@ class LibraryFragment : Fragment() {
 
         ElegantChoiceDialog.show(
             activity = requireActivity(),
-            title = "🏷️ 更改作品状态 · 《${book.title}》",
+            title = "更改作品状态 · 《${book.title}》",
             choices = choices,
             selectedIndex = selectedIndex,
         ) { which ->
@@ -1520,35 +1520,34 @@ class LibraryFragment : Fragment() {
         statuses: List<BookStatus>,
     ): List<ElegantChoiceDialog.Choice> = statuses.map { status ->
         val label = status.getDisplayName(mediaType)
-        val (emoji, subtitle) = when (status) {
-            BookStatus.READING -> Pair("📖", when (mediaType) {
+        val subtitle = when (status) {
+            BookStatus.READING -> when (mediaType) {
                 MediaType.ANIME -> "正在热烈追更中"
                 MediaType.MOVIE -> "正在品味播放中"
                 MediaType.GAME -> "正在探索攻关中"
                 MediaType.MUSIC -> "正在单曲循环中"
                 else -> "正在用心翻阅中"
-            })
-            BookStatus.FINISHED -> Pair("🏆", when (mediaType) {
+            }
+            BookStatus.FINISHED -> when (mediaType) {
                 MediaType.ANIME -> "已追完，全篇大圆满"
                 MediaType.MOVIE -> "已看完"
                 MediaType.GAME -> "已通关，征服全成就"
                 MediaType.MUSIC -> "已赏毕，余音绕梁"
                 else -> "已读毕，收获满篇心迹"
-            })
-            BookStatus.WISHLIST -> Pair("⏳", when (mediaType) {
+            }
+            BookStatus.WISHLIST -> when (mediaType) {
                 MediaType.ANIME -> "加入待追番单，静候空闲"
                 MediaType.MOVIE -> "加入待看片单，安排观影"
                 MediaType.GAME -> "加入心愿单，择期开坑"
                 MediaType.MUSIC -> "收藏至待听，稍后品鉴"
                 else -> "加入书单待读，静待翻启"
-            })
-            BookStatus.PAUSED -> Pair("⏸️", "暂时搁置，稍后再续")
-            BookStatus.DROPPED -> Pair("🍂", "暂不合心意，停止记录")
+            }
+            BookStatus.PAUSED -> "暂时搁置，稍后再续"
+            BookStatus.DROPPED -> "暂不合心意，停止记录"
         }
         ElegantChoiceDialog.Choice(
             label = label,
             subtitle = subtitle,
-            leadingEmoji = emoji,
         )
     }
 
@@ -1572,7 +1571,7 @@ class LibraryFragment : Fragment() {
     private fun exportLibraryScroll() {
         val books = currentFilteredBooks
         if (books.isEmpty()) {
-            Toast.makeText(requireContext(), "藏库暂无藏品，先收录几部心水之作吧 🌱", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "藏库暂无藏品，先收录几部心水之作吧", Toast.LENGTH_SHORT).show()
             return
         }
 

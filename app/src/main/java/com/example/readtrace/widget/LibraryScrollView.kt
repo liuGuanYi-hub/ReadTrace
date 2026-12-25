@@ -558,23 +558,16 @@ class LibraryScrollView @JvmOverloads constructor(
         val media = distinctMedia.firstOrNull() ?: MediaType.BOOK
         val counts = bookList.groupBy { it.status }
         val parts = mutableListOf<String>()
-        fun addPart(status: BookStatus, emoji: String, label: String) {
-            counts[status]?.size?.takeIf { it > 0 }?.let { parts += "$emoji $label $it" }
+        fun addPart(status: BookStatus, label: String) {
+            counts[status]?.size?.takeIf { it > 0 }?.let { parts += "$label $it" }
         }
-        val finishedEmoji = when (media) {
-            MediaType.BOOK -> "📚"
-            MediaType.ANIME -> "🌸"
-            MediaType.MOVIE -> "🎬"
-            MediaType.GAME -> "🏆"
-            MediaType.MUSIC -> "💿"
-        }
-        addPart(BookStatus.FINISHED, finishedEmoji, media.finishedLabel)
-        addPart(BookStatus.READING, "📖", media.ongoingLabel)
-        addPart(BookStatus.WISHLIST, "🌟", media.wishlistLabel)
-        addPart(BookStatus.PAUSED, "⏸️", media.pausedLabel)
-        addPart(BookStatus.DROPPED, "✖️", media.droppedLabel)
+        addPart(BookStatus.FINISHED, media.finishedLabel)
+        addPart(BookStatus.READING, media.ongoingLabel)
+        addPart(BookStatus.WISHLIST, media.wishlistLabel)
+        addPart(BookStatus.PAUSED, media.pausedLabel)
+        addPart(BookStatus.DROPPED, media.droppedLabel)
 
-        if (parts.isEmpty()) return "🌱 新卷待启 · 静候藏品沉淀"
+        if (parts.isEmpty()) return "新卷待启 · 静候藏品沉淀"
         return "${parts.joinToString(" · ")}$avgSuffix"
     }
 

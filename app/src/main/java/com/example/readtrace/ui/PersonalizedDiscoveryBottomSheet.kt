@@ -48,7 +48,7 @@ object PersonalizedDiscoveryBottomSheet {
         // 渲染品味画像胶囊
         chipsRow.removeAllViews()
         val mediaChip = TextView(activity).apply {
-            text = "✨ 主导媒介：${taste.dominantMediaType.displayName}"
+            text = "主导媒介：${taste.dominantMediaType.displayName}"
             textSize = 11.5f
             setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtOnAccent))
             setBackgroundResource(R.drawable.bg_dark_chip_selected)
@@ -202,7 +202,7 @@ object PersonalizedDiscoveryBottomSheet {
                             setBackgroundResource(R.drawable.bg_status_chip)
                             setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted))
                             isEnabled = false
-                            Toast.makeText(activity, "✨ 已收录《${work.title}》至愿望单", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, "已收录《${work.title}》至愿望单", Toast.LENGTH_SHORT).show()
                         }
                     }
 

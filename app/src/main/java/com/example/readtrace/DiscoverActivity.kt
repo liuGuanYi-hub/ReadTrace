@@ -665,7 +665,7 @@ class DiscoverActivity : AppCompatActivity() {
 
             // 3. 预编译单事务批量入库
             withContext(Dispatchers.Main) {
-                progressCurrentTitle.text = "⚡ 正在极速写入本地 SQLite 藏库…"
+                progressCurrentTitle.text = "正在写入本地 SQLite 藏库…"
             }
             if (toInsert.isNotEmpty()) {
                 databaseHelper.insertBooksBatch(toInsert)
@@ -768,7 +768,7 @@ class DiscoverActivity : AppCompatActivity() {
         titleView.text = subject.displayTitle
         originalView.text = if (subject.displayTitle != subject.name) subject.name else ""
         metaView.text = buildString {
-            subject.ratingScore?.let { append("⭐ Bangumi 评分 ${String.format(java.util.Locale.US, "%.1f", it)}") }
+            subject.ratingScore?.let { append("★ Bangumi 评分 ${String.format(java.util.Locale.US, "%.1f", it)}") }
             subject.date?.takeIf { it.isNotBlank() }?.let {
                 if (isNotEmpty()) append(" · ")
                 append(it)
@@ -1048,7 +1048,7 @@ class DiscoverActivity : AppCompatActivity() {
                 titleView.text = subject.displayTitle
                 dateView.text = subject.date ?: selectedMediaType.displayName
                 subject.ratingScore?.let {
-                    ratingView.text = "⭐ ${String.format(java.util.Locale.US, "%.1f", it)}"
+                    ratingView.text = "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
                     ratingView.visibility = View.VISIBLE
                 } ?: run { ratingView.visibility = View.GONE }
                 placeholderEmoji.text = selectedMediaType.emoji

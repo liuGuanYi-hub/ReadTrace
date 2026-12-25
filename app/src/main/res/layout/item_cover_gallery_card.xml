@@ -35,8 +35,11 @@
                 android:id="@+id/galleryPlaceholderEmoji"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📖"
-                android:textSize="44sp" />
+                android:fontFamily="serif"
+                android:text="书"
+                android:textColor="#E8E2D9"
+                android:textSize="36sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/galleryPlaceholderTitle"

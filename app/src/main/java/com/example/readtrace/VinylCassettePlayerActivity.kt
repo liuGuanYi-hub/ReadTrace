@@ -160,7 +160,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         isPreparing = false
         val cloudTrack = preparingCloudTrack
         if (cloudTrack != null) {
-            handleCloudPlaybackFailure(cloudTrack, "⏳ 音源准备超时，正在重新取链…", cloudOpSeq)
+            handleCloudPlaybackFailure(cloudTrack, "音源准备超时，正在重新取链…", cloudOpSeq)
             return@Runnable
         }
         // 本地曲路径也可能是过期的在线缓存直链（含「完整播放」）：自动删链重取，限制重试次数避免死循环缓冲
@@ -171,7 +171,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             releaseMediaPlayer()
             val work = playlist.getOrNull(currentIndex)
             if (work != null) {
-                Toast.makeText(this, "⏳ 直链已过期，正在重新取链…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "直链已过期，正在重新取链…", Toast.LENGTH_SHORT).show()
                 fetchNeteasePreview(work)
                 return@Runnable
             }
@@ -180,7 +180,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         releaseMediaPlayer()
         isPlaying = false
         setPlayingUi(false)
-        Toast.makeText(this, "⏳ 音源准备超时，请点击重试", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "音源准备超时，请点击重试", Toast.LENGTH_LONG).show()
     }
 
     // ===== 网易云 15s 试听状态 =====
@@ -198,7 +198,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         setPlayingUi(false)
         val track = currentAudioTracks.getOrNull(currentAudioIndex)
         val secs = if (track != null && isVipPreviewTrack(track)) 30 else 15
-        Toast.makeText(this, "💽 $secs 秒试听结束，唱针归位", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "$secs 秒试听结束，唱针归位", Toast.LENGTH_SHORT).show()
     }
 
     private val playRunnable = object : Runnable {
@@ -420,12 +420,12 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                         id = t.id,
                         title = t.name,
                         subtitle = "${i + 1}. ${t.artists.ifBlank { "未知歌手" }}",
-                        emoji = if (i == cloudIndex) "▶️" else if (i % 2 == 0) "🎵" else "💿",
+                        emoji = if (i == cloudIndex) "▸" else "♪",
                     )
                 }
                 CloudMusicPickerBottomSheet.show(
                     fragmentManager = supportFragmentManager,
-                    title = "🎶 当前播放队列（${cloudIndex + 1}/${cloudTracks.size}）",
+                    title = "当前播放队列（${cloudIndex + 1}/${cloudTracks.size}）",
                     items = items,
                     onSelected = { which ->
                         cloudIndex = which
@@ -437,7 +437,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             val allMusic = databaseHelper.getBooks().filter { it.mediaType == MediaType.MUSIC }.ifEmpty { databaseHelper.getBooks() }
             com.example.readtrace.ui.bottomsheet.WorkPickerBottomSheet.show(
                 fragmentManager = supportFragmentManager,
-                title = "💿 选择播放音乐与原声",
+                title = "选择播放音乐与原声",
                 works = allMusic,
                 selectedWorkId = playlist.getOrNull(currentIndex)?.id,
                 onSelected = { track ->
@@ -481,12 +481,12 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             hideLyricsView()
             isCassetteMode = !isCassetteMode
             if (isCassetteMode) {
-                btnToggleMode.text = "💽 切换黑胶"
+                btnToggleMode.text = "切换黑胶"
                 vinylTurntableView.visibility = View.GONE
                 cassetteDeckView.visibility = View.VISIBLE
                 cassetteDeckView.togglePlay(isPlaying)
             } else {
-                btnToggleMode.text = "📼 切换磁带"
+                btnToggleMode.text = "切换磁带"
                 cassetteDeckView.visibility = View.GONE
                 vinylTurntableView.visibility = View.VISIBLE
                 vinylTurntableView.togglePlay(isPlaying)
@@ -591,7 +591,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         // 拔耳机暂停接收器随播放态启停（含最小化到后台的全局播放期间）
         setNoisyReceiverActive(playing)
         if (playing) {
-            tvPlayPauseLabel.text = "⏸ 暂停聆听"
+            tvPlayPauseLabel.text = "暂停聆听"
             if (!isCassetteMode) {
                 com.example.readtrace.util.HapticFeedbackEngine.needleDropCrackle(this)
                 com.example.readtrace.util.SpatialAudioEngine.playNeedleDrop(vinylTurntableView.gyroOffsetX)
@@ -605,7 +605,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             com.example.readtrace.util.AudioReactiveAuroraEngine.startAudioSync()
         } else {
             com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
-            tvPlayPauseLabel.text = "▶ 开始放唱"
+            tvPlayPauseLabel.text = "▸ 开始放唱"
             vinylTurntableView.togglePlay(false)
             cassetteDeckView.togglePlay(false)
             particleBackgroundView.setPlaying(false)
@@ -615,7 +615,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
 
     private fun togglePlayState() {
         if (isPreparing) {
-            Toast.makeText(this, "⏳ 音源缓冲中，请稍候…", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "音源缓冲中，请稍候…", Toast.LENGTH_SHORT).show()
             return
         }
         val mp = mediaPlayer
@@ -676,7 +676,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         totalSecondsMs = 0L
         isPlaying = autoPlay
         setPlayingUi(false)
-        tvPlayPauseLabel.text = if (autoPlay) "⏳ 取曲中..." else "▶ 开始放唱"
+        tvPlayPauseLabel.text = if (autoPlay) "取曲中..." else "▸ 开始放唱"
         tvCurrentTime.text = formatMs(0)
         tvTotalTime.text = formatMs(0)
         playerSeekBar.progress = 0
@@ -690,7 +690,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         if (isFetchingPreview) return
         val seq = ++workOpSeq
         isFetchingPreview = true
-        tvPlayPauseLabel.text = "⏳ 取曲中..."
+        tvPlayPauseLabel.text = "取曲中..."
         // 网易云歌单导入的作品自带曲目 ID：优先按 ID 直取链，跳过搜索与相关性过滤，
         // 且清洗掉标题尾注（如《One Last Kiss (cover 宇多田ヒカル)》的括号），避免匹配被拒导致永久缓冲
         if (work.sourceType == "netease" && !work.sourceId.isNullOrBlank()) {
@@ -734,7 +734,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             if (isDestroyed) return@fetchPlayablePreview
             if (result == null) {
                 Toast.makeText(this, "《${work.title}》暂无可播放试听源", Toast.LENGTH_LONG).show()
-                tvPlayPauseLabel.text = "▶ 开始放唱"
+                tvPlayPauseLabel.text = "▸ 开始放唱"
                 isPlaying = false
                 setPlayingUi(false)
                 return@fetchPlayablePreview
@@ -801,22 +801,22 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                     id = pl.id,
                     title = pl.name,
                     subtitle = "${pl.trackCount} 首 · 歌单 #${index + 1}",
-                    emoji = "☁️",
+                    emoji = "单",
                 )
             }
             CloudMusicPickerBottomSheet.show(
                 fragmentManager = supportFragmentManager,
-                title = "☁️ 我的歌单（${playlists.size}）",
+                title = "我的歌单（${playlists.size}）",
                 items = items,
                 onSelected = { which ->
                     val pl = playlists[which]
                     // App 风格深夜选片器替代系统 AlertDialog：与唱机页氛围统一
                     CloudMusicPickerBottomSheet.show(
                         fragmentManager = supportFragmentManager,
-                        title = "☁️ ${pl.name} · ${pl.trackCount} 首",
+                        title = "${pl.name} · ${pl.trackCount} 首",
                         items = listOf(
-                            CloudMusicPickerBottomSheet.PickerItem(id = 0, title = "在唱机播放", subtitle = "加载歌单内全部曲目连续播放", emoji = "▶️"),
-                            CloudMusicPickerBottomSheet.PickerItem(id = 1, title = "选择曲目导入藏品", subtitle = "勾选心仪曲目收藏入藏库", emoji = "📥"),
+                            CloudMusicPickerBottomSheet.PickerItem(id = 0, title = "在唱机播放", subtitle = "加载歌单内全部曲目连续播放", emoji = "▸"),
+                            CloudMusicPickerBottomSheet.PickerItem(id = 1, title = "选择曲目导入藏品", subtitle = "勾选心仪曲目收藏入藏库", emoji = "导"),
                         ),
                         onSelected = { which2 ->
                             if (which2 == 0) loadCloudTrackList(pl) else importCloudPlaylistToLibrary(pl)
@@ -840,7 +840,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             val checked = BooleanArray(tracks.size)
             // Material 对话框才会读取 M3 colorSurfaceContainer 色牌（AppCompat 版不认，弹白底系统框）
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.Theme_ReadTrace_PlayerAlertDialog)
-                .setTitle("📥 选择要导入的曲目（共 ${tracks.size} 首）")
+                .setTitle("选择要导入的曲目（共 ${tracks.size} 首）")
                 .setMultiChoiceItems(names, checked) { _, which, isChecked ->
                     checked[which] = isChecked
                 }
@@ -896,7 +896,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             val skipped = picked.size - freshCount
             Toast.makeText(
                 this,
-                "📥 已导入勾选曲目：新增 $inserted / 勾选 ${picked.size} 首" +
+                "已导入勾选曲目：新增 $inserted / 勾选 ${picked.size} 首" +
                     if (skipped > 0) "（已在藏库，跳过 $skipped 首）" else "",
                 Toast.LENGTH_LONG,
             ).show()
@@ -945,7 +945,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                     id = t.id,
                     title = t.name,
                     subtitle = if (artist.isNotBlank()) "${i + 1}. $artist" else "${i + 1}. 未知艺术家",
-                    emoji = if (i % 2 == 0) "🎵" else "💿",
+                    emoji = "♪",
                 )
             }
             CloudMusicPickerBottomSheet.show(
@@ -992,7 +992,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         // 新的一次用户/连播动作重置自动重试额度
         cloudRetryUsed = false
         releaseMediaPlayer()
-        tvPlayPauseLabel.text = "⏳ 取曲中..."
+        tvPlayPauseLabel.text = "取曲中..."
         // 云歌单曲目信息全量联动：磁带/黑胶卡面、顶栏副标题与底部播报统一为当前歌曲，
         // 避免磁带仍残留上一部本地作品的标题（如《不法侵入》）与实际播放内容不一致
         val artist = track.artists.ifBlank { "未知歌手" }
@@ -1007,7 +1007,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             if (isDestroyed || seq != cloudOpSeq) return@fetchTrackStreamUrl
             if (url.isNullOrBlank()) {
                 Toast.makeText(this, "《${track.name}》暂无可播放源", Toast.LENGTH_SHORT).show()
-                tvPlayPauseLabel.text = "▶ 开始放唱"
+                tvPlayPauseLabel.text = "▸ 开始放唱"
                 setPlayingUi(false)
                 return@fetchTrackStreamUrl
             }
@@ -1085,7 +1085,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         player.setOnInfoListener { _, what, _ ->
             when (what) {
                 MediaPlayer.MEDIA_INFO_BUFFERING_START -> tvPlayPauseLabel.text = "缓冲中..."
-                MediaPlayer.MEDIA_INFO_BUFFERING_END -> if (isPlaying) tvPlayPauseLabel.text = "⏸ 暂停聆听"
+                MediaPlayer.MEDIA_INFO_BUFFERING_END -> if (isPlaying) tvPlayPauseLabel.text = "暂停聆听"
             }
             false
         }
@@ -1115,12 +1115,12 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
 
         ElegantFormDialog.show(
             this,
-            title = if (bound) "🎵 网易云会员配置" else "🎵 绑定网易云会员",
+            title = if (bound) "网易云会员配置" else "绑定网易云会员",
             confirmText = "保存配置",
             fields = listOf(
                 ElegantFormDialog.Field(
                     key = "cookie",
-                    label = "🔑 MUSIC_U Cookie 凭据",
+                    label = "MUSIC_U Cookie 凭据",
                     hint = "粘贴 MUSIC_U 值或整段 Cookie 文本（清空并保存即可解绑）",
                     preset = current.orEmpty(),
                     minLines = 3,
@@ -1134,7 +1134,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                 Toast.makeText(this, "已解除会员绑定", Toast.LENGTH_SHORT).show()
             } else {
                 helper.setMusicUCookie(this, value)
-                Toast.makeText(this, "会员绑定成功，VIP 曲目将完整播放 🎧", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "会员绑定成功，VIP 曲目将完整播放", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -1298,7 +1298,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             }
         } else {
             localRetryCount = 0
-            tvPlayPauseLabel.text = "▶ 开始放唱"
+            tvPlayPauseLabel.text = "▸ 开始放唱"
         }
     }
 
@@ -1397,7 +1397,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         releaseMediaPlayer()
         isPlaying = false
         setPlayingUi(false)
-        tvPlayPauseLabel.text = "▶ 开始放唱"
+        tvPlayPauseLabel.text = "▸ 开始放唱"
         updatePlaybackProgress()
     }
 
@@ -1477,18 +1477,18 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         }
         if (!cloudRetryUsed) {
             cloudRetryUsed = true
-            tvPlayPauseLabel.text = "⏳ 重新取链..."
+            tvPlayPauseLabel.text = "重新取链..."
             com.example.readtrace.util.NeteasePreviewHelper.fetchTrackStreamUrl(this, track) { url ->
                 if (isDestroyed || seq != cloudOpSeq) return@fetchTrackStreamUrl
                 if (url.isNullOrBlank()) {
-                    tvPlayPauseLabel.text = "▶ 开始放唱"
+                    tvPlayPauseLabel.text = "▸ 开始放唱"
                 } else {
                     playCloudUrl(url, track, seq)
                 }
             }
         } else {
             cloudRetryUsed = false
-            tvPlayPauseLabel.text = "▶ 开始放唱"
+            tvPlayPauseLabel.text = "▸ 开始放唱"
         }
     }
 
@@ -1546,7 +1546,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         rvLyrics.adapter = null
         rvLyrics.visibility = View.GONE
         tvLyricsState.visibility = View.VISIBLE
-        tvLyricsState.text = "⏳ 正在同步云端原声歌词..."
+        tvLyricsState.text = "正在同步云端原声歌词..."
 
         val cloudTrack = cloudTracks.getOrNull(cloudIndex)
         if (cloudTrack != null) {
@@ -1637,7 +1637,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                     playerSeekBar.progress = ((targetMs.toFloat() / totalSecondsMs) * 100).toInt().coerceIn(0, 100)
                     tvCurrentTime.text = formatMs(targetMs.toLong())
                 }
-                Toast.makeText(this, "▶ 定位至 ${formatMs(entry.timeMs)}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "定位至 ${formatMs(entry.timeMs)}", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -1650,7 +1650,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
             } else {
                 startPlaybackOfCurrentWork(0)
             }
-            Toast.makeText(this, "▶ 起播并定位至 ${formatMs(entry.timeMs)}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "起播并定位至 ${formatMs(entry.timeMs)}", Toast.LENGTH_SHORT).show()
         }
 
         val oldIdx = currentLyricHighlightIndex
@@ -1759,7 +1759,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
                 com.example.readtrace.model.ReadingSession(
                     bookId = currentBook.id,
                     durationMinutes = elapsedMinutes,
-                    thought = "🎧 伴读沉浸 ${elapsedMinutes} 分钟 · 拟真黑胶唱机",
+                    thought = "伴读沉浸 ${elapsedMinutes} 分钟 · 拟真黑胶唱机",
                     createdAt = java.time.LocalDate.now().toString(),
                 ),
             )

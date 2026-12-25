@@ -618,7 +618,7 @@ class MovieTicketPosterView @JvmOverloads constructor(
             textPaint.color = currentTheme.subTextColor
             textPaint.textSize = rect.width() * 0.16f
             textPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText("🎬", rect.centerX(), rect.centerY() + rect.width() * 0.06f, textPaint)
+            canvas.drawText("影", rect.centerX(), rect.centerY() + rect.width() * 0.06f, textPaint)
             textPaint.textAlign = Paint.Align.LEFT
         }
 

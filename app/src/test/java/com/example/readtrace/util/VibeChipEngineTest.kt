@@ -23,7 +23,8 @@ class VibeChipEngineTest {
             chips.forEach { chip ->
                 assertTrue("胶囊标签应以#开头", chip.tag.startsWith("#"))
                 assertTrue("胶囊文本应非空", chip.label.isNotBlank())
-                assertTrue("胶囊emoji应非空", chip.emoji.isNotBlank())
+                assertTrue("胶囊展示文本应与纯标签一致", chip.chipText == chip.label)
+                assertTrue("胶囊emoji应已清空", chip.emoji.isEmpty())
             }
         }
     }

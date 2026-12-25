@@ -192,7 +192,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
                 )
             }
             HapticFeedbackEngine.stampImpact(this)
-            Toast.makeText(this, "✨ 已添加 ${selectedBooks.size} 部作品到最爱！", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "已添加 ${selectedBooks.size} 部作品到最爱", Toast.LENGTH_SHORT).show()
             loadFavorites()
         }
     }
@@ -232,7 +232,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_TEXT, "✨ 我的${currentMediaType.displayName}心选最爱 · 来自《阅痕 ReadTrace》")
+                putExtra(Intent.EXTRA_TEXT, "我的${currentMediaType.displayName}心选最爱 · 来自《阅痕 ReadTrace》")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(intent, "分享我的最爱"))

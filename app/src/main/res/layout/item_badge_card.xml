@@ -17,9 +17,12 @@
         android:layout_width="52dp"
         android:layout_height="52dp"
         android:background="@drawable/bg_status_pill"
+        android:fontFamily="serif"
         android:gravity="center"
-        android:textSize="26sp"
-        tools:text="📖" />
+        android:textColor="?attr/rtAccentText"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        tools:text="启" />
 
     <!-- 徽章信息与进度 -->
     <LinearLayout

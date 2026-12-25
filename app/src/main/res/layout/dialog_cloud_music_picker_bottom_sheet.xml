@@ -90,11 +90,12 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🍃"
-                android:textSize="44sp" />
+            <ImageView
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:alpha="0.75"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_music_note_line" />
 
             <TextView
                 android:layout_width="wrap_content"

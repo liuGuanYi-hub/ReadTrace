@@ -41,11 +41,11 @@ class CurrentlyReadingWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(
                     R.id.widgetReadingStatusChip,
                     when (book.status) {
-                        BookStatus.READING -> "📖 品读中"
-                        BookStatus.FINISHED -> "🏆 已通关"
-                        BookStatus.WISHLIST -> "✨ 想读"
-                        BookStatus.PAUSED -> "⏸️ 暂停"
-                        BookStatus.DROPPED -> "📦 归档"
+                        BookStatus.READING -> "品读中"
+                        BookStatus.FINISHED -> "已通关"
+                        BookStatus.WISHLIST -> "想读"
+                        BookStatus.PAUSED -> "暂停"
+                        BookStatus.DROPPED -> "归档"
                     },
                 )
 
@@ -105,10 +105,10 @@ class CurrentlyReadingWidgetProvider : AppWidgetProvider() {
             } else {
                 views.setTextViewText(R.id.widgetReadingBookTitle, "书架虚席以待")
                 views.setTextViewText(R.id.widgetReadingBookAuthor, "点击开启第一段阅读痕迹")
-                views.setTextViewText(R.id.widgetReadingStatusChip, "✨ 开启阅读")
+                views.setTextViewText(R.id.widgetReadingStatusChip, "开启阅读")
                 views.setViewVisibility(R.id.widgetReadingCover, View.GONE)
                 views.setViewVisibility(R.id.widgetReadingCoverPlaceholder, View.VISIBLE)
-                views.setTextViewText(R.id.widgetReadingCoverPlaceholder, "📖\n阅痕")
+                views.setTextViewText(R.id.widgetReadingCoverPlaceholder, "阅痕")
 
                 val mainIntent = Intent(context, MainActivity::class.java)
                 val mainPendingIntent = PendingIntent.getActivity(

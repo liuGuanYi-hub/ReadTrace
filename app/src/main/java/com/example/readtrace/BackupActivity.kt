@@ -131,7 +131,7 @@ class BackupActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_elegant_dialog)
         }
         container.addView(TextView(this).apply {
-            text = "🗑️ 清空账号数据"
+            text = "清空账号数据"
             textSize = 16.5f
             setTextColor(0xFFC62828.toInt())
             letterSpacing = 0.02f
@@ -282,7 +282,7 @@ class BackupActivity : AppCompatActivity() {
 
             ElegantConfirmDialog.show(
                 activity = this,
-                title = "📦 确认导入备份？",
+                title = "确认导入备份？",
                 message = "检测到来自【$exportedAt】的备份，包含 ${items.size} 部作品及 ${items.sumOf { it.notes.size }} 条笔记$assetHint。\n\n导入将自动匹配合并现有数据，是否继续？",
                 confirmText = "立即合入",
                 isDanger = false,
@@ -292,7 +292,7 @@ class BackupActivity : AppCompatActivity() {
                         refreshStats()
                         ElegantConfirmDialog.show(
                             activity = this,
-                            title = "🎉 恢复完成",
+                            title = "恢复完成",
                             message = getString(R.string.backup_import_success_format, importedWorks, importedNotes),
                             confirmText = "我知道了",
                             showCancel = false,
@@ -337,7 +337,7 @@ class BackupActivity : AppCompatActivity() {
 
             ElegantConfirmDialog.show(
                 activity = this,
-                title = "📑 确认导入 CSV 清单？",
+                title = "确认导入 CSV 清单？",
                 message = "检测到 CSV 清单包含 ${records.size} 部作品记录（含评分、短评与六维评分）。\n\n导入将自动匹配合并现有作品，是否继续？",
                 confirmText = "立即导入",
                 isDanger = false,
@@ -347,7 +347,7 @@ class BackupActivity : AppCompatActivity() {
                         refreshStats()
                         ElegantConfirmDialog.show(
                             activity = this,
-                            title = "🎉 导入完成",
+                            title = "导入完成",
                             message = "成功合入/更新 $count 部作品记录！",
                             confirmText = "我知道了",
                             showCancel = false,
