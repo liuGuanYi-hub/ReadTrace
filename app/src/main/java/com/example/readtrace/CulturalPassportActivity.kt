@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.SpatialAudioEngine
@@ -106,18 +107,22 @@ class CulturalPassportActivity : AppCompatActivity() {
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
     }
 
-    private fun loadData() {
-        allBooks = databaseHelper.getBooks()
-        culturalPassportView.setData(allBooks, currentTab)
+    private var isExportingPassport = false
 
-        val animeCount = allBooks.count { it.mediaType == MediaType.ANIME }
-        val gameCount = allBooks.count { it.mediaType == MediaType.GAME }
+    private fun loadData() {
+        runOnIo({ databaseHelper.getBooks() }) { books ->
+            allBooks = books
+            culturalPassportView.setData(allBooks, currentTab)
+
+            val animeCount = allBooks.count { it.mediaType == MediaType.ANIME }
+            val gameCount = allBooks.count { it.mediaType == MediaType.GAME }
 
             tabPassportAnime.text = "追番入境签证 ($animeCount 部)"
             tabPassportGame.text = "游戏通关签证 ($gameCount 款)"
 
-        passportScrollView.post {
-            passportScrollView.fullScroll(android.widget.ScrollView.FOCUS_UP)
+            passportScrollView.post {
+                passportScrollView.fullScroll(android.widget.ScrollView.FOCUS_UP)
+            }
         }
     }
 
@@ -181,26 +186,49 @@ class CulturalPassportActivity : AppCompatActivity() {
     }
 
     private fun exportAndSharePassport() {
-        runCatching {
-            val label = if (currentTab == MediaType.ANIME) "追番签证" else "游戏通关签证"
-            Toast.makeText(this, "正在生成护照长图...", Toast.LENGTH_SHORT).show()
-            val bitmap = culturalPassportView.exportUltraHdPassportBitmap()
-            val cacheFile = File(cacheDir, "readtrace_passport_${System.currentTimeMillis()}.png")
-            FileOutputStream(cacheFile).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            }
+        if (isExportingPassport) return
+        isExportingPassport = true
+        val exportBtn = findViewById<View>(R.id.btnPassportExportTop)
+        exportBtn?.isEnabled = false
+        val label = if (currentTab == MediaType.ANIME) "追番签证" else "游戏通关签证"
+        Toast.makeText(this, "正在后台生成护照长图...", Toast.LENGTH_SHORT).show()
+        val snapshotItems = allBooks.toList()
+        val snapshotTab = currentTab
 
-            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", cacheFile)
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "《阅痕》作品护照")
-                putExtra(Intent.EXTRA_TEXT, "我的《阅痕》$label")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runOnIo({
+            var bitmap: Bitmap? = null
+            try {
+                bitmap = culturalPassportView.exportUltraHdPassportBitmap(snapshotItems, snapshotTab)
+                val cacheFile = File(cacheDir, "readtrace_passport_${System.currentTimeMillis()}.png")
+                FileOutputStream(cacheFile).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                Result.success(cacheFile)
+            } catch (e: Throwable) {
+                Result.failure(e)
+            } finally {
+                bitmap?.takeIf { !it.isRecycled }?.recycle()
             }
-            startActivity(Intent.createChooser(shareIntent, "分享作品护照"))
-        }.onFailure {
-            Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
+        }) { result ->
+            isExportingPassport = false
+            exportBtn?.isEnabled = true
+            result.onSuccess { cacheFile ->
+                runCatching {
+                    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", cacheFile)
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, "《阅痕》作品护照")
+                        putExtra(Intent.EXTRA_TEXT, "我的《阅痕》$label")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "分享作品护照"))
+                }.onFailure {
+                    Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure {
+                Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

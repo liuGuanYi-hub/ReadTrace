@@ -143,9 +143,23 @@ class CulturalPassportView @JvmOverloads constructor(
         invalidate()
     }
 
+    @Volatile
+    private var pendingInvalidate = false
+
+    private val batchedInvalidateRunnable = Runnable {
+        pendingInvalidate = false
+        invalidate()
+    }
+
+    private fun scheduleCoverRedraw() {
+        if (pendingInvalidate) return
+        pendingInvalidate = true
+        postDelayed(batchedInvalidateRunnable, 120L)
+    }
+
     private fun preloadCoversForCurrentTab() {
         // 仅加载当前选中媒介标签的封面，并按缩略印章尺寸等比压缩后再缓存，
-        // 避免高分辨率原图塞满 LruCache 后把前排可见印章逐出缓存。
+        // 合并重绘避免 80+ 张封面回调风暴阻塞主线程。
         items.asSequence()
             .filter { it.mediaType == currentTab }
             .forEach { book ->
@@ -154,7 +168,7 @@ class CulturalPassportView @JvmOverloads constructor(
                     CoverImageHelper.loadCoverBitmap(context, url, 260, 390) { bmp ->
                         if (bmp != null && !bmp.isRecycled) {
                             coverBitmaps.put(url, downscaleForStamp(bmp))
-                            postInvalidate()
+                            scheduleCoverRedraw()
                         }
                     }
                 }
@@ -244,8 +258,19 @@ class CulturalPassportView @JvmOverloads constructor(
         drawPassport(canvas, width.toFloat(), height.toFloat(), isExport = false)
     }
 
-    fun drawPassport(canvas: Canvas, w: Float, h: Float, isExport: Boolean = false) {
-        touchTargets.clear()
+    private val drawLock = Any()
+
+    fun drawPassport(
+        canvas: Canvas,
+        w: Float,
+        h: Float,
+        isExport: Boolean = false,
+        drawItems: List<Book> = items,
+        drawTab: MediaType = currentTab,
+    ) = synchronized(drawLock) {
+        if (!isExport) {
+            touchTargets.clear()
+        }
 
         // 1. 绘制复古护照羊皮纸纹理底色（先重置 color/alpha，避免上一帧的半透明色污染 Shader）
         val bgShader = cachedBgShader?.takeIf { cachedBgW == w && cachedBgH == h }
@@ -347,13 +372,13 @@ class CulturalPassportView @JvmOverloads constructor(
         val holderInfo = "持照人: 本地访客 · ReadTrace"
         canvas.drawText(holderInfo, textLeft, headerRect.top + headerH * 0.70f, textPaint)
 
-        val animeCount = items.count { it.mediaType == MediaType.ANIME }
-        val gameCount = items.count { it.mediaType == MediaType.GAME }
+        val animeCount = drawItems.count { it.mediaType == MediaType.ANIME }
+        val gameCount = drawItems.count { it.mediaType == MediaType.GAME }
         val visaStats = "已获签证: $animeCount 部番剧入境 · $gameCount 款游戏通关"
         canvas.drawText(visaStats, textLeft, headerRect.top + headerH * 0.88f, textPaint)
 
         // 3. 签证页印章网格 (Visa Stamp Grid)
-        val filtered = items.filter { it.mediaType == currentTab }
+        val filtered = drawItems.filter { it.mediaType == drawTab }
         val cols = 3
         val gridTop = headerRect.bottom + w * 0.04f
         val cellW = (w - pad * 2 - w * 0.04f) / cols
@@ -569,25 +594,36 @@ class CulturalPassportView @JvmOverloads constructor(
         canvas.restore()
     }
 
-    fun exportUltraHdPassportBitmap(): Bitmap {
+    fun exportUltraHdPassportBitmap(
+        snapshotItems: List<Book> = items,
+        snapshotTab: MediaType = currentTab,
+    ): Bitmap {
         val targetW = 1080
-        val filtered = items.filter { it.mediaType == currentTab }
+        val filtered = snapshotItems.filter { it.mediaType == snapshotTab }
         val cols = 3
         val rows = (filtered.size + cols - 1) / cols
         val pad = targetW * 0.04f
         val cellW = (targetW - pad * 2 - targetW * 0.04f) / cols
         val cellH = cellW * 1.54f
         val headerH = targetW * 0.44f
-        val targetH = (headerH + rows * cellH + targetW * 0.12f).toInt().coerceAtLeast(1080)
+        val rawH = (headerH + rows * cellH + targetW * 0.12f).toInt().coerceAtLeast(1080)
+        // 导出高度封顶 8192px 并等比缩放，防止超长护照分配 60MB+ 位图触发 OOM/ANR
+        val maxH = 8192
+        val scale = if (rawH > maxH) maxH.toFloat() / rawH else 1f
+        val outW = (targetW * scale).toInt().coerceAtLeast(1)
+        val outH = (rawH * scale).toInt().coerceAtLeast(1)
 
-        val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        drawPassport(canvas, targetW.toFloat(), targetH.toFloat(), isExport = true)
+        if (scale < 1f) canvas.scale(scale, scale)
+        drawPassport(canvas, targetW.toFloat(), rawH.toFloat(), isExport = true, drawItems = snapshotItems, drawTab = snapshotTab)
         return bmp
     }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        removeCallbacks(batchedInvalidateRunnable)
+        pendingInvalidate = false
         impactAnimator?.cancel()
         sparks.clear()
         coverBitmaps.evictAll()
