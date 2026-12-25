@@ -128,7 +128,8 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         val inflater = LayoutInflater.from(this)
 
         val ex = exhibition ?: return
-        ex.curatedBooks.forEach { book ->
+        // 展厅作品数为策展小集合（通常 ≤10 部），加单次渲染上限防止极端数据膨胀导致 ScrollView 卡顿
+        ex.curatedBooks.take(MAX_RENDERED_BOOKS).forEach { book ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(R.drawable.bg_glass_panel_soft)
@@ -234,7 +235,8 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             return
         }
 
-        comments.forEach { comment ->
+        // 留言区按最近上限渲染，避免超长展览留言列表撑爆 ScrollView 布局测量
+        comments.take(MAX_RENDERED_COMMENTS).forEach { comment ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(R.drawable.bg_glass_panel_soft)
@@ -264,7 +266,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             }
             val date = TextView(this).apply {
                 text = comment.createdAt
-                textSize = 10f
+                textSize = 11f
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
             }
             row.addView(avatar)
@@ -286,6 +288,8 @@ class ExhibitionDetailActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_EXHIBITION_ID = "com.example.readtrace.extra.EXHIBITION_ID"
+        private const val MAX_RENDERED_BOOKS = 60
+        private const val MAX_RENDERED_COMMENTS = 80
 
         fun createIntent(context: Context, exhibitionId: String): Intent =
             Intent(context, ExhibitionDetailActivity::class.java).apply {

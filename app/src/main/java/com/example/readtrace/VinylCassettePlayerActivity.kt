@@ -1417,63 +1417,32 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         tvLyricsState.text = "正在同步云端原声歌词..."
 
         val cloudTrack = cloudTracks.getOrNull(cloudIndex)
-        if (cloudTrack != null) {
-            com.example.readtrace.util.NeteasePreviewHelper.fetchSongLyric(cloudTrack.id) { lrcText ->
-                if (lyricsOpSeq == op && !isDestroyed) {
-                    handleLoadedLyric(lrcText, cloudTrack.name, op)
-                }
-            }
-            return
-        }
-
-        val track = playlist.getOrNull(currentIndex) ?: return
-        val songId = if (track.sourceType == "netease") track.sourceId?.toLongOrNull() else null
-        if (songId != null && songId > 0) {
-            com.example.readtrace.util.NeteasePreviewHelper.fetchSongLyric(songId) { lrcText ->
-                if (lyricsOpSeq == op && !isDestroyed) {
-                    if (!lrcText.isNullOrBlank()) {
-                        handleLoadedLyric(lrcText, track.title, op)
-                    } else {
-                        val cleanTitle = track.title.replace(Regex("[（(].*?[)）]"), "").trim()
-                        com.example.readtrace.util.NeteasePreviewHelper.fetchSongLyricBySearch(cleanTitle, track.author) { searchLrc ->
-                            if (lyricsOpSeq == op && !isDestroyed) {
-                                handleLoadedLyric(searchLrc, track.title, op)
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            val cleanTitle = track.title.replace(Regex("[（(].*?[)）]"), "").trim()
-            com.example.readtrace.util.NeteasePreviewHelper.fetchSongLyricBySearch(cleanTitle, track.author) { lrcText ->
-                if (lyricsOpSeq == op && !isDestroyed) {
-                    handleLoadedLyric(lrcText, track.title, op)
-                }
-            }
-        }
+        val localTrack = playlist.getOrNull(currentIndex)
+        com.example.readtrace.ui.player.LyricSyncController.fetchLyrics(
+            activity = this,
+            cloudTrackId = cloudTrack?.id,
+            cloudTrackName = cloudTrack?.name,
+            sourceType = localTrack?.sourceType,
+            sourceId = localTrack?.sourceId,
+            localTitle = localTrack?.title,
+            localAuthor = localTrack?.author,
+            isStillActive = { lyricsOpSeq == op },
+            onLoaded = { lrcText, displayTitle -> handleLoadedLyric(lrcText, displayTitle, op) },
+        )
     }
 
     private fun handleLoadedLyric(lrcText: String?, trackTitle: String, op: Long) {
         if (lyricsOpSeq != op || isDestroyed) return
-        val parsed = com.example.readtrace.util.LrcParser.parse(lrcText)
-        if (parsed.isNotEmpty()) {
-            currentLyrics = parsed
-            tvLyricsState.visibility = View.GONE
-            rvLyrics.visibility = View.VISIBLE
-            rvLyrics.adapter = VinylLyricsAdapter(parsed, -1) { entry, position ->
-                seekToLyric(entry, position)
-            }
+        currentLyrics = com.example.readtrace.ui.player.LyricSyncController.applyLoadedLyric(
+            lrcText = lrcText,
+            trackTitle = trackTitle,
+            fallbackQuote = playlist.getOrNull(currentIndex)?.shortComment,
+            rvLyrics = rvLyrics,
+            tvLyricsState = tvLyricsState,
+            onLineClick = { entry, position -> seekToLyric(entry, position) },
+        )
+        if (currentLyrics.isNotEmpty()) {
             syncLyricsHighlight((mediaPlayer?.currentPosition ?: 0).toLong())
-        } else {
-            currentLyrics = emptyList()
-            tvLyricsState.visibility = View.VISIBLE
-            rvLyrics.visibility = View.GONE
-            val quote = playlist.getOrNull(currentIndex)?.shortComment
-            tvLyricsState.text = if (!quote.isNullOrBlank()) {
-                "“$quote”\n\n(纯音乐或暂无同步滚动歌词)\n轻触任意处返回唱机"
-            } else {
-                "《$trackTitle》\n\n(纯音乐或暂无同步滚动歌词)\n轻触任意处返回唱机"
-            }
         }
     }
 
@@ -1523,79 +1492,31 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
 
         val oldIdx = currentLyricHighlightIndex
         currentLyricHighlightIndex = index
-        val adapter = rvLyrics.adapter as? VinylLyricsAdapter
-        if (adapter != null) {
-            adapter.highlightIndex = index
-            if (oldIdx in currentLyrics.indices) adapter.notifyItemChanged(oldIdx)
-            adapter.notifyItemChanged(index)
-            val lm = rvLyrics.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
-            val offset = (rvLyrics.height / 2).coerceAtLeast(100) - 40
-            lm?.scrollToPositionWithOffset(index, offset)
-        }
-        tvQuoteLyrics.text = "“${entry.text}”"
+        com.example.readtrace.ui.player.LyricSyncController.updateHighlight(
+            entries = currentLyrics,
+            oldIndex = oldIdx,
+            targetIndex = index,
+            rvLyrics = rvLyrics,
+            tvQuoteLyrics = tvQuoteLyrics,
+            shouldScroll = true,
+        )
     }
 
     private fun syncLyricsHighlight(currentPosMs: Long) {
         if (currentLyrics.isEmpty()) return
-        var targetIndex = -1
-        for (i in currentLyrics.indices) {
-            if (currentLyrics[i].timeMs <= currentPosMs) {
-                targetIndex = i
-            } else {
-                break
-            }
-        }
+        val targetIndex = com.example.readtrace.ui.player.LyricSyncController.findActiveLyricIndex(currentLyrics, currentPosMs)
         if (targetIndex != currentLyricHighlightIndex && targetIndex >= 0) {
             val oldIdx = currentLyricHighlightIndex
             currentLyricHighlightIndex = targetIndex
-            val adapter = rvLyrics.adapter as? VinylLyricsAdapter
-            if (adapter != null) {
-                adapter.highlightIndex = targetIndex
-                if (oldIdx in currentLyrics.indices) adapter.notifyItemChanged(oldIdx)
-                adapter.notifyItemChanged(targetIndex)
-                if (isLyricsViewShowing) {
-                    val lm = rvLyrics.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
-                    val offset = (rvLyrics.height / 2).coerceAtLeast(100) - 40
-                    lm?.scrollToPositionWithOffset(targetIndex, offset)
-                }
-            }
-            tvQuoteLyrics.text = "“${currentLyrics[targetIndex].text}”"
+            com.example.readtrace.ui.player.LyricSyncController.updateHighlight(
+                entries = currentLyrics,
+                oldIndex = oldIdx,
+                targetIndex = targetIndex,
+                rvLyrics = rvLyrics,
+                tvQuoteLyrics = tvQuoteLyrics,
+                shouldScroll = isLyricsViewShowing,
+            )
         }
-    }
-
-    inner class VinylLyricsAdapter(
-        private val items: List<com.example.readtrace.util.LyricEntry>,
-        var highlightIndex: Int = -1,
-        private val onItemClick: (com.example.readtrace.util.LyricEntry, Int) -> Unit,
-    ) : RecyclerView.Adapter<VinylLyricsAdapter.ViewHolder>() {
-
-        inner class ViewHolder(val tv: TextView) : RecyclerView.ViewHolder(tv)
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val tv = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_vinyl_lyric_line, parent, false) as TextView
-            return ViewHolder(tv)
-        }
-
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
-            holder.tv.text = item.text
-            val isHighlighted = position == highlightIndex
-            if (isHighlighted) {
-                holder.tv.setTextColor(Color.parseColor("#FFF4D0"))
-                holder.tv.textSize = 16.5f
-                holder.tv.typeface = android.graphics.Typeface.DEFAULT_BOLD
-                holder.tv.alpha = 1.0f
-            } else {
-                holder.tv.setTextColor(Color.parseColor("#80C0A87A"))
-                holder.tv.textSize = 14f
-                holder.tv.typeface = android.graphics.Typeface.DEFAULT
-                holder.tv.alpha = 0.65f
-            }
-            holder.itemView.setOnClickListener { onItemClick(item, position) }
-        }
-
-        override fun getItemCount(): Int = items.size
     }
 
     override fun onResume() {
