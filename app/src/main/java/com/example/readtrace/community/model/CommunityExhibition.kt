@@ -6,7 +6,7 @@ import com.example.readtrace.model.MediaType
 data class CommunityExhibition(
     val id: String,
     val authorName: String,
-    val authorAvatar: String = "🦉",
+    val authorAvatar: String = "枭",
     val title: String,
     val themeDescription: String,
     val curatedBooks: List<Book>,
@@ -30,7 +30,7 @@ data class CommunityComment(
     val id: String,
     val exhibitionId: String,
     val userName: String,
-    val userAvatar: String = "🌿",
+    val userAvatar: String = "叶",
     val content: String,
     val createdAt: String,
 )

@@ -21,6 +21,7 @@
             android:layout_height="match_parent"
             android:background="@drawable/bg_book_card"
             android:clipToOutline="true"
+            android:contentDescription="@string/discover_cover_desc"
             android:scaleType="centerCrop" />
 
         <TextView

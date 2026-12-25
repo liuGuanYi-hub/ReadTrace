@@ -181,8 +181,8 @@ class MindprintRadarView @JvmOverloads constructor(
         }
         val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val accent = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccent, Color.parseColor(if (isNight) "#0A84FF" else "#007AFF"))
-        val accentText = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor(if (isNight) "#64B5FF" else "#0062CC"))
+        val accent = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccent, Color.parseColor(if (isNight) "#D4B074" else "#2C2A27"))
+        val accentText = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor(if (isNight) "#DFBF88" else "#7A542F"))
         val gold = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtGoldAccent, Color.parseColor(if (isNight) "#FFD60A" else "#F59E0B"))
         val goldText = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtGoldText, Color.parseColor(if (isNight) "#FFD60A" else "#B46900"))
         val ink = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtInk, Color.parseColor(if (isNight) "#F5F5F7" else "#1C1C1E"))

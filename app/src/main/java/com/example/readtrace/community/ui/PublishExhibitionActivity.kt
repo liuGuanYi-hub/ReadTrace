@@ -30,8 +30,8 @@ class PublishExhibitionActivity : AppCompatActivity() {
 
     private val allLocalBooks = mutableListOf<Book>()
     private val selectedBooks = mutableListOf<Book>()
-    private var currentAvatar = "🦉"
-    private val avatars = listOf("🦉", "🌌", "🕯️", "🌿", "🌊", "🌙", "🎨", "☕")
+    private var currentAvatar = "枭"
+    private val avatars = listOf("枭", "星", "灯", "草", "海", "月", "画", "茶")
     private var avatarIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,6 +61,7 @@ class PublishExhibitionActivity : AppCompatActivity() {
 
         FloatingBack.install(this, lightInDayMode = true)
 
+        avatarSelect.text = currentAvatar
         avatarSelect.setOnClickListener {
             avatarIndex = (avatarIndex + 1) % avatars.size
             currentAvatar = avatars[avatarIndex]
@@ -77,12 +78,14 @@ class PublishExhibitionActivity : AppCompatActivity() {
         allLocalBooks.addAll(databaseHelper.getBooks())
 
         booksContainer.removeAllViews()
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
         if (allLocalBooks.isEmpty()) {
             val empty = TextView(this).apply {
                 text = "你的书架暂无书籍，先去添加或导入一些作品吧！"
                 textSize = 13f
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
-                setPadding(10, 20, 10, 20)
+                setPadding(dp(6), dp(10), dp(6), dp(10))
             }
             booksContainer.addView(empty)
             return
@@ -92,13 +95,13 @@ class PublishExhibitionActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(12, 16, 12, 16)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
                 setBackgroundResource(R.drawable.bg_glass_panel_soft)
             }
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = 8 }
+            ).apply { bottomMargin = dp(6) }
 
             val checkBox = CheckBox(this).apply {
                 isChecked = false

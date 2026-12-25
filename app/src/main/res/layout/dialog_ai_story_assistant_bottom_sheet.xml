@@ -141,7 +141,7 @@
                 android:textColor="?attr/rtInk"
                 android:textSize="13sp" />
 
-            <!-- 🎭 核心角色列表 -->
+            <!-- 核心角色列表 -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -158,7 +158,7 @@
                 android:layout_marginTop="8dp"
                 android:orientation="vertical" />
 
-            <!-- 📖 故事分幕与大纲 -->
+            <!-- 故事分幕与大纲 -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

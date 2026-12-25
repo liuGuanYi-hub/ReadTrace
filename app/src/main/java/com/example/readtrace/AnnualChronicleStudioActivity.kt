@@ -16,6 +16,7 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.common.runOnIo
+import com.example.readtrace.util.ElegantChoiceDialog
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import java.time.LocalDate
@@ -62,11 +63,20 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
 
     private fun showYearPicker(anchor: TextView) {
         val currentYear = LocalDate.now().year
-        val years = (currentYear downTo (currentYear - 5)).map { it.toString() }.toTypedArray()
-        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
-        builder.setTitle("选择盘点年份")
-        builder.setItems(years) { _, which ->
-            val selected = years[which].toInt()
+        val years = (currentYear downTo (currentYear - 5)).toList()
+        val choices = years.map { y ->
+            ElegantChoiceDialog.Choice(
+                label = "${y} 年",
+                subtitle = if (y == currentYear) "今年" else null,
+            )
+        }
+        ElegantChoiceDialog.show(
+            activity = this,
+            title = "选择盘点年份",
+            choices = choices,
+            selectedIndex = years.indexOf(year).takeIf { it >= 0 },
+        ) { which ->
+            val selected = years[which]
             if (selected != year) {
                 year = selected
                 anchor.text = year.toString()
@@ -74,7 +84,6 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                 buildChronicle()
             }
         }
-        builder.show()
     }
 
     // ---------------------------------------------------------------- 统计
@@ -299,16 +308,26 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- 导出工坊 (4K 长图 & 多页矢量 PDF)
 
     private fun showExportMenu() {
-        val options = arrayOf("导出 4K 印刷级长图 (PNG)", "导出多页矢量画册 (PDF)")
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("选择导出格式")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> exportChronicle()
-                    1 -> exportChronicleAsPdf()
-                }
+        val choices = listOf(
+            ElegantChoiceDialog.Choice(
+                label = "导出 4K 印刷级长图 (PNG)",
+                subtitle = "保存至系统相册，适合社交分享",
+            ),
+            ElegantChoiceDialog.Choice(
+                label = "导出多页矢量画册 (PDF)",
+                subtitle = "排版分章，适合打印与归档",
+            ),
+        )
+        ElegantChoiceDialog.show(
+            activity = this,
+            title = "选择导出格式",
+            choices = choices,
+        ) { which ->
+            when (which) {
+                0 -> exportChronicle()
+                1 -> exportChronicleAsPdf()
             }
-            .show()
+        }
     }
 
     private fun exportChronicle() {

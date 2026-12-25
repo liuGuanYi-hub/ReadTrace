@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#05070B">
+    android:background="@color/topology_canvas">
 
     <!-- 1. 3D 情绪拓扑与等高线主画布 -->
     <com.example.readtrace.widget.MindprintTopologyView
@@ -45,7 +45,7 @@
                     android:fontFamily="serif"
                     android:maxLines="1"
                     android:text="3D 情绪地形图"
-                    android:textColor="#F2F1EC"
+                    android:textColor="@color/topology_ink"
                     android:textSize="16.5sp"
                     android:textStyle="bold" />
 
@@ -57,7 +57,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="评分地形 · 单指俯仰旋转"
-                    android:textColor="#64B5FF"
+                    android:textColor="@color/topology_accent_blue"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -76,7 +76,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="11dp"
                     android:text="3D 等高线"
-                    android:textColor="#64B5FF"
+                    android:textColor="@color/topology_accent_blue"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -89,7 +89,7 @@
                     android:padding="7dp"
                     android:scaleType="fitCenter"
                     android:src="@android:drawable/ic_menu_share"
-                    app:tint="#F2F1EC" />
+                    app:tint="@color/topology_ink" />
             </LinearLayout>
         </LinearLayout>
 
@@ -115,7 +115,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="高度切片: 0m"
-                android:textColor="#D5DFEE"
+                android:textColor="@color/topology_ink_soft"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -133,8 +133,8 @@
                 android:gravity="center"
                 android:paddingHorizontal="8dp"
                 android:text="复位"
-                android:textColor="#64B5FF"
-                android:textSize="10sp" />
+                android:textColor="@color/topology_accent_blue"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- 4. 底部心智大陆全息数据看板 -->
@@ -167,7 +167,7 @@
                         android:fontFamily="serif"
                         android:maxLines="1"
                         android:text="8848m"
-                        android:textColor="#64B5FF"
+                        android:textColor="@color/topology_accent_blue"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -175,7 +175,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="最高评分峰"
-                        android:textColor="#8F9CAE"
+                        android:textColor="@color/topology_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -183,7 +183,7 @@
                     android:layout_width="1dp"
                     android:layout_height="24dp"
                     android:layout_gravity="center_vertical"
-                    android:background="#22FFFFFF" />
+                    android:background="@color/topology_divider" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -198,7 +198,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="16 座"
-                        android:textColor="#7FB28C"
+                        android:textColor="@color/topology_accent_green"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -206,7 +206,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="作品标点"
-                        android:textColor="#8F9CAE"
+                        android:textColor="@color/topology_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -214,7 +214,7 @@
                     android:layout_width="1dp"
                     android:layout_height="24dp"
                     android:layout_gravity="center_vertical"
-                    android:background="#22FFFFFF" />
+                    android:background="@color/topology_divider" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -229,7 +229,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="serif"
                         android:text="浪漫与哲思"
-                        android:textColor="#C49A6C"
+                        android:textColor="@color/topology_accent_amber"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -237,7 +237,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="主导情绪大陆"
-                        android:textColor="#8F9CAE"
+                        android:textColor="@color/topology_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>

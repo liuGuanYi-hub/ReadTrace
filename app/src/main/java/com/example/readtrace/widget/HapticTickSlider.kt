@@ -77,7 +77,7 @@ class HapticTickSlider @JvmOverloads constructor(
     private val thumbRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3f
-        color = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor("#64B5FF"))
+        color = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor("#8C5B34"))
     }
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -97,8 +97,8 @@ class HapticTickSlider @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val c1 = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccent, Color.parseColor("#0A84FF"))
-        val c2 = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor("#64B5FF"))
+        val c1 = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccent, Color.parseColor("#2C2A27"))
+        val c2 = com.example.readtrace.util.ThemeHelper.resolveColor(context, com.example.readtrace.R.attr.rtAccentText, Color.parseColor("#8C5B34"))
         activeTrackPaint.shader = LinearGradient(
             0f, 0f, w.toFloat(), 0f,
             intArrayOf(c1, c2),

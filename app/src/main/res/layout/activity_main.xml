@@ -7,8 +7,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_readtrace_home">
 
-    <!--
-      Fragment 主内容容器。
+    <!-- Fragment 主内容容器。
       底部停在导航栏上方而不是屏幕底：这样各页面里固定在底部的元素（藏库的分页栏等）
       天然避开导航栏，不需要各自推算导航栏高度。
     -->
@@ -21,8 +20,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!--
-      底部导航栏（贴底通栏）。
+    <!-- 底部导航栏（贴底通栏）。
       原来是悬浮胶囊：左右下各留 16dp，内容一滚到底就从缝隙里透出来。
       现在宽度铺满、无外边距，底部 inset 由 MainActivity 按系统栏高度补足；
       内部 Tab 区固定 64dp，导航栏总高 = 64dp + 系统手势条高度。
@@ -57,7 +55,7 @@
             android:paddingEnd="6dp"
             android:weightSum="5">
 
-        <!-- Tab 1: 🏛️ 展馆 (Hub) -->
+        <!-- Tab 1: 展馆 (Hub) -->
         <LinearLayout
             android:id="@+id/tabHub"
             android:layout_width="0dp"
@@ -83,11 +81,11 @@
                 android:fontFamily="sans"
                 android:text="展馆"
                 android:textColor="?attr/rtInk"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Tab 2: 📚 藏库 (Library) -->
+        <!-- Tab 2: 藏库 (Library) -->
         <LinearLayout
             android:id="@+id/tabLibrary"
             android:layout_width="0dp"
@@ -113,10 +111,10 @@
                 android:fontFamily="sans"
                 android:text="藏库"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Tab 3: 🌐 广场 (Cloud Exhibition Plaza) -->
+        <!-- Tab 3: 广场 (Cloud Exhibition Plaza) -->
         <LinearLayout
             android:id="@+id/tabPlaza"
             android:layout_width="0dp"
@@ -142,10 +140,10 @@
                 android:fontFamily="sans"
                 android:text="广场"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Tab 4: 🎟️ 纪念 (Memoir) -->
+        <!-- Tab 4: 纪念 (Memoir) -->
         <LinearLayout
             android:id="@+id/tabMemoir"
             android:layout_width="0dp"
@@ -171,10 +169,10 @@
                 android:fontFamily="sans"
                 android:text="纪念"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Tab 5: 👤 我的 (Profile) -->
+        <!-- Tab 5: 我的 (Profile) -->
         <LinearLayout
             android:id="@+id/tabProfile"
             android:layout_width="0dp"
@@ -200,12 +198,12 @@
                 android:fontFamily="sans"
                 android:text="我的"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
         </LinearLayout>
     </com.example.readtrace.widget.FluidSpotlightNavBar>
 
-    <!-- 🎞️ 模拟胶片感光颗粒与抗断层噪点层 (FilmGrainOverlayView) -->
+    <!-- 模拟胶片感光颗粒与抗断层噪点层 (FilmGrainOverlayView) -->
     <com.example.readtrace.widget.FilmGrainOverlayView
         android:id="@+id/mainFilmGrainOverlay"
         android:layout_width="0dp"

@@ -13,7 +13,7 @@ import com.example.readtrace.data.UserPreferencesManager
 
 /**
  * 全局四套视觉主题风格：
- * 1. 柔雾蓝（默认，iOS 灰白/OLED 纯黑）
+ * 1. 素墨（默认，温润纸白/曜炭黑 + 古铜点缀）
  * 2. 宣纸苔绿（旧版书卷风）
  * 3. 素纸墨炭（独立书店风，实心炭墨主按钮 + 朱砂点缀）
  * 4. 雾瓷靛蓝（低饱和普鲁士靛蓝）
@@ -30,13 +30,13 @@ enum class AppThemeStyle(
 ) {
     MIST_BLUE(
         id = 1,
-        shortName = "柔雾蓝",
-        displayName = "1 · 柔雾蓝",
+        shortName = "素墨",
+        displayName = "1 · 素墨温纸",
         overlayResId = 0,
-        previewDayBg = Color.parseColor("#F2F2F7"),
-        previewDayAccent = Color.parseColor("#007AFF"),
-        previewNightBg = Color.parseColor("#000000"),
-        previewNightAccent = Color.parseColor("#0A84FF"),
+        previewDayBg = Color.parseColor("#F2F0EB"),
+        previewDayAccent = Color.parseColor("#2C2A27"),
+        previewNightBg = Color.parseColor("#0F0E0D"),
+        previewNightAccent = Color.parseColor("#D4B074"),
     ),
     MOSS(
         id = 2,

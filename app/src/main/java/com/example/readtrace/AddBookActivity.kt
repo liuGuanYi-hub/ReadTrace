@@ -907,17 +907,19 @@ class AddBookActivity : AppCompatActivity() {
             return
         }
         cloudScroll.visibility = View.VISIBLE
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
         suggestions.forEach { tag ->
             val chip = TextView(this).apply {
                 text = "+ $tag"
                 textSize = 12f
-                setPadding(22, 10, 22, 10)
+                setPadding(dp(12), dp(6), dp(12), dp(6))
                 background = getDrawable(R.drawable.bg_status_chip)
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this@AddBookActivity, R.attr.rtInk))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { marginEnd = 8 }
+                ).apply { marginEnd = dp(6) }
                 setOnClickListener {
                     HapticFeedbackEngine.lightClick(this@AddBookActivity)
                     background = getDrawable(R.drawable.bg_status_chip_selected)

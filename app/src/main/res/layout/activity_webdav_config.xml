@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 🛡️ WebDAV 本地主权同步配置（统一日夜语义色板） -->
+<!-- WebDAV 本地主权同步配置（统一日夜语义色板） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/webdavRoot"
     android:layout_width="match_parent"

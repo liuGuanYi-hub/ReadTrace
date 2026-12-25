@@ -20,6 +20,7 @@
             android:layout_gravity="center_horizontal"
             android:background="@drawable/bg_book_card"
             android:clipToOutline="true"
+            android:contentDescription="@string/discover_cover_desc"
             android:elevation="5dp"
             android:scaleType="centerCrop" />
 

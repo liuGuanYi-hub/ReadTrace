@@ -462,7 +462,7 @@ class GameCartridgePosterActivity : AppCompatActivity() {
 
     private fun buildThemeSwatches() {
         layoutCartridgeThemeChips.removeAllViews()
-        val accent = ThemeHelper.resolveColor(this, R.attr.rtAccent, Color.parseColor("#0A84FF"))
+        val accent = ThemeHelper.resolveColor(this, R.attr.rtAccent, Color.parseColor("#C9A050"))
         val selectedTheme = gameCartridgePosterView.getTheme()
 
         GameCartridgePosterView.CartridgeTheme.values().forEach { theme ->

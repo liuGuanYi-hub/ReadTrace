@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="white">#FFFFFFFF</color>
-    <!-- B · iOS 柔雾蓝（日间）：纯净系统灰白画布 + 零线框纯白卡片 + App Store 式浅雾蓝强调 -->
-    <color name="readtrace_background">#F2F2F7</color>
-    <color name="readtrace_nav_bar_bg">#F7F7FA</color>
-    <color name="readtrace_nav_bar_divider">#14000000</color>
+    <!-- A · 素墨温纸（日间默认）：温润系统纸白画布 + 零线框纯白卡片 + 沉稳素墨与古铜点缀 -->
+    <color name="readtrace_background">#F2F0EB</color>
+    <color name="readtrace_nav_bar_bg">#F7F5F0</color>
+    <color name="readtrace_nav_bar_divider">#141E1D1B</color>
     <color name="readtrace_glass">#FFFFFF</color>
-    <color name="readtrace_glass_soft">#FFFFFF</color>
-    <color name="readtrace_glass_stroke">#0D000000</color>
-    <color name="readtrace_divider">#14000000</color>
-    <color name="readtrace_input_bg">#EAEAEF</color>
-    <color name="readtrace_ink">#111113</color>
-    <color name="readtrace_muted">#6E6E73</color>
-    <color name="readtrace_accent">#007AFF</color>
-    <color name="readtrace_accent_pressed">#0062CC</color>
-    <color name="readtrace_accent_tint_bg">#1A007AFF</color>
-    <color name="readtrace_accent_tint_pressed">#2B007AFF</color>
-    <color name="readtrace_accent_text">#0062CC</color>
+    <color name="readtrace_glass_soft">#FAF8F4</color>
+    <color name="readtrace_glass_stroke">#0F1E1D1B</color>
+    <color name="readtrace_divider">#141E1D1B</color>
+    <color name="readtrace_input_bg">#ECEAE4</color>
+    <color name="readtrace_ink">#1A1917</color>
+    <color name="readtrace_muted">#6B6860</color>
+    <color name="readtrace_accent">#2C2A27</color>
+    <color name="readtrace_accent_pressed">#1A1917</color>
+    <color name="readtrace_accent_tint_bg">#142C2A27</color>
+    <color name="readtrace_accent_tint_pressed">#242C2A27</color>
+    <color name="readtrace_accent_text">#2C2A27</color>
     <color name="readtrace_on_accent">#FFFFFF</color>
     <color name="readtrace_danger">#E53935</color>
     <color name="readtrace_danger_tint_bg">#1AE53935</color>
@@ -25,15 +25,15 @@
     <color name="readtrace_wechat_tint_bg">#1A07C160</color>
     <color name="readtrace_wechat_tint_pressed">#2B07C160</color>
     <color name="readtrace_wechat_text">#067A3E</color>
-    <color name="readtrace_detail_tab_selected_bg">#E3EEFF</color>
-    <color name="readtrace_chip">#E9E9EF</color>
-    <color name="readtrace_book_cover">#E5E5EA</color>
-    <color name="readtrace_book_cover_stroke">#14000000</color>
-    <color name="readtrace_on_dark_surface">#F5F5F7</color>
+    <color name="readtrace_detail_tab_selected_bg">#E9E5DC</color>
+    <color name="readtrace_chip">#EAE7E0</color>
+    <color name="readtrace_book_cover">#E5E1D8</color>
+    <color name="readtrace_book_cover_stroke">#141E1D1B</color>
+    <color name="readtrace_on_dark_surface">#F5F3EE</color>
     <color name="readtrace_card_paper_start">#FFFFFF</color>
     <color name="readtrace_card_paper_end">#FFFFFF</color>
     <color name="readtrace_card_paper_featured_start">#FFFFFF</color>
-    <color name="readtrace_card_paper_featured_end">#F5F8FD</color>
+    <color name="readtrace_card_paper_featured_end">#F7F4ED</color>
     <color name="readtrace_pager_bar_bg">#F2FFFFFF</color>
     <color name="readtrace_otp_box_bg">#FFFFFF</color>
     <color name="readtrace_otp_box_stroke">#1F000000</color>
@@ -58,29 +58,29 @@
     <color name="dialog_stroke">#14000000</color>
     <color name="picker_item_bg">#FFFFFF</color>
     <color name="picker_item_stroke">#0F000000</color>
-    <color name="picker_item_bg_selected">#EEF5FF</color>
-    <color name="picker_item_stroke_selected">#007AFF</color>
-    <color name="picker_item_glow_stroke">#26007AFF</color>
-    <color name="search_bg">#EAEAEF</color>
+    <color name="picker_item_bg_selected">#F0EDE6</color>
+    <color name="picker_item_stroke_selected">#2C2A27</color>
+    <color name="picker_item_glow_stroke">#242C2A27</color>
+    <color name="search_bg">#ECEAE4</color>
     <color name="search_bg_focused">#FFFFFF</color>
     <color name="search_stroke">#00000000</color>
-    <color name="search_stroke_focused">#66007AFF</color>
-    <color name="chip_idle_bg">#E9E9EF</color>
+    <color name="search_stroke_focused">#662C2A27</color>
+    <color name="chip_idle_bg">#EAE7E0</color>
     <color name="chip_idle_stroke">#00000000</color>
-    <color name="chip_idle_text">#515156</color>
-    <color name="chip_selected_text">#0062CC</color>
-    <color name="chip_gold_start">#1A007AFF</color>
-    <color name="chip_gold_end">#1A007AFF</color>
-    <color name="picker_handle">#29000000</color>
-    <color name="close_glass_bg">#0F000000</color>
+    <color name="chip_idle_text">#514E48</color>
+    <color name="chip_selected_text">#2C2A27</color>
+    <color name="chip_gold_start">#142C2A27</color>
+    <color name="chip_gold_end">#142C2A27</color>
+    <color name="picker_handle">#291E1D1B</color>
+    <color name="close_glass_bg">#0F1E1D1B</color>
     <color name="close_glass_stroke">#00000000</color>
-    <color name="close_glass_text">#515156</color>
-    <color name="form_input_bg">#EFEFF4</color>
+    <color name="close_glass_text">#514E48</color>
+    <color name="form_input_bg">#EDEBE5</color>
     <color name="form_input_bg_focused">#FFFFFF</color>
     <color name="form_input_stroke">#00000000</color>
-    <color name="form_input_stroke_focused">#66007AFF</color>
-    <color name="picker_tag_bg">#14007AFF</color>
-    <color name="picker_tag_text">#0062CC</color>
+    <color name="form_input_stroke_focused">#662C2A27</color>
+    <color name="picker_tag_bg">#148C5B34</color>
+    <color name="picker_tag_text">#7A4E2A</color>
     <color name="picker_cover_placeholder">#E5E5EA</color>
 
     <!-- 黑胶唱机播放页专用色板（保留沉浸暗调舞台） -->
@@ -96,4 +96,37 @@
     <color name="player_gold_start">#D9B878</color>
     <color name="player_gold_end">#B8904D</color>
     <color name="player_gold_pressed">#9E7638</color>
+
+    <!-- 详情页海报化底板与语义文字（动态主题生效前的默认暗调 fallback） -->
+    <color name="detail_poster_canvas_fallback">#131A1D</color>
+    <color name="detail_poster_ink">#F4F3EE</color>
+    <color name="detail_poster_ink_secondary">#C2F4F3EE</color>
+    <color name="detail_poster_ink_muted">#8AF4F3EE</color>
+    <color name="detail_poster_divider">#24F4F3EE</color>
+    <color name="detail_poster_accent_gold">#DFB25C</color>
+
+    <!-- 暗调展台工坊通用色板（藏书票 / 游戏卡带 / 票根 / 共鸣海报） -->
+    <color name="studio_canvas_game">#10131A</color>
+    <color name="studio_canvas_ex_libris">#101218</color>
+    <color name="studio_scrim_dark">#8C0D1017</color>
+    <color name="studio_panel_scrim">#26000000</color>
+    <color name="studio_handle">#40FFFFFF</color>
+    <color name="studio_ink">#F5F7FA</color>
+    <color name="studio_ink_soft">#D0DAE8</color>
+    <color name="studio_ink_secondary">#D1D1D6</color>
+    <color name="studio_ink_body">#A8B4C6</color>
+    <color name="studio_ink_hint">#88FFFFFF</color>
+    <color name="studio_ink_muted_blue">#A0ACBF</color>
+    <color name="studio_ink_muted_slate">#9AA6B8</color>
+    <color name="studio_ink_subtle">#8E99AB</color>
+
+    <!-- 3D 心智拓扑深空色板 -->
+    <color name="topology_canvas">#05070B</color>
+    <color name="topology_ink">#F2F1EC</color>
+    <color name="topology_ink_soft">#D5DFEE</color>
+    <color name="topology_muted">#8F9CAE</color>
+    <color name="topology_divider">#22FFFFFF</color>
+    <color name="topology_accent_blue">#8FA8C2</color>
+    <color name="topology_accent_green">#7FB28C</color>
+    <color name="topology_accent_amber">#C49A6C</color>
 </resources>

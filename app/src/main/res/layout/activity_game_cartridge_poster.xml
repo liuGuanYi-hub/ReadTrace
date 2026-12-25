@@ -3,7 +3,7 @@
     android:id="@+id/cartridgePosterRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#10131A"
+    android:background="@color/studio_canvas_game"
     android:clipChildren="false"
     android:clipToPadding="false">
 
@@ -19,7 +19,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#8C0D1017" />
+        android:background="@color/studio_scrim_dark" />
 
     <!-- 1. 壁纸级实体卡带舞台（上下左右仅留极细呼吸边，最大化视觉沉浸） -->
     <FrameLayout
@@ -65,7 +65,7 @@
             android:layout_centerVertical="true"
             android:layout_marginStart="56dp"
             android:text="游戏卡带"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -81,7 +81,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="7dp"
             android:text="切换游戏"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/studio_ink"
             android:textSize="13sp"
             android:textStyle="bold" />
     </RelativeLayout>
@@ -104,8 +104,8 @@
             android:layout_marginBottom="4dp"
             android:alpha="0.68"
             android:text="轻点翻面 · 拖动封面调整构图"
-            android:textColor="#A0ACBF"
-            android:textSize="10.5sp"
+            android:textColor="@color/studio_ink_muted_blue"
+            android:textSize="11sp"
             android:visibility="gone" />
 
         <LinearLayout
@@ -129,7 +129,7 @@
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="7dp"
                     android:text="正面"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/white"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
@@ -140,7 +140,7 @@
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="7dp"
                     android:text="背面"
-                    android:textColor="#9AA6B8"
+                    android:textColor="@color/studio_ink_muted_slate"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -153,8 +153,8 @@
                 android:background="@drawable/bg_dark_chip"
                 android:paddingHorizontal="15dp"
                 android:paddingVertical="9dp"
-                android:text="材质 · 导出 ⌃"
-                android:textColor="#F5F7FA"
+                android:text="材质 · 导出 ▴"
+                android:textColor="@color/studio_ink"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -166,7 +166,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0"
-        android:background="#26000000"
+        android:background="@color/studio_panel_scrim"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone" />
@@ -189,7 +189,7 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="10dp"
-            android:background="#40FFFFFF" />
+            android:background="@color/studio_handle" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -203,7 +203,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="卡带材质"
-                android:textColor="#D0DAE8"
+                android:textColor="@color/studio_ink_soft"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -222,7 +222,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="单面"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/white"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
 
@@ -233,7 +233,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="双面典藏"
-                    android:textColor="#8E99AB"
+                    android:textColor="@color/studio_ink_subtle"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -245,8 +245,8 @@
                 android:layout_marginStart="8dp"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
-                android:text="收起 ⌄"
-                android:textColor="#9AA6B8"
+                android:text="收起 ▾"
+                android:textColor="@color/studio_ink_muted_slate"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -275,7 +275,7 @@
                 android:gravity="center"
                 android:paddingVertical="12dp"
                 android:text="保存至相册"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/studio_ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

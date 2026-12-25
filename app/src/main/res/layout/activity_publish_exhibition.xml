@@ -71,7 +71,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:text="🦉"
+                        android:text="枭"
                         android:textSize="22sp" />
 
                     <EditText

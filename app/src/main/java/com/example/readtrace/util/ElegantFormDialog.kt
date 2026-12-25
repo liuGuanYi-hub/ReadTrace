@@ -43,6 +43,7 @@ object ElegantFormDialog {
         confirmText: String = "保 存",
         fields: List<Field>,
         posterTheme: PaletteExtractorHelper.DetailPosterTheme? = null,
+        onCancel: (() -> Unit)? = null,
         onConfirm: (values: Map<String, String>) -> Unit,
     ) {
         val density = activity.resources.displayMetrics.density
@@ -210,8 +211,14 @@ object ElegantFormDialog {
             .setInterpolator(MotionTokens.Easing.PLAYFUL)
             .start()
 
+        var confirmed = false
+        dialog.setOnCancelListener {
+            if (!confirmed) onCancel?.invoke()
+        }
+
         btnCancel.setOnClickListener {
             dialog.dismiss()
+            if (!confirmed) onCancel?.invoke()
         }
         btnConfirm.setOnClickListener {
             val missing = fields.firstOrNull { it.required && inputs.getValue(it.key).text.toString().trim().isEmpty() }
@@ -230,11 +237,14 @@ object ElegantFormDialog {
                 Toast.makeText(activity, "请填写「${missing.label.substringAfter(" ")}」", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            confirmed = true
             val values = fields.associate { it.key to inputs.getValue(it.key).text.toString().trim() }
             dialog.dismiss()
             onConfirm(values)
         }
 
-        dialog.show()
+        if (!DialogLifecycleHelper.showSafely(activity, dialog)) {
+            container.animate().cancel()
+        }
     }
 }

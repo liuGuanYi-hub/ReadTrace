@@ -129,6 +129,7 @@
             android:id="@+id/widgetRadarImage"
             android:layout_width="100dp"
             android:layout_height="100dp"
+            android:contentDescription="@string/widget_radar_desc"
             android:scaleType="fitCenter" />
     </LinearLayout>
 

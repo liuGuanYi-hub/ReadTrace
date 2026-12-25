@@ -85,7 +85,7 @@
             android:background="@drawable/bg_dark_chip"
             android:paddingHorizontal="16dp"
             android:paddingVertical="9dp"
-            android:text="主题 · 导出 ⌃"
+            android:text="主题 · 导出 ▴"
             android:textColor="#F5F7FA"
             android:textSize="12.5sp"
             android:textStyle="bold" />
@@ -155,7 +155,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
-                android:text="收起 ⌄"
+                android:text="收起 ▾"
                 android:textColor="#9AA6B8"
                 android:textSize="12sp"
                 android:textStyle="bold" />

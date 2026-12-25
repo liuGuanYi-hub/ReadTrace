@@ -324,7 +324,7 @@ object BackupHelper {
                             bookId = 0,
                             name = name,
                             roleTitle = obj.optString("roleTitle").trim().takeIf { it.isNotEmpty() },
-                            avatarEmoji = obj.optString("avatarEmoji", "👤").ifBlank { "👤" },
+                            avatarEmoji = obj.optString("avatarEmoji").ifBlank { name.take(1).ifEmpty { "·" } },
                             description = obj.optString("description").trim().takeIf { it.isNotEmpty() },
                             relationship = obj.optString("relationship").trim().takeIf { it.isNotEmpty() },
                             createdAt = obj.optString("createdAt"),
@@ -363,7 +363,7 @@ object BackupHelper {
                         BookLocation(
                             bookId = 0,
                             name = name,
-                            locationType = obj.optString("locationType", "🏙️ 现实都市").ifBlank { "🏙️ 现实都市" },
+                            locationType = obj.optString("locationType", "现实都市").ifBlank { "现实都市" },
                             description = obj.optString("description").trim().takeIf { it.isNotEmpty() },
                             significance = obj.optString("significance").trim().takeIf { it.isNotEmpty() },
                             coordinates = obj.optString("coordinates").trim().takeIf { it.isNotEmpty() },

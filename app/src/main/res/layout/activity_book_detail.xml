@@ -5,7 +5,7 @@
     android:id="@+id/detailRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#131A1D"
+    android:background="@color/detail_poster_canvas_fallback"
     tools:context=".BookDetailActivity">
 
     <!-- 整屏无框海报内容流 -->
@@ -67,6 +67,7 @@
                             android:id="@+id/detailCoverImage"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
+                            android:contentDescription="@string/discover_cover_desc"
                             android:scaleType="centerCrop"
                             android:visibility="gone"
                             tools:visibility="visible" />
@@ -111,7 +112,7 @@
                         android:lineSpacingExtra="2dp"
                         android:maxLines="3"
                         android:tag="poster_ink"
-                        android:textColor="#F4F3EE"
+                        android:textColor="@color/detail_poster_ink"
                         android:textSize="26sp"
                         android:textStyle="bold"
                         tools:text="纳瓦尔宝典" />
@@ -125,7 +126,7 @@
                         android:fontFamily="sans"
                         android:maxLines="2"
                         android:tag="poster_muted"
-                        android:textColor="#C2F4F3EE"
+                        android:textColor="@color/detail_poster_ink_secondary"
                         android:textSize="13.5sp"
                         tools:text="埃里克·乔根森" />
 
@@ -139,7 +140,7 @@
                         android:fontFeatureSettings="tnum"
                         android:maxLines="1"
                         android:tag="poster_tertiary"
-                        android:textColor="#8AF4F3EE"
+                        android:textColor="@color/detail_poster_ink_muted"
                         android:textSize="12sp"
                         tools:text="2020 · 国漫 / 民俗玄幻" />
                 </LinearLayout>
@@ -149,7 +150,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="24dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 2. 三列无框大号核心指标（对标参考图 5.29万 / 4.12 / 7.4） ═══ -->
@@ -180,7 +181,7 @@
                         android:fontFeatureSettings="tnum"
                         android:letterSpacing="-0.02"
                         android:tag="poster_ink"
-                        android:textColor="#F4F3EE"
+                        android:textColor="@color/detail_poster_ink"
                         android:textSize="26sp"
                         android:textStyle="bold"
                         tools:text="7.7" />
@@ -193,7 +194,7 @@
                         android:fontFamily="sans"
                         android:tag="poster_tertiary"
                         android:text="个人评分 · 点击打分"
-                        android:textColor="#8AF4F3EE"
+                        android:textColor="@color/detail_poster_ink_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -217,7 +218,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
                         android:tag="poster_ink"
-                        android:textColor="#F4F3EE"
+                        android:textColor="@color/detail_poster_ink"
                         android:textSize="24sp"
                         android:textStyle="bold"
                         tools:text="补完 ▾" />
@@ -230,7 +231,7 @@
                         android:fontFamily="sans"
                         android:tag="poster_tertiary"
                         android:text="当前状态"
-                        android:textColor="#8AF4F3EE"
+                        android:textColor="@color/detail_poster_ink_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -254,7 +255,7 @@
                         android:fontFeatureSettings="tnum"
                         android:letterSpacing="-0.02"
                         android:tag="poster_ink"
-                        android:textColor="#F4F3EE"
+                        android:textColor="@color/detail_poster_ink"
                         android:textSize="26sp"
                         android:textStyle="bold"
                         tools:text="8.3" />
@@ -267,7 +268,7 @@
                         android:fontFamily="sans"
                         android:tag="poster_tertiary"
                         android:text="摘录与笔记"
-                        android:textColor="#8AF4F3EE"
+                        android:textColor="@color/detail_poster_ink_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -373,7 +374,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="20dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 3. 极简下划线板块导航（无胶囊堆叠） ═══ -->
@@ -407,7 +408,7 @@
                         android:id="@+id/navUnderlineOverview"
                         android:layout_width="18dp"
                         android:layout_height="2dp"
-                        android:background="#DFB25C" />
+                        android:background="@color/detail_poster_accent_gold" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -688,7 +689,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="24dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 5. 摘录与笔记（参考图灵魂：01 高亮方标 + 02/03 细描边方标） ═══ -->
@@ -772,7 +773,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="24dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 6. 人物角色谱（无框横向流） ═══ -->
@@ -853,7 +854,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.7dp"
                     android:layout_marginBottom="22dp"
-                    android:background="#24F4F3EE"
+                    android:background="@color/detail_poster_divider"
                     android:tag="poster_divider" />
 
                 <LinearLayout
@@ -911,7 +912,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="24dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 8. 六维评分雷达（透明画布直融海报背景） ═══ -->
@@ -1197,7 +1198,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="24dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 9. 作品时间轴（细竖线直铺画布） ═══ -->
@@ -1299,7 +1300,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="20dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 10. 空间叙事足迹 ═══ -->
@@ -1364,7 +1365,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="24dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 11. 相似作品（点按切换进入另一部作品的专属全屏色彩世界） ═══ -->
@@ -1415,7 +1416,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.7dp"
                     android:layout_marginBottom="20dp"
-                    android:background="#24F4F3EE"
+                    android:background="@color/detail_poster_divider"
                     android:tag="poster_divider" />
 
                 <TextView
@@ -1540,7 +1541,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0.7dp"
                 android:layout_marginTop="26dp"
-                android:background="#24F4F3EE"
+                android:background="@color/detail_poster_divider"
                 android:tag="poster_divider" />
 
             <!-- ═══ 13. 极简出版版权页脚（替代旧版 封面地址 + 时间信息 大卡片） ═══ -->
@@ -1685,7 +1686,7 @@
             android:layout_width="match_parent"
             android:layout_height="0.7dp"
             android:alpha="0"
-            android:background="#24F4F3EE"
+            android:background="@color/detail_poster_divider"
             android:tag="poster_divider" />
     </LinearLayout>
 

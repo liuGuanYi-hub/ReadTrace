@@ -111,4 +111,57 @@ class UiEmojiAndCoverAssetsTest {
             )
         }
     }
+
+    @Test
+    fun `community defaults and book character location defaults contain no colorful emojis`() {
+        val defaultChar = com.example.readtrace.model.BookCharacter(bookId = 1L, name = "小王子")
+        val defaultLoc = com.example.readtrace.model.BookLocation(bookId = 1L, name = "B-612 小行星")
+        val defaultEx = com.example.readtrace.community.model.CommunityExhibition(
+            id = "ex-t",
+            authorName = "测试",
+            title = "标题",
+            themeDescription = "描述",
+            curatedBooks = emptyList(),
+            createdAt = "2026-12-25 00:00",
+        )
+        val defaultComment = com.example.readtrace.community.model.CommunityComment(
+            id = "c-t",
+            exhibitionId = "ex-t",
+            userName = "测试",
+            content = "内容",
+            createdAt = "2026-12-25 00:00",
+        )
+        val values = buildList {
+            add("BookCharacter.avatarEmoji" to defaultChar.avatarEmoji)
+            add("BookLocation.locationType" to defaultLoc.locationType)
+            add("CommunityExhibition.authorAvatar" to defaultEx.authorAvatar)
+            add("CommunityComment.userAvatar" to defaultComment.userAvatar)
+            add("resolveAvatarGlyph(satellite)" to SealGlyphHelper.resolveAvatarGlyph("🛰️", "林"))
+            add("resolveCharacterGlyph(blank)" to SealGlyphHelper.resolveCharacterGlyph(defaultChar.avatarEmoji, defaultChar.name))
+        }
+        val violations = values.filter { (_, text) -> colorfulEmojiRegex.containsMatchIn(text) }.toMutableList()
+        // Direct source scan avoids order-dependent singleton pollution from CommunityRemoteMergeTest.
+        // Monochrome typographic symbols (★☆✦✓♪▸▾✕❝➔) are intentionally allowed as non-emoji UI glyphs.
+        val allowedMono = setOf('★', '☆', '✦', '✓', '♪', '▸', '▾', '✕', '❝', '➔')
+        listOf(
+            "src/main/java/com/example/readtrace/community/repository/CommunityRepository.kt",
+            "src/main/java/com/example/readtrace/community/ui/PublishExhibitionActivity.kt",
+            "src/main/java/com/example/readtrace/ui/CuratorAuthActivity.kt",
+            "src/main/java/com/example/readtrace/auth/WeChatAuthManager.kt",
+            "src/main/java/com/example/readtrace/data/PresetSeedManager.kt",
+            "src/main/java/com/example/readtrace/data/PresetBookRichSeeder.kt",
+            "src/main/java/com/example/readtrace/data/dao/BookDao.kt",
+            "src/main/java/com/example/readtrace/util/BackupHelper.kt",
+        ).forEach { rel ->
+            val file = resolveProjectFile(rel)
+            file.readLines(Charsets.UTF_8).forEachIndexed { idx, line ->
+                val trimmed = line.trim()
+                if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return@forEachIndexed
+                if (colorfulEmojiRegex.findAll(line).any { m -> m.value.any { it !in allowedMono } }) {
+                    violations += "$rel:${idx + 1}" to trimmed
+                }
+            }
+        }
+        assertTrue("Found colorful emojis in defaults/seeds: $violations", violations.isEmpty())
+    }
 }

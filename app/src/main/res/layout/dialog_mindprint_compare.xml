@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  P40-P3：心智雷达双作品叠合对比弹窗。
+<!-- P40-P3：心智雷达双作品叠合对比弹窗。
 
   复用同一张 MindprintRadarView——控件本身已支持 compareTitle / compareMindprint，
   以金曜金（作品 A）与极光青（作品 B）双色半透明蒙层叠合呈现。

@@ -2,120 +2,64 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/badgeCardRoot"
-    android:layout_width="match_parent"
+    android:layout_width="0dp"
     android:layout_height="wrap_content"
-    android:layout_marginTop="10dp"
+    android:layout_weight="1"
     android:background="@drawable/bg_card_clean"
-    android:elevation="2dp"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="14dp">
+    android:clickable="true"
+    android:elevation="1dp"
+    android:focusable="true"
+    android:gravity="center_horizontal"
+    android:minHeight="142dp"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="16dp">
 
-    <!-- 徽章图标 -->
+    <com.example.readtrace.widget.SealStampView
+        android:id="@+id/badgeSealView"
+        android:layout_width="58dp"
+        android:layout_height="58dp" />
+
     <TextView
-        android:id="@+id/badgeIconEmoji"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/bg_status_pill"
-        android:fontFamily="serif"
-        android:gravity="center"
-        android:textColor="?attr/rtAccentText"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        tools:text="启" />
-
-    <!-- 徽章信息与进度 -->
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:layout_marginEnd="12dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/badgeTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:textColor="?attr/rtInk"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                tools:text="初涉书海" />
-
-            <TextView
-                android:id="@+id/badgeCategory"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:fontFamily="sans"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12sp"
-                tools:text="书卷浩瀚" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/badgeDescription"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="sans"
-            android:lineSpacingExtra="2dp"
-            android:textColor="?attr/rtMuted"
-            android:textSize="13sp"
-            tools:text="读完第 1 本书，迈出阅读旅程的第一步" />
-
-        <!-- 进度条与数字 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ProgressBar
-                android:id="@+id/badgeProgressBar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="0dp"
-                android:layout_height="6dp"
-                android:layout_weight="1"
-                android:max="100"
-                android:progress="100"
-                android:progressTint="?attr/rtAccent" />
-
-            <TextView
-                android:id="@+id/badgeProgressText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:fontFamily="sans"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                tools:text="1 / 1" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- 状态胶囊 -->
-    <TextView
-        android:id="@+id/badgeStatusPill"
+        android:id="@+id/badgeTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_status_pill"
+        android:layout_marginTop="12dp"
+        android:fontFamily="serif"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="?attr/rtInk"
+        android:textSize="14.5sp"
+        android:textStyle="bold"
+        tools:text="读完 1 本书" />
+
+    <TextView
+        android:id="@+id/badgeTierLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         android:fontFamily="sans"
-        android:paddingStart="10dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="4dp"
-        android:text="@string/badge_status_unlocked"
-        android:textColor="?attr/rtAccent"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:gravity="center"
+        android:letterSpacing="0.03"
+        android:maxLines="1"
+        android:textColor="?attr/rtMuted"
+        android:textSize="11.5sp"
+        tools:text="朱砂 · 已落款" />
+
+    <ProgressBar
+        android:id="@+id/badgeProgressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="5dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="10dp"
+        android:max="100"
+        android:progressDrawable="@drawable/bg_badge_progress"
+        android:visibility="gone"
+        tools:progress="40"
+        tools:visibility="visible" />
 
 </LinearLayout>

@@ -33,10 +33,10 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
 
     // 默认日间高雅流体极光调色盘 (文艺草木绿、晨曦金曜、薄雾浅蓝、暖粉霞光)
     private var colors = intArrayOf(
-        Color.parseColor("#18007AFF"),
-        Color.parseColor("#145E5CE6"),
-        Color.parseColor("#1690B8F8"),
-        Color.parseColor("#10C5D8F5"),
+        Color.parseColor("#148C5B34"),
+        Color.parseColor("#123A6348"),
+        Color.parseColor("#14C28B2C"),
+        Color.parseColor("#102C2A27"),
     )
 
     private val isDarkTheme: Boolean

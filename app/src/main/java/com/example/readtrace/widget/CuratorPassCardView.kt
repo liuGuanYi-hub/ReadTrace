@@ -280,9 +280,9 @@ class CuratorPassCardView @JvmOverloads constructor(
         }
         val light = useLightPalette(account.cardTheme)
         val syncColor = when (status) {
-            AuthStatus.AUTHENTICATED -> Color.parseColor(if (light) "#248A3D" else "#30D158")
-            AuthStatus.SYNCING -> Color.parseColor(if (light) "#007AFF" else "#64B5FF")
-            AuthStatus.GUEST -> Color.parseColor(if (light) "#6E6E73" else "#98989D")
+            AuthStatus.AUTHENTICATED -> Color.parseColor(if (light) "#2E6A5E" else "#63B3A3")
+            AuthStatus.SYNCING -> Color.parseColor(if (light) "#8C5B34" else "#D4B074")
+            AuthStatus.GUEST -> Color.parseColor(if (light) "#6B6860" else "#9C978E")
         }
         tvSyncStatus.setTextColor(syncColor)
 
@@ -295,23 +295,23 @@ class CuratorPassCardView @JvmOverloads constructor(
      */
     private fun applyTextPalette(theme: CuratorCardTheme) {
         val light = useLightPalette(theme)
-        tvHeader.setTextColor(Color.parseColor(if (light) "#8E8E93" else "#80FFFFFF"))
-        tvPassId.setTextColor(Color.parseColor(if (light) "#6E6E73" else "#B8FFFFFF"))
+        tvHeader.setTextColor(Color.parseColor(if (light) "#8A8478" else "#80FFFFFF"))
+        tvPassId.setTextColor(Color.parseColor(if (light) "#6B6860" else "#B8FFFFFF"))
         // 分隔线与卡面边框同色系，保持票头清爽发丝线质感
         headerDivider.background = android.graphics.drawable.ColorDrawable(
-            Color.parseColor(if (light) "#14000000" else "#1FFFFFFF"),
+            Color.parseColor(if (light) "#181E1D1B" else "#1FFFFFFF"),
         )
-        tvNickname.setTextColor(if (light) Color.parseColor("#111113") else Color.parseColor("#F5F5F7"))
-        tvTitle.setTextColor(Color.parseColor(if (light) "#0062CC" else "#64B5FF"))
-        tvBindingBadge.setTextColor(Color.parseColor(if (light) "#6E6E73" else "#98989D"))
-        tvBio.setTextColor(Color.parseColor(if (light) "#515156" else "#AEAEB2"))
-        tvJoinedDate.setTextColor(Color.parseColor(if (light) "#8E8E93" else "#8E8E93"))
-        tvAvatar.setTextColor(Color.parseColor(if (light) "#0062CC" else "#64B5FF"))
-        // 头像圆片底与描边同步对齐 iOS 柔雾蓝
+        tvNickname.setTextColor(if (light) Color.parseColor("#1A1917") else Color.parseColor("#F5F3EE"))
+        tvTitle.setTextColor(Color.parseColor(if (light) "#7A542F" else "#DFBF88"))
+        tvBindingBadge.setTextColor(Color.parseColor(if (light) "#6B6860" else "#9C978E"))
+        tvBio.setTextColor(Color.parseColor(if (light) "#545049" else "#B5B0A6"))
+        tvJoinedDate.setTextColor(Color.parseColor(if (light) "#8A8478" else "#8A8478"))
+        tvAvatar.setTextColor(Color.parseColor(if (light) "#6E4B2B" else "#EFE6D5"))
+        // 头像圆片底与描边对齐宣纸古铜印章色系
         val avatarBg = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(Color.parseColor(if (light) "#14007AFF" else "#1FFFFFFF"))
-            setStroke(dpToPx(0.8f).toInt(), Color.parseColor(if (light) "#24007AFF" else "#26FFFFFF"))
+            setColor(Color.parseColor(if (light) "#148C5B34" else "#1FFFFFFF"))
+            setStroke(dpToPx(0.9f).toInt(), Color.parseColor(if (light) "#388C5B34" else "#2EFFFFFF"))
         }
         tvAvatar.background = avatarBg
     }
@@ -360,10 +360,10 @@ class CuratorPassCardView @JvmOverloads constructor(
 
     companion object {
         // T2.9：onDraw 热路径描边色常量化（不再每帧 parseColor）
-        private val STROKE_DARK = Color.parseColor("#1A007AFF")
+        private val STROKE_DARK = Color.parseColor("#1C1E1D1B")
         private val STROKE_LIGHT = Color.parseColor("#1FFFFFFF")
-        private val NIGHT_PARCHMENT_START = Color.parseColor("#1F2530")
-        private val NIGHT_PARCHMENT_END = Color.parseColor("#141820")
-        private val NIGHT_PARCHMENT_ACCENT = Color.parseColor("#64B5FF")
+        private val NIGHT_PARCHMENT_START = Color.parseColor("#23211E")
+        private val NIGHT_PARCHMENT_END = Color.parseColor("#171513")
+        private val NIGHT_PARCHMENT_ACCENT = Color.parseColor("#D4B074")
     }
 }

@@ -764,7 +764,7 @@ object BookDao {
             put(COLUMN_BOOK_ID, character.bookId)
             put(COLUMN_NAME, character.name.trim())
             putNullable(COLUMN_ROLE_TITLE, character.roleTitle)
-            put(COLUMN_AVATAR_EMOJI, character.avatarEmoji.ifBlank { "👤" })
+            put(COLUMN_AVATAR_EMOJI, character.avatarEmoji.ifBlank { character.name.trim().take(1).ifEmpty { "·" } })
             putNullable(COLUMN_DESCRIPTION, character.description)
             putNullable(COLUMN_RELATIONSHIP, character.relationship)
             put(COLUMN_CREATED_AT, character.createdAt.ifBlank { now })
@@ -856,7 +856,7 @@ object BookDao {
         val values = ContentValues().apply {
             put(COLUMN_BOOK_ID, location.bookId)
             put(COLUMN_NAME, location.name.trim())
-            put(COLUMN_LOCATION_TYPE, location.locationType.ifBlank { "🏙️ 现实都市" })
+            put(COLUMN_LOCATION_TYPE, location.locationType.ifBlank { "现实都市" })
             putNullable(COLUMN_DESCRIPTION, location.description)
             putNullable(COLUMN_SIGNIFICANCE, location.significance)
             putNullable(COLUMN_COORDINATES, location.coordinates)
@@ -950,7 +950,7 @@ internal fun Cursor.toBookCharacter(): BookCharacter =
         bookId = getLong(getColumnIndexOrThrow(COLUMN_BOOK_ID)),
         name = getString(getColumnIndexOrThrow(COLUMN_NAME)),
         roleTitle = getNullableString(COLUMN_ROLE_TITLE),
-        avatarEmoji = getNullableString(COLUMN_AVATAR_EMOJI) ?: "👤",
+        avatarEmoji = getNullableString(COLUMN_AVATAR_EMOJI).orEmpty(),
         description = getNullableString(COLUMN_DESCRIPTION),
         relationship = getNullableString(COLUMN_RELATIONSHIP),
         createdAt = getString(getColumnIndexOrThrow(COLUMN_CREATED_AT)),

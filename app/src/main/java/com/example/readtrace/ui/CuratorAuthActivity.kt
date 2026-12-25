@@ -70,7 +70,7 @@ class CuratorAuthActivity : AppCompatActivity() {
         }
         val profile = WeChatAuthManager.WeChatProfile(
             nickname = nickname,
-            avatarEmoji = data.getStringExtra(WeChatAuthManager.RESULT_AVATAR_EMOJI) ?: "🌊",
+            avatarEmoji = data.getStringExtra(WeChatAuthManager.RESULT_AVATAR_EMOJI) ?: "阅",
             openId = data.getStringExtra(WeChatAuthManager.RESULT_OPEN_ID) ?: "",
             unionId = data.getStringExtra(WeChatAuthManager.RESULT_UNION_ID) ?: "",
         )

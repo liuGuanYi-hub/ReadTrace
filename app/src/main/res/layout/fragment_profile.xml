@@ -200,7 +200,7 @@
                 android:textSize="12.5sp" />
         </LinearLayout>
 
-        <!-- ❤️ 我的最爱 (P28) -->
+        <!-- 我的最爱 (P28) -->
         <LinearLayout
             android:id="@+id/profileFavoritesPanel"
             android:layout_width="match_parent"
@@ -234,7 +234,7 @@
                 android:textSize="12.5sp" />
         </LinearLayout>
 
-        <!-- 🏆 策展人年度精神年鉴 (P12) -->
+        <!-- 策展人年度精神年鉴 (P12) -->
         <LinearLayout
             android:id="@+id/profileChroniclePanel"
             android:layout_width="match_parent"

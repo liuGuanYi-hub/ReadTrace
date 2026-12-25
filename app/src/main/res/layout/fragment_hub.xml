@@ -5,13 +5,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- 🌌 动态极光流体着色器背景 (Liquid Aurora Mesh Background) -->
+    <!-- 动态极光流体着色器背景 (Liquid Aurora Mesh Background) -->
     <com.example.readtrace.widget.AuroraFluidBackgroundView
         android:id="@+id/auroraBackgroundView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- 🎞️ 胶片颗粒层保留 ID 以兼容视图绑定，默认隐藏以保持 iOS 画布清澈 -->
+    <!-- 胶片颗粒层保留 ID 以兼容视图绑定，默认隐藏以保持 iOS 画布清澈 -->
     <com.example.readtrace.widget.FilmGrainOverlayView
         android:id="@+id/hubFilmGrainOverlay"
         android:layout_width="match_parent"
@@ -38,8 +38,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-        <!-- 🗂️ 第一页 · 「清爽记录台」舞台（P35 Phase 1）：
-             高度由 HubFragment 在运行时设为首屏可视高度，面板在其中垂直水平居中；
+        <!-- 第一页 · 「清爽记录台」舞台（P35 Phase 1）： 高度由 HubFragment 在运行时设为首屏可视高度，面板在其中垂直水平居中；
              策展主位/那年今日/工坊胶囊等全部自然下沉到第二页及以后 -->
         <FrameLayout
             android:id="@+id/firstScreenStage"
@@ -73,7 +72,7 @@
                     android:letterSpacing="0.18"
                     android:text="PERSONAL ARCHIVE · EST. 2026"
                     android:textColor="?attr/rtMuted"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -84,7 +83,7 @@
                     android:letterSpacing="0.18"
                     android:text="VOL. I"
                     android:textColor="?attr/rtGoldText"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -175,7 +174,7 @@
                         android:layout_marginTop="2dp"
                         android:text="书籍"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -207,7 +206,7 @@
                         android:layout_marginTop="2dp"
                         android:text="动画"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -239,7 +238,7 @@
                         android:layout_marginTop="2dp"
                         android:text="电影"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -271,7 +270,7 @@
                         android:layout_marginTop="2dp"
                         android:text="游戏"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -303,7 +302,7 @@
                         android:layout_marginTop="2dp"
                         android:text="音乐"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -405,12 +404,12 @@
                 android:letterSpacing="0.08"
                 android:text="— 记录看过的作品，也记录当时的自己 —"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
             </LinearLayout>
         </FrameLayout>
 
-        <!-- 🌟 1. 【今日焦点 · 艺术策展主位】(Hero Curatorial Showcase with Gyroscope & Specular Glare) -->
-        <!-- 🌟 1. 【今日焦点 · 建筑学破壁策展主位】(Hero Curatorial Showcase with Overlapping 3D Cover) -->
+        <!-- 1. 【今日焦点 · 艺术策展主位】(Hero Curatorial Showcase with Gyroscope & Specular Glare) -->
+        <!-- 1. 【今日焦点 · 建筑学破壁策展主位】(Hero Curatorial Showcase with Overlapping 3D Cover) -->
         <com.example.readtrace.widget.OverlappingBentoCard
             android:id="@+id/heroCuratorialContainer"
             android:layout_width="match_parent"
@@ -462,7 +461,7 @@
                         android:paddingEnd="8dp"
                         android:paddingBottom="2dp"
                         android:textColor="?attr/rtAccent"
-                        android:textSize="10.5sp"
+                        android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="📖 经典文学" />
                 </LinearLayout>
@@ -496,6 +495,7 @@
                             android:layout_height="117dp"
                             android:background="@drawable/bg_book_card"
                             android:clipToOutline="true"
+                            android:contentDescription="@string/discover_cover_desc"
                             android:elevation="10dp"
                             android:scaleType="centerCrop" />
 
@@ -615,7 +615,7 @@
                 android:focusable="false" />
         </com.example.readtrace.widget.OverlappingBentoCard>
 
-        <!-- 3. 💎 单行 44dp 晶体工坊微胶囊 (Crystal Workshop Capsules) -->
+        <!-- 3. 单行 44dp 晶体工坊微胶囊 (Crystal Workshop Capsules) -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -628,7 +628,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <!-- 胶囊 0: ✨ 精神品味探索与个性推荐 (P22) -->
+                <!-- 胶囊 0: 精神品味探索与个性推荐 (P22) -->
                 <LinearLayout
                     android:id="@+id/capsulePersonalizedDiscovery"
                     android:layout_width="wrap_content"
@@ -655,7 +655,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- 胶囊 0.5: ⏳ StandBy 禅意伴读钟 (P15) -->
+                <!-- 胶囊 0.5: StandBy 禅意伴读钟 (P15) -->
                 <LinearLayout
                     android:id="@+id/capsuleStandByClock"
                     android:layout_width="wrap_content"
@@ -682,7 +682,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- 胶囊 1: 📻 声学磁带机 -->
+                <!-- 胶囊 1: 声学磁带机 -->
                 <LinearLayout
                     android:id="@+id/capsuleVinylPlayer"
                     android:layout_width="wrap_content"
@@ -709,7 +709,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- 胶囊 2: 🎴 实体藏书票与通行证 -->
+                <!-- 胶囊 2: 实体藏书票与通行证 -->
                 <LinearLayout
                     android:id="@+id/capsuleExLibris"
                     android:layout_width="wrap_content"
@@ -736,7 +736,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- 胶囊 3: 📜 时光画卷 -->
+                <!-- 胶囊 3: 时光画卷 -->
                 <LinearLayout
                     android:id="@+id/capsuleMediaTimeline"
                     android:layout_width="wrap_content"
@@ -763,7 +763,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- 胶囊 4: 🌌 心智拓扑 -->
+                <!-- 胶囊 4: 心智拓扑 -->
                 <LinearLayout
                     android:id="@+id/capsuleMindprintTopology"
                     android:layout_width="wrap_content"
@@ -792,7 +792,7 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- 📜 3. 【羊皮纸灵感便签横幅】(Parchment Quote Ribbon) -->
+        <!-- 3. 【羊皮纸灵感便签横幅】(Parchment Quote Ribbon) -->
         <LinearLayout
             android:id="@+id/parchmentQuoteRibbon"
             android:layout_width="match_parent"
@@ -833,7 +833,7 @@
                     android:paddingBottom="2dp"
                     android:text="换一句"
                     android:textColor="?attr/rtInk"
-                    android:textSize="10.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -859,7 +859,7 @@
                 tools:text="——《百年孤独》· 加西亚·马尔克斯" />
         </LinearLayout>
 
-        <!-- 4.5 🕯️ 那年今日 · 时光回溯便签 (P12) -->
+        <!-- 4.5  那年今日 · 时光回溯便签 (P12) -->
         <LinearLayout
             android:id="@+id/memoryFlashbackRibbon"
             android:layout_width="match_parent"
@@ -961,7 +961,7 @@
             </HorizontalScrollView>
         </LinearLayout>
 
-        <!-- 4.6 💖 我的最爱 · 心选展厅横滑带 (P28 → P35 加入主页第二页) -->
+        <!-- 4.6  我的最爱 · 心选展厅横滑带 (P28 → P35 加入主页第二页) -->
         <LinearLayout
             android:id="@+id/favShowcaseSection"
             android:layout_width="match_parent"
@@ -1021,7 +1021,7 @@
             </HorizontalScrollView>
         </LinearLayout>
 
-        <!-- 📊 4. 总览统计胶囊 -->
+        <!-- 4. 总览统计胶囊 -->
         <LinearLayout
             android:id="@+id/insightPanel"
             android:layout_width="match_parent"
@@ -1194,7 +1194,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 🕰️ 6. 【时光深处的印记 · 那年今日】(Memory Echo Bento Card) -->
+        <!-- 6. 【时光深处的印记 · 那年今日】(Memory Echo Bento Card) -->
         <LinearLayout
             android:id="@+id/memoryPanel"
             android:layout_width="match_parent"
@@ -1236,7 +1236,7 @@
                     android:paddingEnd="8dp"
                     android:paddingBottom="2dp"
                     android:textColor="?attr/rtAccent"
-                    android:textSize="10.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="🌸 番剧" />
 
@@ -1269,6 +1269,7 @@
                         android:layout_height="90dp"
                         android:background="@drawable/bg_book_card"
                         android:clipToOutline="true"
+                        android:contentDescription="@string/discover_cover_desc"
                         android:elevation="6dp"
                         android:scaleType="centerCrop" />
 

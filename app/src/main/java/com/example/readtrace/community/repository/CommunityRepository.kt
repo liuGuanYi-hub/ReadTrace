@@ -81,7 +81,7 @@ object CommunityRepository {
             id = UUID.randomUUID().toString(),
             exhibitionId = exhibitionId,
             userName = userName.ifBlank { "本地访客" },
-            userAvatar = listOf("🌿", "🌌", "🕯️", "🌊", "🌙", "🦉", "🎨").random(),
+            userAvatar = listOf("叶", "星", "灯", "海", "月", "枭", "画").random(),
             content = content,
             createdAt = now,
         )
@@ -106,7 +106,7 @@ object CommunityRepository {
         val exhibition = CommunityExhibition(
             id = USER_EXHIBITION_PREFIX + UUID.randomUUID().toString(),
             authorName = authorName.ifBlank { "本地访客" },
-            authorAvatar = authorAvatar.ifBlank { "🦉" },
+            authorAvatar = authorAvatar.ifBlank { "枭" },
             title = title,
             themeDescription = description,
             curatedBooks = books,
@@ -168,7 +168,7 @@ object CommunityRepository {
             CommunityExhibition(
                 id = "ex-001",
                 authorName = "林间",
-                authorAvatar = "🌌",
+                authorAvatar = "星",
                 title = "荒谬与微光：存在主义思想展台",
                 themeDescription = "精选加缪、圣埃克苏佩里与毛姆的代表作。在荒谬的世界中寻得内心的平静与热爱。",
                 curatedBooks = booksGroup1,
@@ -185,7 +185,7 @@ object CommunityRepository {
             CommunityExhibition(
                 id = "ex-002",
                 authorName = "墨白",
-                authorAvatar = "🕯️",
+                authorAvatar = "灯",
                 title = "警世寓言：反乌托邦与群体反思",
                 themeDescription = "奥威尔与加缪笔下的极权预言与人道抗争，让人在沉思中保持清醒。",
                 curatedBooks = booksGroup2,
@@ -202,7 +202,7 @@ object CommunityRepository {
             CommunityExhibition(
                 id = "ex-003",
                 authorName = "秋水",
-                authorAvatar = "🌿",
+                authorAvatar = "叶",
                 title = "东野圭吾的白夜与暖阳",
                 themeDescription = "从极致黑暗的《白夜行》到极致治愈的《解忧杂货店》，探索人性的两极。",
                 curatedBooks = booksGroup3,
@@ -219,7 +219,7 @@ object CommunityRepository {
             CommunityExhibition(
                 id = "ex-004",
                 authorName = "阿海",
-                authorAvatar = "🌊",
+                authorAvatar = "海",
                 title = "韧性与生生不息：大地上的搏击",
                 themeDescription = "从富贵到圣地亚哥，看普通生命如何在命运巨浪中活出不屈尊严。",
                 curatedBooks = booksGroup4,
@@ -233,11 +233,11 @@ object CommunityRepository {
         )
 
         memoryComments["ex-001"] = mutableListOf(
-            CommunityComment("c-1", "ex-001", "阿川", "🌿", "这个书单整理得不错，已把《局外人》加入书架。", "2026-08-20 19:10"),
-            CommunityComment("c-2", "ex-001", "林间", "☕", "加缪和圣埃克苏佩里放在一起很合适。", "2026-08-21 08:30"),
+            CommunityComment("c-1", "ex-001", "阿川", "川", "这个书单整理得不错，已把《局外人》加入书架。", "2026-08-20 19:10"),
+            CommunityComment("c-2", "ex-001", "林间", "茶", "加缪和圣埃克苏佩里放在一起很合适。", "2026-08-21 08:30"),
         )
         memoryComments["ex-003"] = mutableListOf(
-            CommunityComment("c-3", "ex-003", "晚风", "🌙", "白夜行的短评很贴切，“我的天空里没有太阳，但并不暗”。", "2026-08-22 11:05"),
+            CommunityComment("c-3", "ex-003", "晚风", "月", "白夜行的短评很贴切，“我的天空里没有太阳，但并不暗”。", "2026-08-22 11:05"),
         )
 
         restoreUserData()

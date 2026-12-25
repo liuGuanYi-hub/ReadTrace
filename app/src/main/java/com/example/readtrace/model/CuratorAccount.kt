@@ -12,10 +12,10 @@ enum class CuratorCardTheme(
     val surfaceGradientEnd: String,
     val accentColorHex: String,
 ) {
-    OBSIDIAN_GOLD("深灰", "#8E9AAF", "#202227", "#111216", "#64B5FF"),
-    AURORA_EMERALD("雾绿", "#34C759", "#162621", "#0C1513", "#30D158"),
-    COSMIC_SAPPHIRE("深蓝", "#0A84FF", "#162235", "#0C131F", "#64B5FF"),
-    PARCHMENT_WOOD("浅蓝", "#007AFF", "#F7FAFF", "#E8F0FC", "#007AFF"),
+    OBSIDIAN_GOLD("曜墨金", "#C9A050", "#242220", "#141312", "#C9A050"),
+    AURORA_EMERALD("青黛墨", "#5E9E71", "#1B2420", "#101613", "#7FB28C"),
+    COSMIC_SAPPHIRE("深靛石", "#7A8CA3", "#1C222B", "#11151B", "#94A7BD"),
+    PARCHMENT_WOOD("宣纸和墨", "#8C5B34", "#FAF7F0", "#EFEAE0", "#8C5B34"),
 }
 
 /**

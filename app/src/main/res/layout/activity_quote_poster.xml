@@ -200,6 +200,7 @@
                             android:id="@+id/posterCoverImage"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
+                            android:contentDescription="@string/discover_cover_desc"
                             android:scaleType="centerCrop" />
                     </FrameLayout>
 

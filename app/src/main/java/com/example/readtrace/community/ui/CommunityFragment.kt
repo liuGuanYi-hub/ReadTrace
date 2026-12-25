@@ -95,12 +95,14 @@ class CommunityFragment : Fragment() {
 
     private fun renderCategoryTabs() {
         val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
         categoriesContainer.removeAllViews()
         categories.forEach { category ->
             val textView = TextView(ctx).apply {
                 text = category
                 textSize = 13f
-                setPadding(32, 14, 32, 14)
+                setPadding(dp(14), dp(6), dp(14), dp(6))
                 val isSelected = category == selectedCategory
                 setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_pill)
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
@@ -113,7 +115,7 @@ class CommunityFragment : Fragment() {
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { marginEnd = 16 }
+            ).apply { marginEnd = dp(8) }
             categoriesContainer.addView(textView, params)
         }
     }
@@ -162,7 +164,7 @@ class CommunityFragment : Fragment() {
         val inflater = LayoutInflater.from(ctx)
         featured.forEach { exhibition ->
             val card = inflater.inflate(R.layout.item_community_featured, featuredContainer, false)
-            card.findViewById<TextView>(R.id.featuredAvatar).text = exhibition.authorAvatar
+            card.findViewById<TextView>(R.id.featuredAvatar).text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition.authorAvatar, exhibition.authorName.trim().take(1).ifEmpty { "阅" })
             card.findViewById<TextView>(R.id.featuredAuthor).text = exhibition.authorName
             // V3：改口径为编辑部推荐指数（真实策展评价，非社交证明）。
             card.findViewById<TextView>(R.id.featuredLikes).text = "✦ 编辑部推荐 ${exhibition.likeCount}"
@@ -191,7 +193,7 @@ class CommunityFragment : Fragment() {
         exhibitions.forEach { exhibition ->
             val item = inflater.inflate(R.layout.item_community_exhibition, exhibitionsContainer, false)
 
-            item.findViewById<TextView>(R.id.exhibitionAuthorAvatar).text = exhibition.authorAvatar
+            item.findViewById<TextView>(R.id.exhibitionAuthorAvatar).text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition.authorAvatar, exhibition.authorName.trim().take(1).ifEmpty { "阅" })
             item.findViewById<TextView>(R.id.exhibitionAuthorName).text = exhibition.authorName
             item.findViewById<TextView>(R.id.exhibitionDate).text = exhibition.createdAt
             item.findViewById<TextView>(R.id.exhibitionTitle).text = exhibition.title
@@ -235,18 +237,20 @@ class CommunityFragment : Fragment() {
             // 展品微缩胶囊流
             val booksContainer = item.findViewById<LinearLayout>(R.id.exhibitionBooksContainer)
             booksContainer.removeAllViews()
+            val density = resources.displayMetrics.density
+            fun dp(v: Int) = (v * density).toInt()
             exhibition.curatedBooks.take(3).forEach { book ->
                 val pill = TextView(ctx).apply {
                     text = "${book.mediaType.emoji} ${book.title} ★${book.rating?.div(2.0) ?: "-"}"
                     textSize = 11f
-                    setPadding(20, 8, 20, 8)
+                    setPadding(dp(10), dp(4), dp(10), dp(4))
                     setBackgroundResource(R.drawable.bg_status_pill)
                     setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk))
                 }
                 val p = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { marginEnd = 12 }
+                ).apply { marginEnd = dp(6) }
                 booksContainer.addView(pill, p)
             }
 

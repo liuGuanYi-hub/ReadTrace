@@ -89,7 +89,7 @@ class EditorialBadgeView @JvmOverloads constructor(
         return com.example.readtrace.util.ThemeHelper.resolveColor(
             context,
             com.example.readtrace.R.attr.rtAccentText,
-            if (isDark) Color.parseColor("#64B5FF") else Color.parseColor("#0062CC"),
+            if (isDark) Color.parseColor("#DFBF88") else Color.parseColor("#7A542F"),
         )
     }
 

@@ -202,6 +202,8 @@ object ElegantChoiceDialog {
             .setInterpolator(MotionTokens.Easing.EMPHASIS)
             .start()
 
-        dialog.show()
+        if (!DialogLifecycleHelper.showSafely(activity, dialog)) {
+            container.animate().cancel()
+        }
     }
 }

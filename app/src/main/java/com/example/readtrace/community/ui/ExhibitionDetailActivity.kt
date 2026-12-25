@@ -99,7 +99,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
     }
 
     private fun renderExhibitionInfo() {
-        detailAvatar.text = exhibition!!.authorAvatar
+        detailAvatar.text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition!!.authorAvatar, exhibition!!.authorName.trim().take(1).ifEmpty { "阅" })
         detailAuthor.text = exhibition!!.authorName
         detailDate.text = "发布于 ${exhibition!!.createdAt} · 已收录 ${curatedDaysLabel(exhibition!!.createdAt)}"
         detailTitle.text = exhibition!!.title
@@ -119,19 +119,21 @@ class ExhibitionDetailActivity : AppCompatActivity() {
 
     private fun renderBooksList() {
         booksListContainer.removeAllViews()
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
         val inflater = LayoutInflater.from(this)
 
         exhibition!!.curatedBooks.forEach { book ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(R.drawable.bg_glass_panel_soft)
-                setPadding(32, 28, 32, 28)
-                elevation = 4f
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                elevation = dp(2).toFloat()
             }
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = 20 }
+            ).apply { bottomMargin = dp(10) }
 
             // 作品主行
             val headerRow = LinearLayout(this).apply {
@@ -162,7 +164,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 text = "${book.author ?: "未知创作者"} · ${book.category ?: "精选"}"
                 textSize = 12f
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
-                setPadding(0, 4, 0, 0)
+                setPadding(0, dp(2), 0, 0)
             }
             item.addView(authorView)
 
@@ -173,7 +175,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                     text = "“$commentText”"
                     textSize = 13f
                     setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
-                    setPadding(0, 12, 0, 0)
+                    setPadding(0, dp(6), 0, 0)
                     setLineSpacing(0f, 1.2f)
                 }
                 item.addView(commentView)
@@ -182,7 +184,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             // 操作行：收入我的书架 / 3D 试读
             val actionRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 16, 0, 0)
+                setPadding(0, dp(8), 0, 0)
             }
 
             val saveBtn = TextView(this).apply {
@@ -192,7 +194,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtAccentText))
                 setBackgroundResource(R.drawable.bg_primary_button)
                 gravity = android.view.Gravity.CENTER
-                setPadding(28, 14, 28, 14)
+                setPadding(dp(14), dp(7), dp(14), dp(7))
                 setOnClickListener {
                     val saved = CommunityRepository.saveBookToLocalShelf(this@ExhibitionDetailActivity, book)
                     if (saved) {
@@ -212,13 +214,15 @@ class ExhibitionDetailActivity : AppCompatActivity() {
 
     private fun renderComments() {
         commentsContainer.removeAllViews()
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
         val comments = CommunityRepository.getComments(exhibition!!.id)
         if (comments.isEmpty()) {
             val empty = TextView(this).apply {
                 text = "暂无留言"
                 textSize = 13f
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
-                setPadding(10, 10, 10, 10)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
             }
             commentsContainer.addView(empty)
             return
@@ -228,12 +232,12 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(R.drawable.bg_glass_panel_soft)
-                setPadding(24, 20, 24, 20)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
             }
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = 12 }
+            ).apply { bottomMargin = dp(8) }
 
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -241,7 +245,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             }
 
             val avatar = TextView(this).apply {
-                text = comment.userAvatar
+                text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(comment.userAvatar, comment.userName.trim().take(1).ifEmpty { "阅" })
                 textSize = 14f
             }
             val name = TextView(this).apply {
@@ -249,7 +253,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
-                setPadding(10, 0, 0, 0)
+                setPadding(dp(6), 0, 0, 0)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val date = TextView(this).apply {
