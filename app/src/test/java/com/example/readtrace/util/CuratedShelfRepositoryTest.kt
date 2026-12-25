@@ -100,20 +100,24 @@ class CuratedShelfRepositoryTest {
                 val normTitle = normRegex.replace(displayName.lowercase(), "")
                 assertTrue("${jsonFile.name} 存在重复规范化标题=$displayName", seenTitles.add(normTitle))
 
-                val coverUrl = item.optString("cover_url", "")
-                if (coverUrl.isNotBlank()) {
-                    assertTrue("${jsonFile.name} 存在重复封面=$coverUrl", seenCoverUrls.add(coverUrl))
-                    if (coverUrl.startsWith("covers/")) {
-                        val fileName = coverUrl.removePrefix("covers/")
-                        val base = fileName.substringBeforeLast('.')
-                        assertTrue(
-                            "${jsonFile.name}[$i] 本地封面缺失且无 CDN 映射: $coverUrl",
-                            base in localBases || cdnMapJson.has(coverUrl),
-                        )
-                    }
-                    steamAppIdRegex.find(coverUrl)?.groupValues?.get(1)?.let { appId ->
-                        assertTrue("${jsonFile.name} 存在重复 Steam AppID=$appId", seenSteamIds.add(appId))
-                    }
+                val coverUrl = item.optString("cover_url", "").trim()
+                assertTrue("${jsonFile.name}[$i] ($displayName) 封面键不应为空", coverUrl.isNotBlank())
+                assertTrue("${jsonFile.name} 存在重复封面=$coverUrl", seenCoverUrls.add(coverUrl))
+                if (coverUrl.startsWith("covers/")) {
+                    val fileName = coverUrl.removePrefix("covers/")
+                    val base = fileName.substringBeforeLast('.')
+                    assertTrue(
+                        "${jsonFile.name}[$i] 本地封面缺失且无 CDN 映射: $coverUrl",
+                        base in localBases || cdnMapJson.has(coverUrl),
+                    )
+                } else {
+                    assertTrue(
+                        "${jsonFile.name}[$i] 非本地封面应为合法 http(s) 链接: $coverUrl",
+                        coverUrl.startsWith("https://") || coverUrl.startsWith("http://"),
+                    )
+                }
+                steamAppIdRegex.find(coverUrl)?.groupValues?.get(1)?.let { appId ->
+                    assertTrue("${jsonFile.name} 存在重复 Steam AppID=$appId", seenSteamIds.add(appId))
                 }
 
                 if (i < 5) {
