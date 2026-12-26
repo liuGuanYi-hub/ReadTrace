@@ -15,9 +15,22 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
+            versionName = "v1.0.16",
+            releaseDate = "2026-12-26",
+            isLatest = true,
+            tagTitle = "稳定性根治、离线封面与代码瘦身",
+            highlights = listOf(
+                "根治作品护照页 ANR：改为异步读库导出、高度封顶 8192px 并合并重绘；修正年度回顾页状态栏与深底雷达图配色",
+                "全站收口彩色 Emoji：重做藏书印谱成就页，清洗预置数据 1,143 处角色印记、8 处地标前缀与 1 处伴读会话并由单测锁定",
+                "离线封面与视觉精修：补全电影/滚石/精选书架离线 WebP 封面及番剧独立封面，暖化第四套主题并令牌化布局色值与小字号",
+                "工程可靠性提升：清零 28 处 !! 非空断言、治理 Lint 存量与未用资源错误，补齐搜索/推荐/主题/藏印单测并修复拼音首字母问题",
+                "大文件结构拆解：持续抽离详情页、黑胶唱机、典藏游戏卡带海报（GameCartridgePosterView）及藏库页（LibraryFragment）辅助模块",
+            ),
+        ),
+        ChangelogVersion(
             versionName = "v1.0.15",
             releaseDate = "2026-12-21",
-            isLatest = true,
+            isLatest = false,
             tagTitle = "iOS 柔雾蓝轻盈视觉焕新",
             highlights = listOf(
                 "全局色板升级为 iOS 柔雾蓝：日间采用纯净系统灰白（#F2F2F7）与无框纯白卡片，夜间升级为 OLED 纯黑（#000000）与深灰阶梯",
