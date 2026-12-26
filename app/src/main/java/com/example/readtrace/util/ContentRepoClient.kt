@@ -3,11 +3,7 @@ package com.example.readtrace.util
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
@@ -163,25 +159,21 @@ object ContentRepoClient {
         return null
     }
 
-    private fun fetch(url: String): String? = runCatching {
+    private fun fetch(url: String): String? {
         pace()
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", UA)
-            setRequestProperty("Accept", "application/json,text/plain,*/*")
-            // 内容仓库更新频率低，禁止中间层拿旧副本，保证改完仓库能较快生效
-            setRequestProperty("Cache-Control", "no-cache")
-        }
-        val code = conn.responseCode
-        if (code != HttpURLConnection.HTTP_OK) {
-            conn.disconnect()
-            return@runCatching null
-        }
-        BufferedReader(
-            InputStreamReader(conn.inputStream, StandardCharsets.UTF_8),
-        ).use { it.readText() }.also { conn.disconnect() }
-    }.getOrNull()
+        val resp = NetClient.get(
+            url = url,
+            headers = mapOf(
+                "User-Agent" to UA,
+                "Accept" to "application/json,text/plain,*/*",
+                // 内容仓库更新频率低，禁止中间层拿旧副本，保证改完仓库能较快生效
+                "Cache-Control" to "no-cache",
+            ),
+            connectTimeoutMs = CONNECT_TIMEOUT_MS,
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+        return if (resp.code == 200) resp.bodyText else null
+    }
 
     private fun pace() {
         val now = System.currentTimeMillis().toInt()

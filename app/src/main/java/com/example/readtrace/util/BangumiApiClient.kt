@@ -8,14 +8,9 @@ import com.example.readtrace.model.BangumiSubject
 import com.example.readtrace.model.MediaType
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.Executors
 
 /**
  * Bangumi (bgm.tv) 官方开放 API 客户端（v4.2.14 外部导入）。
@@ -36,8 +31,7 @@ object BangumiApiClient {
     private const val CACHE_TTL_MS = 24L * 60 * 60 * 1000
     private const val CACHE_MAX_FILES = 40
 
-    /** Bangumi 周边接口限速较严，搜索请求串行化即可天然限流 */
-    private val executor = Executors.newSingleThreadExecutor()
+    /** Bangumi 周边接口限速较严，委托统一线程池并保留接口节流 */
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /** 阅痕媒介类型 → Bangumi subject_type（注意：Bangumi 无 type 5，影视归 6「三次元」） */
@@ -66,7 +60,7 @@ object BangumiApiClient {
         extraPages: Int = 0,
         onResult: (List<BangumiSubject>?, fromCache: Boolean) -> Unit,
     ) {
-        executor.execute {
+        AppExecutors.io.execute {
             val appContext = context.applicationContext
             val key = cacheKeyOf(keyword, mediaType)
             if (!forceRefresh) {
@@ -266,7 +260,7 @@ object BangumiApiClient {
 
     /** 条目详情（含 infobox 创作者解析、简介、评分） */
     fun getSubjectDetail(subjectId: Long, onResult: (BangumiSubject?) -> Unit) {
-        executor.execute {
+        AppExecutors.io.execute {
             val result = runCatching {
                 val response = request(path = "/v0/subjects/$subjectId", method = "GET")
                     ?: return@runCatching null
@@ -404,27 +398,25 @@ object BangumiApiClient {
         }.getOrNull()
     }
 
-    private fun request(path: String, method: String, body: ByteArray? = null): String? = runCatching {
-        val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", USER_AGENT)
-            setRequestProperty("Accept", "application/json")
-            if (body != null) {
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                doOutput = true
-                outputStream.use { it.write(body) }
-            }
+    private fun request(path: String, method: String, body: ByteArray? = null): String? {
+        val headers = buildMap {
+            put("User-Agent", USER_AGENT)
+            put("Accept", "application/json")
+            if (body != null) put("Content-Type", "application/json; charset=utf-8")
         }
-        val code = conn.responseCode
-        if (code !in 200..299) {
-            Log.w("BangumiApi", "HTTP $code for $path")
-            conn.disconnect()
-            return@runCatching null
+        val resp = NetClient.request(
+            method = method,
+            url = BASE_URL + path,
+            headers = headers,
+            bodyBytes = body,
+            connectTimeoutMs = CONNECT_TIMEOUT_MS,
+            readTimeoutMs = READ_TIMEOUT_MS,
+            acceptGzip = true,
+        )
+        if (!resp.isSuccess) {
+            Log.w("BangumiApi", "HTTP ${resp.code} for $path")
+            return null
         }
-        BufferedReader(InputStreamReader(conn.inputStream, StandardCharsets.UTF_8)).use { reader ->
-            reader.readText()
-        }.also { conn.disconnect() }
-    }.getOrNull()
+        return resp.bodyText
+    }
 }

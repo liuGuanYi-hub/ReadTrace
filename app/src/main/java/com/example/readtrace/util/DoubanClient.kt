@@ -7,14 +7,9 @@ import android.util.Log
 import com.example.readtrace.model.BangumiSubject
 import com.example.readtrace.model.MediaType
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -74,7 +69,6 @@ object DoubanClient {
     private const val CACHE_MAX_FILES = 30
     private const val REQUEST_INTERVAL_MS = 300L
 
-    private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val lastRequestAt = AtomicInteger(0)
 
@@ -176,7 +170,7 @@ object DoubanClient {
      * 命中后走同一详情解析管线。未命中/失败回调 null。
      */
     fun getBookByIsbn(isbn: String, onResult: (BangumiSubject?) -> Unit) {
-        executor.execute {
+        AppExecutors.io.execute {
             val probe = BangumiSubject(id = 0L, name = "", nameCn = null, coverUrl = null)
             val html = fetch(
                 null,
@@ -193,7 +187,7 @@ object DoubanClient {
         mediaType: MediaType,
         onResult: (BangumiSubject?) -> Unit,
     ) {
-        executor.execute {
+        AppExecutors.io.execute {
             val html = fetch(
                 null,
                 "https://${hostOf(mediaType)}.douban.com/subject/${subject.id}/",
@@ -474,37 +468,38 @@ object DoubanClient {
     // ---------------------------------------------------------------- HTTP
 
     /** 串行 + 间隔限流；referer 为豆瓣站点 Referer 防 418 */
-    private fun fetch(context: Context?, url: String, referer: String): String? = runCatching {
+    private fun fetch(context: Context?, url: String, referer: String): String? {
         pace()
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", UA)
-            setRequestProperty("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
-            setRequestProperty("Referer", referer)
-            setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9")
-            // 匿名设备标识（非用户 Cookie），规避无 cookie 请求被拒
-            setRequestProperty("Cookie", "bid=${randomBid()}; _pk_ref.100001.4cf6=%5B%22%22%2C%22%22%2C${System.currentTimeMillis() / 1000}%2C%22https%3A%2F%2Fwww.douban.com%2F%22%5D")
+        val resp = NetClient.get(
+            url = url,
+            headers = mapOf(
+                "User-Agent" to UA,
+                "Accept" to "text/html,application/xhtml+xml,*/*;q=0.8",
+                "Referer" to referer,
+                "Accept-Language" to "zh-CN,zh;q=0.9",
+                // 匿名设备标识（非用户 Cookie），规避无 cookie 请求被拒
+                "Cookie" to "bid=${randomBid()}; _pk_ref.100001.4cf6=%5B%22%22%2C%22%22%2C${System.currentTimeMillis() / 1000}%2C%22https%3A%2F%2Fwww.douban.com%2F%22%5D",
+            ),
+            connectTimeoutMs = CONNECT_TIMEOUT_MS,
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+        if (resp.code != 200) {
+            Log.w("DoubanClient", "HTTP ${resp.code} for $url")
+            return null
         }
-        val code = conn.responseCode
-        if (code != HttpURLConnection.HTTP_OK) {
-            Log.w("DoubanClient", "HTTP $code for $url")
-            conn.disconnect()
-            return@runCatching null
-        }
-        val body = BufferedReader(
-            InputStreamReader(conn.inputStream, StandardCharsets.UTF_8),
-        ).use { it.readText() }.also { conn.disconnect() }
+        val body = resp.bodyText
         // 异常页兜底：风控/验证码页极短（几 KB）且带特征文案；
         // 注意正常页面顶栏也含「登录/注册」，不能仅凭字样误杀真实内容页
         val isBlockPage = body.length < 200 ||
             (body.length < 10_000 &&
                 (body.contains("检测到有异常请求") || body.contains("验证码") || body.contains("sec.douban.com")))
-        if (isBlockPage) {
+        return if (isBlockPage) {
             Log.w("DoubanClient", "RISK_BLOCK len=${body.length} url=$url sample=${body.take(80).replace("\n", " ")}")
             null
-        } else body
-    }.getOrNull()
+        } else {
+            body
+        }
+    }
 
     private fun pace() {
         val now = System.currentTimeMillis().toInt()

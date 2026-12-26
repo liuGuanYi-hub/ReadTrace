@@ -6,11 +6,7 @@ import android.os.Looper
 import android.util.Log
 import com.example.readtrace.model.BangumiSubject
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
@@ -198,26 +194,25 @@ object NeteaseClient {
 
     // ---------------------------------------------------------------- HTTP
 
-    private fun fetch(context: Context?, url: String, referer: String): String? = runCatching {
+    private fun fetch(context: Context?, url: String, referer: String): String? {
         pace()
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", UA)
-            setRequestProperty("Accept", "application/json,text/plain,*/*")
-            setRequestProperty("Referer", referer)
-            setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9")
+        val resp = NetClient.get(
+            url = url,
+            headers = mapOf(
+                "User-Agent" to UA,
+                "Accept" to "application/json,text/plain,*/*",
+                "Referer" to referer,
+                "Accept-Language" to "zh-CN,zh;q=0.9",
+            ),
+            connectTimeoutMs = CONNECT_TIMEOUT_MS,
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+        if (resp.code != 200) {
+            Log.w("NeteaseClient", "HTTP ${resp.code} for $url")
+            return null
         }
-        val code = conn.responseCode
-        if (code != HttpURLConnection.HTTP_OK) {
-            Log.w("NeteaseClient", "HTTP $code for $url")
-            conn.disconnect()
-            return@runCatching null
-        }
-        BufferedReader(
-            InputStreamReader(conn.inputStream, StandardCharsets.UTF_8),
-        ).use { it.readText() }.also { conn.disconnect() }
-    }.getOrNull()
+        return resp.bodyText
+    }
 
     private fun pace() {
         val now = System.currentTimeMillis().toInt()

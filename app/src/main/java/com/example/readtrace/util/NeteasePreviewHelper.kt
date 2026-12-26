@@ -2,12 +2,8 @@ package com.example.readtrace.util
 
 import android.content.Context
 import android.os.Handler
-
-import java.util.concurrent.Executors
 import android.os.Looper
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 
 /**
@@ -120,7 +116,7 @@ object NeteasePreviewHelper {
             val result = runCatching {
                 val uid = fetchAccountUid(musicU) ?: return@runCatching null
                 val url = "$USER_PLAYLIST_URL?uid=$uid&limit=200"
-                val json = JSONObject(readUtf8(httpGet(url, referer = "https://music.163.com/", musicU = musicU)))
+                val json = JSONObject(getUtf8Text(url, referer = "https://music.163.com/", musicU = musicU) ?: return@runCatching null)
                 if (json.optInt("code") != 200) return@runCatching null
                 val arr = json.optJSONArray("playlist") ?: return@runCatching null
                 (0 until arr.length()).mapNotNull { i ->
@@ -149,7 +145,7 @@ object NeteasePreviewHelper {
         AppExecutors.io.execute {
             val result = runCatching {
                 val url = "$PLAYLIST_DETAIL_URL?id=$playlistId$PLAYLIST_DETAIL_SUFFIX"
-                val json = JSONObject(readUtf8(httpGet(url, referer = "https://music.163.com/", musicU = musicU)))
+                val json = JSONObject(getUtf8Text(url, referer = "https://music.163.com/", musicU = musicU) ?: return@runCatching null)
                 if (json.optInt("code") != 200) return@runCatching null
                 val tracks = json.optJSONObject("result")?.optJSONArray("tracks") ?: return@runCatching null
                 (0 until tracks.length()).mapNotNull { i ->
@@ -175,8 +171,6 @@ object NeteasePreviewHelper {
         }
     }
 
-    private val coverExecutor = Executors.newFixedThreadPool(2)
-
     /** 拉取专辑封面位图（带 Referer/UA，共享线程池 + 按宽降采样防 OOM，回调主线程；失败回调 null） */
     fun fetchCoverBitmap(url: String, onResult: (android.graphics.Bitmap?) -> Unit) {
         val handler = Handler(Looper.getMainLooper())
@@ -184,9 +178,11 @@ object NeteasePreviewHelper {
             handler.post { onResult(null) }
             return
         }
-        coverExecutor.execute {
+        AppExecutors.io.execute {
             val bmp = runCatching {
-                val bytes = httpGet(url, referer = "https://music.163.com/").inputStream.use { it.readBytes() }
+                val resp = netGet(url, referer = "https://music.163.com/", acceptGzip = false)
+                if (resp.code != 200 || resp.bodyBytes.isEmpty()) return@runCatching null
+                val bytes = resp.bodyBytes
                 val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 if (bounds.outWidth <= 0) return@runCatching null
@@ -248,7 +244,7 @@ object NeteasePreviewHelper {
         AppExecutors.io.execute {
             val picUrl = runCatching {
                 val url = "https://music.163.com/api/song/detail/?id=$songId&ids=%5B$songId%5D"
-                val json = JSONObject(readUtf8(httpGet(url, referer = "https://music.163.com/")))
+                val json = JSONObject(getUtf8Text(url, referer = "https://music.163.com/") ?: return@runCatching null)
                 val songs = json.optJSONArray("songs") ?: return@runCatching null
                 val song = songs.optJSONObject(0) ?: return@runCatching null
                 val album = song.optJSONObject("album") ?: song.optJSONObject("al")
@@ -264,7 +260,7 @@ object NeteasePreviewHelper {
         AppExecutors.io.execute {
             val lyric = runCatching {
                 val url = "https://music.163.com/api/song/lyric?id=$songId&lv=1&kv=1&tv=-1"
-                val json = JSONObject(readUtf8(httpGet(url, referer = "https://music.163.com/")))
+                val json = JSONObject(getUtf8Text(url, referer = "https://music.163.com/") ?: return@runCatching null)
                 val lrc = json.optJSONObject("lrc")
                 lrc?.optString("lyric")?.takeIf { it.isNotBlank() }
             }.getOrNull()
@@ -280,13 +276,13 @@ object NeteasePreviewHelper {
                 val query = if (artist.isNullOrBlank()) title else "$title $artist"
                 val encoded = java.net.URLEncoder.encode(query, "UTF-8")
                 val searchUrl = "$SEARCH_URL?s=$encoded&type=1&offset=0&limit=3"
-                val json = JSONObject(readUtf8(httpGet(searchUrl, referer = "https://music.163.com/")))
+                val json = JSONObject(getUtf8Text(searchUrl, referer = "https://music.163.com/") ?: return@runCatching null)
                 val songs = json.optJSONObject("result")?.optJSONArray("songs") ?: return@runCatching null
                 val firstSong = songs.optJSONObject(0) ?: return@runCatching null
                 val songId = firstSong.optLong("id")
                 if (songId <= 0) return@runCatching null
                 val lyricUrl = "https://music.163.com/api/song/lyric?id=$songId&lv=1&kv=1&tv=-1"
-                val lyricJson = JSONObject(readUtf8(httpGet(lyricUrl, referer = "https://music.163.com/")))
+                val lyricJson = JSONObject(getUtf8Text(lyricUrl, referer = "https://music.163.com/") ?: return@runCatching null)
                 lyricJson.optJSONObject("lrc")?.optString("lyric")?.takeIf { it.isNotBlank() }
             }.getOrNull()
             handler.post { onResult(lyric) }
@@ -295,7 +291,8 @@ object NeteasePreviewHelper {
 
     /** 取当前登录用户 uid */
     private fun fetchAccountUid(musicU: String): Long? {
-        val json = JSONObject(readUtf8(httpGet(ACCOUNT_URL, referer = "https://music.163.com/", musicU = musicU)))
+        val text = getUtf8Text(ACCOUNT_URL, referer = "https://music.163.com/", musicU = musicU) ?: return null
+        val json = JSONObject(text)
         if (json.optInt("code") != 200) return null
         return (json.optJSONObject("account")?.optLong("id")
             ?: json.optJSONObject("profile")?.optLong("userId"))?.takeIf { it > 0 }
@@ -383,26 +380,21 @@ object NeteasePreviewHelper {
     /** 返回候选列表（含曲名/专辑/歌手，用于相关性过滤） */
     private fun searchSongCandidates(query: String, musicU: String?): List<Candidate> {
         val url = "$SEARCH_URL?s=${URLEncoder.encode(query, "UTF-8")}&type=1&limit=20"
-        val conn = httpGet(url, referer = "https://music.163.com/", musicU = musicU)
-        try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) return emptyList()
-            val json = JSONObject(readUtf8(conn))
-            if (json.optInt("code") != 200) return emptyList()
-            val songs = json.optJSONObject("result")?.optJSONArray("songs") ?: return emptyList()
-            return (0 until songs.length()).mapNotNull { i ->
-                val song = songs.optJSONObject(i) ?: return@mapNotNull null
-                val id = song.optLong("id")
-                if (id <= 0) return@mapNotNull null
-                val artists = song.optJSONArray("ar")?.let { ar ->
-                    (0 until ar.length()).mapNotNull { j ->
-                        ar.optJSONObject(j)?.optString("name")?.takeIf { it.isNotBlank() }
-                    }.joinToString("/")
-                } ?: ""
-                val album = song.optJSONObject("al")?.optString("name") ?: ""
-                Candidate(id, song.optString("name"), artists, album)
-            }
-        } finally {
-            conn.disconnect()
+        val body = getUtf8Text(url, referer = "https://music.163.com/", musicU = musicU) ?: return emptyList()
+        val json = JSONObject(body)
+        if (json.optInt("code") != 200) return emptyList()
+        val songs = json.optJSONObject("result")?.optJSONArray("songs") ?: return emptyList()
+        return (0 until songs.length()).mapNotNull { i ->
+            val song = songs.optJSONObject(i) ?: return@mapNotNull null
+            val id = song.optLong("id")
+            if (id <= 0) return@mapNotNull null
+            val artists = song.optJSONArray("ar")?.let { ar ->
+                (0 until ar.length()).mapNotNull { j ->
+                    ar.optJSONObject(j)?.optString("name")?.takeIf { it.isNotBlank() }
+                }.joinToString("/")
+            } ?: ""
+            val album = song.optJSONObject("al")?.optString("name") ?: ""
+            Candidate(id, song.optString("name"), artists, album)
         }
     }
 
@@ -418,78 +410,62 @@ object NeteasePreviewHelper {
     ): PreviewResult? {
         val ids = candidates.joinToString(",") { it.id.toString() }
         val url = "$PLAYER_URL_API?ids=%5B$ids%5D&br=320000"
-        val conn = httpGet(url, referer = "https://music.163.com/", musicU = musicU)
-        try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
-            val json = JSONObject(readUtf8(conn))
-            if (json.optInt("code") != 200) return null
-            val data = json.optJSONArray("data") ?: return null
-            val byId = candidates.associateBy { it.id }
-            var vipFallback: PreviewResult? = null
-            for (i in 0 until data.length()) {
-                val item = data.optJSONObject(i) ?: continue
-                val songUrl = item.optString("url").takeIf { it.isNotBlank() && it != "null" }
-                val songName = byId[item.optLong("id")]?.name ?: fallbackName
-                if (songUrl != null) {
-                    val isTrial = item.has("freeTrialInfo") && !item.isNull("freeTrialInfo")
-                    return PreviewResult(songUrl, songName, isVip = false, isFullSong = !isTrial)
-                }
-                // 会员曲目（fee=1）无直链，记录首个作为酷狗兜底的备选
-                if (vipFallback == null && item.optInt("fee") == 1) {
-                    vipFallback = PreviewResult("", songName, isVip = true)
-                }
+        val body = getUtf8Text(url, referer = "https://music.163.com/", musicU = musicU) ?: return null
+        val json = JSONObject(body)
+        if (json.optInt("code") != 200) return null
+        val data = json.optJSONArray("data") ?: return null
+        val byId = candidates.associateBy { it.id }
+        var vipFallback: PreviewResult? = null
+        for (i in 0 until data.length()) {
+            val item = data.optJSONObject(i) ?: continue
+            val songUrl = item.optString("url").takeIf { it.isNotBlank() && it != "null" }
+            val songName = byId[item.optLong("id")]?.name ?: fallbackName
+            if (songUrl != null) {
+                val isTrial = item.has("freeTrialInfo") && !item.isNull("freeTrialInfo")
+                return PreviewResult(songUrl, songName, isVip = false, isFullSong = !isTrial)
             }
-            return null
-        } finally {
-            conn.disconnect()
+            // 会员曲目（fee=1）无直链，记录首个作为酷狗兜底的备选
+            if (vipFallback == null && item.optInt("fee") == 1) {
+                vipFallback = PreviewResult("", songName, isVip = true)
+            }
         }
+        return null
     }
 
     /** 会员歌兜底：转酷狗曲库搜索同名曲目并取可播放直链（按 30s 试听播放），与网易云侧同套三级匹配 */
     private fun kugouFallback(query: String, displayTitle: String, artist: String?): PreviewResult? {
         val searchUrl =
             "$KG_SEARCH_URL?keyword=${URLEncoder.encode(query, "UTF-8")}&page=1&pagesize=5"
-        val searchConn = httpGet(searchUrl)
-        val matched = try {
-            if (searchConn.responseCode != HttpURLConnection.HTTP_OK) return null
-            val info = JSONObject(readUtf8(searchConn)).optJSONObject("data")?.optJSONArray("info")
-                ?: return null
-            data class KgCandidate(val hash: String, val name: String, val album: String, val singer: String)
-            val items = (0 until info.length()).mapNotNull { i ->
-                val item = info.optJSONObject(i) ?: return@mapNotNull null
-                val hash = item.optString("hash").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                KgCandidate(
-                    hash,
-                    item.optString("songname").ifBlank { item.optString("songName") },
-                    item.optString("AlbumName"),
-                    item.optString("singername"),
-                )
-            }
-            val wantArtist = stripArtistAlias(artist)
-            val tiers = listOf(
-                items.filter { nameMatches(it.name, displayTitle) },
-                items.filter { nameMatches(it.album, displayTitle) },
-                if (wantArtist != null) items.filter { artistBonus(it.singer, wantArtist) == 1 } else emptyList(),
+        val searchBody = getUtf8Text(searchUrl) ?: return null
+        val info = JSONObject(searchBody).optJSONObject("data")?.optJSONArray("info") ?: return null
+        data class KgCandidate(val hash: String, val name: String, val album: String, val singer: String)
+        val items = (0 until info.length()).mapNotNull { i ->
+            val item = info.optJSONObject(i) ?: return@mapNotNull null
+            val hash = item.optString("hash").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            KgCandidate(
+                hash,
+                item.optString("songname").ifBlank { item.optString("songName") },
+                item.optString("AlbumName"),
+                item.optString("singername"),
             )
-            // 三级依次取第一个非空的，再按歌手加权排序
-            (tiers.firstOrNull { it.isNotEmpty() } ?: emptyList())
-                .sortedByDescending { artistBonus(it.singer, wantArtist) }
-                .map { it.hash to it.name }
-        } finally {
-            searchConn.disconnect()
         }
+        val wantArtist = stripArtistAlias(artist)
+        val tiers = listOf(
+            items.filter { nameMatches(it.name, displayTitle) },
+            items.filter { nameMatches(it.album, displayTitle) },
+            if (wantArtist != null) items.filter { artistBonus(it.singer, wantArtist) == 1 } else emptyList(),
+        )
+        // 三级依次取第一个非空的，再按歌手加权排序
+        val matched = (tiers.firstOrNull { it.isNotEmpty() } ?: emptyList())
+            .sortedByDescending { artistBonus(it.singer, wantArtist) }
+            .map { it.hash to it.name }
         for ((hash, _) in matched.take(3)) {
-            val infoConn = httpGet("$KG_PLAY_INFO_URL?cmd=playInfo&hash=$hash")
-            try {
-                if (infoConn.responseCode != HttpURLConnection.HTTP_OK) continue
-                val json = JSONObject(readUtf8(infoConn))
-                if (json.optInt("errcode") != 0) continue
-                val songUrl = json.optString("url").takeIf { it.isNotBlank() } ?: continue
-                val name = json.optString("songName").takeIf { it.isNotBlank() } ?: displayTitle
-                return PreviewResult(songUrl, name, isVip = true, isFullSong = false)
-            } finally {
-                infoConn.disconnect()
-            }
+            val infoBody = getUtf8Text("$KG_PLAY_INFO_URL?cmd=playInfo&hash=$hash") ?: continue
+            val json = JSONObject(infoBody)
+            if (json.optInt("errcode") != 0) continue
+            val songUrl = json.optString("url").takeIf { it.isNotBlank() } ?: continue
+            val name = json.optString("songName").takeIf { it.isNotBlank() } ?: displayTitle
+            return PreviewResult(songUrl, name, isVip = true, isFullSong = false)
         }
         return null
     }
@@ -525,20 +501,29 @@ object NeteasePreviewHelper {
             .replace(Regex("[\\s（()）\\[\\]【】・·、，,。.！!？?\\-—~～'\"“”‘’]"), "")
     }
 
-    private fun httpGet(url: String, referer: String? = null, musicU: String? = null): HttpURLConnection {
-        return (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8000
-            readTimeout = 8000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", UA)
-            if (referer != null) setRequestProperty("Referer", referer)
+    private fun netGet(
+        url: String,
+        referer: String? = null,
+        musicU: String? = null,
+        acceptGzip: Boolean = true,
+    ): NetClient.Response {
+        val headers = buildMap {
+            put("User-Agent", UA)
+            if (referer != null) put("Referer", referer)
             // 用户绑定的会员 Cookie：仅发往网易云域名，用于 VIP 曲目取完整直链
-            if (musicU != null) setRequestProperty("Cookie", "MUSIC_U=$musicU")
+            if (musicU != null) put("Cookie", "MUSIC_U=$musicU")
         }
+        return NetClient.get(
+            url = url,
+            headers = headers,
+            connectTimeoutMs = 8_000,
+            readTimeoutMs = 8_000,
+            acceptGzip = acceptGzip,
+        )
     }
 
-    /** HttpURLConnection 未声明 charset 时默认 ISO-8859-1，须按 UTF-8 强制解码 */
-    private fun readUtf8(conn: HttpURLConnection): String {
-        return conn.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
+    private fun getUtf8Text(url: String, referer: String? = null, musicU: String? = null): String? {
+        val resp = netGet(url, referer = referer, musicU = musicU)
+        return if (resp.code == 200) resp.bodyText else null
     }
 }

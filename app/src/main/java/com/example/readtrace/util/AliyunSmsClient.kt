@@ -5,10 +5,7 @@ import android.os.Looper
 import android.util.Log
 import com.example.readtrace.BuildConfig
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
@@ -17,7 +14,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
-import java.util.concurrent.Executors
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -45,7 +41,6 @@ object AliyunSmsClient {
     private const val CONNECT_TIMEOUT_MS = 8000
     private const val READ_TIMEOUT_MS = 15000
 
-    private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /** 短信下发结果 */
@@ -85,7 +80,7 @@ object AliyunSmsClient {
             }
             return
         }
-        executor.execute {
+        AppExecutors.io.execute {
             val result = doSend(phone, code)
             mainHandler.post { onResult(result) }
         }
@@ -118,21 +113,18 @@ object AliyunSmsClient {
             params["Signature"] = signature
 
             val query = buildCanonicalQuery(params)
-            val conn = URL(ENDPOINT + "?" + query).openConnection() as HttpURLConnection
-            conn.requestMethod = "GET"
-            conn.connectTimeout = CONNECT_TIMEOUT_MS
-            conn.readTimeout = READ_TIMEOUT_MS
-            conn.setRequestProperty("Accept", "application/json")
-
-            val status = conn.responseCode
-            val body = if (status in 200..299) {
-                conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-            } else {
-                conn.errorStream?.bufferedReader(StandardCharsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val resp = NetClient.get(
+                url = ENDPOINT + "?" + query,
+                headers = mapOf("Accept" to "application/json"),
+                connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                readTimeoutMs = READ_TIMEOUT_MS,
+                acceptGzip = false,
+                readErrorBody = true,
+            )
+            if (resp.code == -1) {
+                return SmsResult(success = false, code = "NETWORK_ERROR", message = "短信发送失败：${resp.errorMessage ?: "网络异常"}")
             }
-            conn.disconnect()
-
-            parseResponse(status, body)
+            parseResponse(resp.code, resp.bodyText)
         } catch (e: Exception) {
             Log.w(TAG, "send sms failed: ${e.message}")
             SmsResult(success = false, code = "NETWORK_ERROR", message = "短信发送失败：${e.message ?: "网络异常"}")

@@ -12,10 +12,8 @@ import android.widget.ImageView
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
-import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.min
 
@@ -142,8 +140,6 @@ object CoverImageHelper {
     internal fun memoryKeyOf(path: String, reqWidth: Int, reqHeight: Int): String =
         "$path@${reqWidth}x$reqHeight"
 
-    private val threadCount = max(4, Runtime.getRuntime().availableProcessors())
-    private val imageExecutor = Executors.newFixedThreadPool(threadCount)
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /**
@@ -361,7 +357,7 @@ object CoverImageHelper {
         }
 
         // 4. 将所有磁盘检查、哈希计算与解码操作完全推入后台线程池
-        imageExecutor.execute {
+        AppExecutors.io.execute {
             // View 如果已经被回收复用，直接提前终止
             if (imageView.tag != trimmed) return@execute
 
@@ -439,7 +435,7 @@ object CoverImageHelper {
             return
         }
 
-        imageExecutor.execute {
+        AppExecutors.io.execute {
             var bitmap: Bitmap? = null
             val ctx = context?.applicationContext
 
@@ -506,18 +502,22 @@ object CoverImageHelper {
             for (candidate in mirrorVariants(url)) {
                 try {
                     val host = runCatching { URL(candidate).host }.getOrDefault("")
-                    val conn = (URL(candidate).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 5000
-                        readTimeout = 8000
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Android; ReadTrace/5.3)")
+                    val headers = buildMap {
+                        put("User-Agent", "Mozilla/5.0 (Android; ReadTrace/5.3)")
                         // 豆瓣图床有防盗链，请求需携带 Referer，否则返回 418
                         if (host.endsWith("doubanio.com") || host.endsWith("douban.com")) {
-                            setRequestProperty("Referer", "https://book.douban.com/")
+                            put("Referer", "https://book.douban.com/")
                         }
                     }
-                    if (conn.responseCode != HttpURLConnection.HTTP_OK) continue
-                    val bytes = conn.inputStream.use { it.readBytes() }
+                    val resp = NetClient.get(
+                        url = candidate,
+                        headers = headers,
+                        connectTimeoutMs = 5_000,
+                        readTimeoutMs = 8_000,
+                        acceptGzip = false,
+                    )
+                    if (resp.code != 200 || resp.bodyBytes.isEmpty()) continue
+                    val bytes = resp.bodyBytes
                     // 先校验字节确为有效图片，再落盘缓存，防止坏响应（如运营商劫持返回的 HTML）污染缓存
                     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)

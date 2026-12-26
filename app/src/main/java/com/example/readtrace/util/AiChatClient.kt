@@ -2,11 +2,7 @@ package com.example.readtrace.util
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
-import java.net.HttpURLConnection
-import java.net.URL
+import java.nio.charset.StandardCharsets
 
 /**
  * 🔌 AI 对话接口客户端 (AiChatClient)
@@ -63,57 +59,49 @@ object AiChatClient {
             put("max_tokens", MAX_OUTPUT_TOKENS)
             put("stream", true)
         }
-        val payload = bodyJson.toString()
+        val payloadBytes = bodyJson.toString().toByteArray(StandardCharsets.UTF_8)
+        val headers = mapOf(
+            "Content-Type" to "application/json; charset=UTF-8",
+            "Accept" to "text/event-stream",
+            "Authorization" to "Bearer $apiKey",
+        )
 
         for (attempt in 1..MAX_ATTEMPTS) {
-            var conn: HttpURLConnection? = null
-            try {
-                conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = CONNECT_TIMEOUT_MS
-                    readTimeout = READ_TIMEOUT_MS
-                    doOutput = true
-                    doInput = true
-                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                    setRequestProperty("Accept", "text/event-stream")
-                    setRequestProperty("Authorization", "Bearer $apiKey")
+            val sb = StringBuilder()
+            val code = NetClient.postStreamLines(
+                url = endpoint,
+                bodyBytes = payloadBytes,
+                headers = headers,
+                connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                readTimeoutMs = READ_TIMEOUT_MS,
+            ) { line ->
+                val event = line.trim()
+                if (!event.startsWith("data:")) return@postStreamLines true
+                val data = event.removePrefix("data:").trim()
+                if (data == "[DONE]") return@postStreamLines false
+                runCatching {
+                    val choice = JSONObject(data).getJSONArray("choices").getJSONObject(0)
+                    // 主取流式 delta；若服务端忽略 stream 参数而回整包 message，同样兼容
+                    val piece = choice.optJSONObject("delta")?.optString("content")
+                        ?: choice.optJSONObject("message")?.optString("content")
+                    if (!piece.isNullOrEmpty()) sb.append(piece)
                 }
-                OutputStreamWriter(conn.outputStream, "UTF-8").use { it.write(payload) }
-
-                val code = conn.responseCode
-                if (code == 429 && attempt < MAX_ATTEMPTS) {
-                    Thread.sleep(RETRY_BACKOFF_MS * attempt)
-                    continue
-                }
-                if (code != 200) return null
-
-                val sb = StringBuilder()
-                BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { reader ->
-                    while (true) {
-                        val line = reader.readLine() ?: break
-                        val event = line.trim()
-                        if (!event.startsWith("data:")) continue
-                        val data = event.removePrefix("data:").trim()
-                        if (data == "[DONE]") break
-                        runCatching {
-                            val choice = JSONObject(data).getJSONArray("choices").getJSONObject(0)
-                            // 主取流式 delta；若服务端忽略 stream 参数而回整包 message，同样兼容
-                            val piece = choice.optJSONObject("delta")?.optString("content")
-                                ?: choice.optJSONObject("message")?.optString("content")
-                            if (!piece.isNullOrEmpty()) sb.append(piece)
-                        }
-                    }
-                }
-                val result = sb.toString().trim()
-                if (result.isNotBlank()) return result
-            } catch (e: Exception) {
-                android.util.Log.w("AiChatClient", "AI 流式请求失败 (attempt=$attempt)", e)
+                true
+            }
+            if (code == 429 && attempt < MAX_ATTEMPTS) {
+                runCatching { Thread.sleep(RETRY_BACKOFF_MS * attempt) }
+                continue
+            }
+            if (code == -1) {
+                android.util.Log.w("AiChatClient", "AI 流式请求失败 (attempt=$attempt)")
                 if (attempt < MAX_ATTEMPTS) {
                     runCatching { Thread.sleep(RETRY_BACKOFF_MS * attempt) }
                 }
-            } finally {
-                runCatching { conn?.disconnect() }
+                continue
             }
+            if (code != 200) return null
+            val result = sb.toString().trim()
+            if (result.isNotBlank()) return result
         }
         return null
     }

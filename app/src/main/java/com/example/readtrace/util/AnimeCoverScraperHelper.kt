@@ -7,15 +7,12 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
-import java.util.concurrent.Executors
 
 object AnimeCoverScraperHelper {
 
-    private val scraperExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /**
@@ -27,7 +24,7 @@ object AnimeCoverScraperHelper {
         dbHelper: BookDatabaseHelper,
         onResult: (isSuccess: Boolean, coverPath: String?) -> Unit,
     ) {
-        scraperExecutor.execute {
+        AppExecutors.io.execute {
             val result = queryAndDownloadCover(context, book, dbHelper)
             mainHandler.post {
                 if (result != null) {
@@ -49,8 +46,8 @@ object AnimeCoverScraperHelper {
         onProgress: (current: Int, total: Int, title: String) -> Unit,
         onComplete: (successCount: Int, totalCount: Int) -> Unit,
     ) {
-        scraperExecutor.execute {
-            val allBooks = dbHelper.getBooks()
+        AppExecutors.io.execute {
+            val allBooks = dbHelper.getBooksForList()
             val booksWithoutCovers = allBooks.filter { book ->
                 val typeMatches = targetMediaType == null || book.mediaType == targetMediaType
                 // covers/ 开头为内网封面键、file: 为本地文件 URI，均视为已有封面
@@ -109,16 +106,17 @@ object AnimeCoverScraperHelper {
             // 升级 http 为 https
             val secureImageUrl = if (imageUrl.startsWith("http://")) imageUrl.replace("http://", "https://") else imageUrl
 
-            val imgConn = (URL(secureImageUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10000
-                readTimeout = 10000
-                setRequestProperty("User-Agent", "ReadTrace/4.5 (Android; Covers; GitHub-liuGuanYi-hub)")
-            }
-
-            if (imgConn.responseCode != HttpURLConnection.HTTP_OK) return null
+            val imgResp = NetClient.get(
+                url = secureImageUrl,
+                headers = mapOf("User-Agent" to "ReadTrace/4.5 (Android; Covers; GitHub-liuGuanYi-hub)"),
+                connectTimeoutMs = 10_000,
+                readTimeoutMs = 10_000,
+                acceptGzip = false,
+            )
+            if (imgResp.code != 200 || imgResp.bodyBytes.isEmpty()) return null
 
             val customName = "cover_${book.mediaType.databaseValue}_${book.id}_${System.currentTimeMillis()}.jpg"
-            val savedPath = CoverImageHelper.cropAndSaveCoverFromStream(context, imgConn.inputStream, customName)
+            val savedPath = CoverImageHelper.cropAndSaveCoverFromStream(context, ByteArrayInputStream(imgResp.bodyBytes), customName)
                 ?: return null
 
             // 更新数据库记录
@@ -134,16 +132,15 @@ object AnimeCoverScraperHelper {
             val encodedKeyword = URLEncoder.encode(cleanTitle, "UTF-8")
             val searchApi = "https://api.bgm.tv/search/subject/$encodedKeyword?type=$bgmType&responseGroup=small"
 
-            val url = URL(searchApi)
-            val connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 7000
-                readTimeout = 7000
-                setRequestProperty("User-Agent", "ReadTrace/4.5 (Android; Covers; GitHub-liuGuanYi-hub)")
-            }
+            val resp = NetClient.get(
+                url = searchApi,
+                headers = mapOf("User-Agent" to "ReadTrace/4.5 (Android; Covers; GitHub-liuGuanYi-hub)"),
+                connectTimeoutMs = 7_000,
+                readTimeoutMs = 7_000,
+            )
+            if (resp.code != 200) return null
 
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
-
-            val responseText = connection.inputStream.bufferedReader().use { it.readText() }
+            val responseText = resp.bodyText
             val json = JSONObject(responseText)
             val list = json.optJSONArray("list") ?: return null
             if (list.length() == 0) return null
@@ -177,16 +174,15 @@ object AnimeCoverScraperHelper {
             val encoded = URLEncoder.encode(query, "UTF-8")
             val searchApi = "https://www.googleapis.com/books/v1/volumes?q=$encoded&maxResults=1"
 
-            val url = URL(searchApi)
-            val connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 7000
-                readTimeout = 7000
-                setRequestProperty("User-Agent", "ReadTrace/4.5 (Android; Covers; GitHub-liuGuanYi-hub)")
-            }
+            val resp = NetClient.get(
+                url = searchApi,
+                headers = mapOf("User-Agent" to "ReadTrace/4.5 (Android; Covers; GitHub-liuGuanYi-hub)"),
+                connectTimeoutMs = 7_000,
+                readTimeoutMs = 7_000,
+            )
+            if (resp.code != 200) return null
 
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
-
-            val responseText = connection.inputStream.bufferedReader().use { it.readText() }
+            val responseText = resp.bodyText
             val json = JSONObject(responseText)
             val items = json.optJSONArray("items") ?: return null
             if (items.length() == 0) return null

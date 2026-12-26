@@ -6,14 +6,9 @@ import android.os.Looper
 import android.util.Log
 import com.example.readtrace.model.BangumiSubject
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -45,7 +40,6 @@ object SteamClient {
     private const val CACHE_TTL_MS = 24L * 60 * 60 * 1000
     private const val CACHE_MAX_FILES = 20
 
-    private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val lastRequestAt = AtomicInteger(0)
 
@@ -72,7 +66,7 @@ object SteamClient {
 
     /** 详情：杉果榜单已含中文简介，直接返回原条目（无额外网络请求） */
     fun getSubjectDetail(subject: BangumiSubject, onResult: (BangumiSubject?) -> Unit) {
-        executor.execute {
+        AppExecutors.io.execute {
             mainHandler.post { onResult(subject) }
         }
     }
@@ -210,27 +204,26 @@ object SteamClient {
 
     // ---------------------------------------------------------------- HTTP
 
-    private fun fetch(url: String): String? = runCatching {
+    private fun fetch(url: String): String? {
         val now = System.currentTimeMillis().toInt()
         val last = lastRequestAt.getAndSet(now)
         val wait = 300L - (now - last)
-        if (wait > 0) Thread.sleep(wait)
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", UA)
-            setRequestProperty("Accept", "application/json")
+        if (wait > 0) runCatching { Thread.sleep(wait) }
+        val resp = NetClient.get(
+            url = url,
+            headers = mapOf(
+                "User-Agent" to UA,
+                "Accept" to "application/json",
+            ),
+            connectTimeoutMs = CONNECT_TIMEOUT_MS,
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+        if (resp.code != 200) {
+            Log.w("SteamClient", "HTTP ${resp.code} for $url")
+            return null
         }
-        val code = conn.responseCode
-        if (code != HttpURLConnection.HTTP_OK) {
-            Log.w("SteamClient", "HTTP $code for $url")
-            conn.disconnect()
-            return@runCatching null
-        }
-        BufferedReader(
-            InputStreamReader(conn.inputStream, StandardCharsets.UTF_8),
-        ).use { it.readText() }.also { conn.disconnect() }
-    }.getOrNull()
+        return resp.bodyText
+    }
 
     private fun md5Hex(input: String): String =
         MessageDigest.getInstance("MD5").digest(input.toByteArray())
