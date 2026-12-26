@@ -35,32 +35,30 @@ class UiEmojiAndCoverAssetsTest {
     }
 
     @Test
-    fun `cover_cdn_map avoids unbundled lain bgm tv links and covers preset seed keys`() {
+    fun `cover_cdn_map routes all entries through readtrace-content with fallback map and cross-platform mirrors`() {
         val mapFile = resolveProjectFile("src/main/assets/cover_cdn_map.json")
-        val coversDir = File(mapFile.parentFile, "covers")
+        val fallbackFile = resolveProjectFile("src/main/assets/cover_fallback_map.json")
         val json = JSONObject(mapFile.readText(Charsets.UTF_8))
+        val fbJson = JSONObject(fallbackFile.readText(Charsets.UTF_8))
 
-        val missingBundledLain = mutableListOf<String>()
+        val cdnPrefix = "https://cdn.jsdelivr.net/gh/liuGuanYi-hub/readtrace-content@main/covers/"
         val badReadtraceUrls = mutableListOf<String>()
-        var readtraceCdnCount = 0
         val mappedStems = mutableSetOf<String>()
         for (key in json.keys()) {
             val url = json.getString(key)
             val base = key.removePrefix(CoverImageHelper.LAN_COVER_KEY_PREFIX)
             mappedStems += base.substringBeforeLast('.', base)
-            if (url.contains("readtrace-content", ignoreCase = true)) {
-                readtraceCdnCount++
-                if (!url.startsWith("https://cdn.jsdelivr.net/gh/liuGuanYi-hub/readtrace-content@main/covers/")) {
-                    badReadtraceUrls += "$key -> $url"
-                }
+            if (!url.startsWith(cdnPrefix)) {
+                badReadtraceUrls += "$key -> $url"
             }
-            if (!url.contains("lain.bgm.tv", ignoreCase = true)) continue
-            val webpName = base.substringBeforeLast('.', base) + ".webp"
-            val exactFile = File(coversDir, base)
-            val webpFile = File(coversDir, webpName)
-            val bundled = coversDir.exists() &&
-                ((exactFile.exists() && exactFile.length() > 0) || (webpFile.exists() && webpFile.length() > 0))
-            if (!bundled) missingBundledLain += "$key -> $url"
+        }
+
+        val badFallbackUrls = mutableListOf<String>()
+        for (key in fbJson.keys()) {
+            val url = fbJson.getString(key)
+            if (!url.startsWith("https://")) {
+                badFallbackUrls += "$key -> $url"
+            }
         }
 
         val presetRefRegex = Regex("""covers/[A-Za-z0-9_.\-]+""")
@@ -74,9 +72,15 @@ class UiEmojiAndCoverAssetsTest {
             }
         }
 
-        assertTrue("Expected migrated readtrace-content CDN entries >= 192, found $readtraceCdnCount", readtraceCdnCount >= 192)
-        assertTrue("Invalid readtrace-content CDN URLs: $badReadtraceUrls", badReadtraceUrls.isEmpty())
-        assertTrue("Unbundled lain.bgm.tv entries found: $missingBundledLain", missingBundledLain.isEmpty())
+        val mirrors = CoverImageHelper.mirrorVariants("${cdnPrefix}bgm_100449_d101j.webp")
+        assertTrue("Expected 6 cross-platform mirror URLs, got ${mirrors.size}: $mirrors", mirrors.size == 6)
+        assertTrue("Expected Statically mirror", mirrors.any { it.startsWith("https://cdn.statically.io/gh/") })
+        assertTrue("Expected GitHub Raw mirror", mirrors.any { it.startsWith("https://raw.githubusercontent.com/") })
+
+        assertTrue("Expected >= 377 unified CDN entries, found ${json.length()}", json.length() >= 377)
+        assertTrue("Expected >= 117 original-platform fallback entries, found ${fbJson.length()}", fbJson.length() >= 117)
+        assertTrue("Non-unified CDN URLs found: $badReadtraceUrls", badReadtraceUrls.isEmpty())
+        assertTrue("Invalid fallback URLs found: $badFallbackUrls", badFallbackUrls.isEmpty())
         assertTrue("Missing preset cover keys in cover_cdn_map.json: $missingPresetKeys", missingPresetKeys.isEmpty())
     }
 
@@ -123,6 +127,9 @@ class UiEmojiAndCoverAssetsTest {
         assertEquals("·", SealGlyphHelper.resolveCharacterGlyph("🎭", ""))
         assertEquals("阅", SealGlyphHelper.resolveAvatarGlyph("🌊"))
         assertEquals("书", SealGlyphHelper.resolveAvatarGlyph("书"))
+        assertEquals("百", SealGlyphHelper.resolveCoverMonogram("《百年孤独》", "书"))
+        assertEquals("D", SealGlyphHelper.resolveCoverMonogram("dune", "书"))
+        assertEquals("番", SealGlyphHelper.resolveCoverMonogram("   「」 ", "番"))
 
         com.example.readtrace.model.CuratorAccount.PRESET_AVATARS.forEach { opt ->
             assertTrue("Preset avatar ${opt.key} should not be blank", opt.emoji.isNotBlank())

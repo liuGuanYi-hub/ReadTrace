@@ -26,9 +26,12 @@ object CoverImageHelper {
     private const val THUMB_HEIGHT = 450
     private const val JPEG_QUALITY = 85
 
-    /** 预置封面的相对键前缀（covers/xxx.jpg），实际图源由 assets/cover_cdn_map.json 指向国内可达 CDN */
+    /** 预置封面的相对键前缀（covers/xxx.jpg），实际图源由 assets/cover_cdn_map.json 指向统一 CDN，原平台链接存入 cover_fallback_map.json 兜底 */
     const val LAN_COVER_KEY_PREFIX = "covers/"
     private const val CDN_MAP_ASSET = "cover_cdn_map.json"
+    private const val FALLBACK_MAP_ASSET = "cover_fallback_map.json"
+    private const val HOST_COOLDOWN_MS = 30_000L
+    private const val RETRY_BACKOFF_MS = 250L
 
     /** APK 内置兜底封面（assets/covers 下少量通用占位图）的前缀 */
     const val BUNDLED_ASSET_PREFIX = "file:///android_asset/"
@@ -72,31 +75,44 @@ object CoverImageHelper {
     @Volatile
     private var cdnMap: Map<String, String>? = null
 
+    // 键 → 原平台兜底 URL 映射（当主 CDN 及全部镜像均不可达时迅速切换回原平台）
+    @Volatile
+    private var fallbackMap: Map<String, String>? = null
+
+    // 按域名并发限流（避免首屏并发打挂豆瓣 418）与故障冷却熔断表（慢/挂域名 30s 内跳过）
+    private val hostSemaphores = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.Semaphore>()
+    private val hostCooldownUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun loadMapAsset(context: Context, assetName: String): Map<String, String> = runCatching {
+        val text = context.applicationContext.assets.open(assetName)
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val entries = org.json.JSONObject(text)
+        val result = mutableMapOf<String, String>()
+        for (name in entries.keys()) {
+            // 兼容两种键格式：历史版本键已含 covers/ 前缀，直接使用；
+            // 若为裸文件名则统一补前缀，避免生成 covers/covers/xxx 双前缀导致查找永久 miss
+            val key = if (name.startsWith(LAN_COVER_KEY_PREFIX, ignoreCase = true)) {
+                name
+            } else {
+                "$LAN_COVER_KEY_PREFIX$name"
+            }
+            result[key] = entries.getString(name)
+        }
+        result
+    }.getOrDefault(emptyMap())
+
     private fun loadCdnMap(context: Context): Map<String, String> {
         cdnMap?.let { return it }
-        return runCatching {
-            val text = context.applicationContext.assets.open(CDN_MAP_ASSET)
-                .bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val entries = org.json.JSONObject(text)
-            val result = mutableMapOf<String, String>()
-            for (name in entries.keys()) {
-                // 兼容两种键格式：历史版本键已含 covers/ 前缀，直接使用；
-                // 若为裸文件名则统一补前缀，避免生成 covers/covers/xxx 双前缀导致查找永久 miss
-                val key = if (name.startsWith(LAN_COVER_KEY_PREFIX, ignoreCase = true)) {
-                    name
-                } else {
-                    "$LAN_COVER_KEY_PREFIX$name"
-                }
-                result[key] = entries.getString(name)
-            }
-            result
-        }.getOrDefault(emptyMap()).also { cdnMap = it }
+        return loadMapAsset(context, CDN_MAP_ASSET).also { cdnMap = it }
     }
 
-    /** 预置封面键 → 国内可达图源 URL（先精确匹配，未命中按文件名 stem 兼容历史 .jpg/.webp 键） */
-    fun resolveLanCoverUrl(context: Context, key: String): String? {
+    private fun loadFallbackMap(context: Context): Map<String, String> {
+        fallbackMap?.let { return it }
+        return loadMapAsset(context, FALLBACK_MAP_ASSET).also { fallbackMap = it }
+    }
+
+    private fun lookupWithStemFallback(map: Map<String, String>, key: String): String? {
         val trimmed = key.trim()
-        val map = loadCdnMap(context)
         map[trimmed]?.let { return it }
         if (!isLanCoverKey(trimmed)) return null
         val base = trimmed.substring(LAN_COVER_KEY_PREFIX.length)
@@ -105,6 +121,14 @@ object CoverImageHelper {
             ?: map["$LAN_COVER_KEY_PREFIX$stem.jpg"]
             ?: map["$LAN_COVER_KEY_PREFIX$stem.png"]
     }
+
+    /** 预置封面键 → 统一 CDN URL（先精确匹配，未命中按文件名 stem 兼容历史 .jpg/.webp 键） */
+    fun resolveLanCoverUrl(context: Context, key: String): String? =
+        lookupWithStemFallback(loadCdnMap(context), key)
+
+    /** 预置封面键 → 原平台备用 URL（主 CDN 全镜像失败时迅速切换原平台） */
+    fun resolveFallbackCoverUrl(context: Context, key: String): String? =
+        lookupWithStemFallback(loadFallbackMap(context), key)
 
     /** 查询封面在本机磁盘缓存中的文件（预置键或网络链接，加载过一次即缓存）。
      *  供 GL 线程、桌面小组件等不能做网络请求的同步场景使用；未缓存返回 null。 */
@@ -507,51 +531,130 @@ object CoverImageHelper {
         }
 
         return runCatching {
-            for (candidate in mirrorVariants(url)) {
-                try {
-                    val host = runCatching { URL(candidate).host }.getOrDefault("")
-                    val headers = buildMap {
-                        put("User-Agent", "Mozilla/5.0 (Android; ReadTrace/5.3)")
-                        // 豆瓣图床有防盗链，请求需携带 Referer，否则返回 418
-                        if (host.endsWith("doubanio.com") || host.endsWith("douban.com")) {
-                            put("Referer", "https://book.douban.com/")
-                        }
-                    }
-                    val resp = NetClient.get(
-                        url = candidate,
-                        headers = headers,
-                        connectTimeoutMs = 5_000,
-                        readTimeoutMs = 8_000,
-                        acceptGzip = false,
-                    )
-                    if (resp.code != 200 || resp.bodyBytes.isEmpty()) continue
-                    val bytes = resp.bodyBytes
-                    // 先校验字节确为有效图片，再落盘缓存，防止坏响应（如运营商劫持返回的 HTML）污染缓存
-                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                    if (options.outWidth <= 0) continue
-                    runCatching {
-                        FileOutputStream(cacheFile).use { out -> out.write(bytes) }
-                    }
-                    options.inSampleSize = calculateInSampleSize(options.outWidth, options.outHeight, reqWidth, reqHeight)
-                    options.inJustDecodeBounds = false
-                    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                } catch (e: Exception) {
-                    // 尝试下一个镜像
+            val fallbackUrl = if (isLanCoverKey(cacheKeyFor)) resolveFallbackCoverUrl(context, cacheKeyFor) else null
+            val allCandidates = buildList {
+                addAll(mirrorVariants(url))
+                if (!fallbackUrl.isNullOrBlank() && fallbackUrl !in this) {
+                    add(fallbackUrl)
+                }
+            }
+            // 将当前处于冷却期（近期失败/限流）的域名挪到队尾，让健康平台优先顶上
+            val now = System.currentTimeMillis()
+            val orderedCandidates = allCandidates.sortedBy { candidate ->
+                val host = runCatching { URL(candidate).host }.getOrDefault("")
+                if ((hostCooldownUntil[host] ?: 0L) > now) 1 else 0
+            }
+
+            var transientFailureSeen = false
+            for (candidate in orderedCandidates) {
+                val decoded = fetchAndDecodeCandidate(candidate, cacheFile, reqWidth, reqHeight)
+                if (decoded != null) return@runCatching decoded
+                transientFailureSeen = true
+            }
+
+            // 首轮全部失败时，短退避后对前两个候选再补试一次（覆盖瞬时网络抖动）
+            if (transientFailureSeen && orderedCandidates.isNotEmpty()) {
+                runCatching { Thread.sleep(RETRY_BACKOFF_MS) }
+                for (candidate in orderedCandidates.take(2)) {
+                    val decoded = fetchAndDecodeCandidate(candidate, cacheFile, reqWidth, reqHeight)
+                    if (decoded != null) return@runCatching decoded
                 }
             }
             null
         }.getOrNull()
     }
 
-    /** jsDelivr 主域在国内存在波动，失败时自动轮询备用镜像节点 */
-    private fun mirrorVariants(url: String): List<String> {
-        if (!url.contains("jsdelivr.net", ignoreCase = true)) return listOf(url)
-        return listOf(
-            url,
-            url.replace("cdn.jsdelivr.net", "gcore.jsdelivr.net", ignoreCase = true),
-            url.replace("cdn.jsdelivr.net", "testingcf.jsdelivr.net", ignoreCase = true),
-        )
+    private fun fetchAndDecodeCandidate(
+        candidate: String,
+        cacheFile: File,
+        reqWidth: Int,
+        reqHeight: Int,
+    ): Bitmap? {
+        val host = runCatching { URL(candidate).host.lowercase() }.getOrDefault("")
+        val maxConcurrent = if (host.endsWith("doubanio.com") || host.endsWith("douban.com")) 2 else 4
+        val sem = hostSemaphores.computeIfAbsent(host) { java.util.concurrent.Semaphore(maxConcurrent) }
+        return try {
+            sem.acquire()
+            try {
+                val headers = buildMap {
+                    put("User-Agent", "Mozilla/5.0 (Android; ReadTrace/5.3)")
+                    // 豆瓣图床有防盗链，请求需携带 Referer，否则返回 418
+                    if (host.endsWith("doubanio.com") || host.endsWith("douban.com")) {
+                        put("Referer", "https://book.douban.com/")
+                    }
+                }
+                val resp = NetClient.get(
+                    url = candidate,
+                    headers = headers,
+                    connectTimeoutMs = 3_500,
+                    readTimeoutMs = 6_000,
+                    acceptGzip = false,
+                )
+                if (resp.code == 200 && resp.bodyBytes.isNotEmpty()) {
+                    val bytes = resp.bodyBytes
+                    // 先校验字节确为有效图片，再落盘缓存，防止坏响应（如运营商劫持返回的 HTML）污染缓存
+                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                    if (options.outWidth > 0) {
+                        hostCooldownUntil.remove(host)
+                        runCatching {
+                            FileOutputStream(cacheFile).use { out -> out.write(bytes) }
+                        }
+                        options.inSampleSize = calculateInSampleSize(options.outWidth, options.outHeight, reqWidth, reqHeight)
+                        options.inJustDecodeBounds = false
+                        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                    }
+                } else if (resp.code == -1 || resp.code == 418 || resp.code == 429 || resp.code >= 500) {
+                    hostCooldownUntil[host] = System.currentTimeMillis() + HOST_COOLDOWN_MS
+                }
+                null
+            } finally {
+                sem.release()
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        } catch (_: Exception) {
+            if (host.isNotEmpty()) {
+                hostCooldownUntil[host] = System.currentTimeMillis() + HOST_COOLDOWN_MS
+            }
+            null
+        }
+    }
+
+    /** 跨平台多镜像轮询（均经实测 200 OK）：jsDelivr 4 节点 → Statically CDN → GitHub Raw */
+    internal fun mirrorVariants(url: String): List<String> {
+        val jsdPrefix = "https://cdn.jsdelivr.net/gh/"
+        if (!url.startsWith(jsdPrefix, ignoreCase = true)) {
+            if (url.contains("jsdelivr.net", ignoreCase = true)) {
+                return listOf(
+                    url,
+                    url.replace("cdn.jsdelivr.net", "gcore.jsdelivr.net", ignoreCase = true),
+                    url.replace("cdn.jsdelivr.net", "fastly.jsdelivr.net", ignoreCase = true),
+                    url.replace("cdn.jsdelivr.net", "testingcf.jsdelivr.net", ignoreCase = true),
+                ).distinct()
+            }
+            return listOf(url)
+        }
+        val ghSpec = url.substring(jsdPrefix.length) // owner/repo@ref/path
+        val atIdx = ghSpec.indexOf('@')
+        val slashAfterRef = if (atIdx > 0) ghSpec.indexOf('/', atIdx) else -1
+        val rawUrl = if (atIdx > 0 && slashAfterRef > atIdx) {
+            val ownerRepo = ghSpec.substring(0, atIdx)
+            val ref = ghSpec.substring(atIdx + 1, slashAfterRef)
+            val path = ghSpec.substring(slashAfterRef + 1)
+            "https://raw.githubusercontent.com/$ownerRepo/$ref/$path"
+        } else {
+            null
+        }
+        return buildList {
+            add(url)
+            add(url.replace("cdn.jsdelivr.net", "gcore.jsdelivr.net", ignoreCase = true))
+            add(url.replace("cdn.jsdelivr.net", "fastly.jsdelivr.net", ignoreCase = true))
+            add(url.replace("cdn.jsdelivr.net", "testingcf.jsdelivr.net", ignoreCase = true))
+            add("https://cdn.statically.io/gh/$ghSpec")
+            if (rawUrl != null) add(rawUrl)
+        }.distinct()
     }
 
     private fun md5(input: String): String {
