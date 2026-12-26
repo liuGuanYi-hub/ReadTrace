@@ -33,10 +33,20 @@ object CloudAuthManager {
     private const val KEY_LAST_SYNC_ERROR = "cloud_last_sync_error"
     private const val KEY_LAST_SYNC_SUMMARY = "cloud_last_sync_summary"
     private const val KEY_LAST_OTP_SENT_AT = "cloud_last_otp_sent_at"
+    private const val KEY_LAST_INPUT_EMAIL = "cloud_last_input_email"
 
     private const val SECURE_ACCESS_TOKEN = "cloud_access_token"
     private const val SECURE_REFRESH_TOKEN = "cloud_refresh_token"
     const val OTP_COOLDOWN_SECONDS = 60L
+
+    internal fun shouldRefreshForErrorCode(errorCode: String?): Boolean =
+        errorCode == "HTTP_401" || errorCode == "UNAUTHORIZED" || errorCode == "TOKEN_EXPIRED"
+
+    internal fun isRefreshTokenInvalid(errorCode: String?): Boolean =
+        errorCode == "HTTP_401" ||
+            errorCode == "UNAUTHORIZED" ||
+            errorCode == "INVALID_REFRESH_TOKEN" ||
+            errorCode == "REFRESH_TOKEN_EXPIRED"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_CLOUD, Context.MODE_PRIVATE)
@@ -74,6 +84,13 @@ object CloudAuthManager {
         isConfigured(context) && accessToken(context).isNotBlank() && refreshToken(context).isNotBlank()
 
     fun currentEmail(context: Context): String = prefs(context).getString(KEY_EMAIL, "").orEmpty()
+    fun lastInputEmail(context: Context): String =
+        prefs(context).getString(KEY_LAST_INPUT_EMAIL, "").orEmpty().ifBlank { currentEmail(context) }
+
+    fun saveLastInputEmail(context: Context, email: String) {
+        val trimmed = email.trim()
+        if (trimmed.isNotEmpty()) prefs(context).edit().putString(KEY_LAST_INPUT_EMAIL, trimmed).apply()
+    }
     fun currentUserId(context: Context): String = prefs(context).getString(KEY_USER_ID, "").orEmpty()
     fun currentNickname(context: Context): String = prefs(context).getString(KEY_NICKNAME, "").orEmpty()
     fun currentAvatarKey(context: Context): String = prefs(context).getString(KEY_AVATAR_KEY, "default_yue").orEmpty().ifBlank { "default_yue" }
@@ -347,7 +364,7 @@ object CloudAuthManager {
                 true
             }
             is RemoteAuthProvider.Result.Failure -> {
-                if (result.errorCode == "HTTP_401" || result.errorCode == "UNAUTHORIZED" || result.errorCode == "INVALID_REFRESH_TOKEN") {
+                if (isRefreshTokenInvalid(result.errorCode)) {
                     clearLocalCloudSession(appContext)
                 }
                 false
@@ -399,7 +416,7 @@ object CloudAuthManager {
         block: (String) -> RemoteAuthProvider.Result<T>,
     ): RemoteAuthProvider.Result<T> {
         val first = block(accessToken(context))
-        if (first is RemoteAuthProvider.Result.Failure && first.errorCode == "HTTP_401" && refreshSessionSync(context)) {
+        if (first is RemoteAuthProvider.Result.Failure && shouldRefreshForErrorCode(first.errorCode) && refreshSessionSync(context)) {
             return block(accessToken(context))
         }
         return first

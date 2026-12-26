@@ -1,5 +1,6 @@
 package com.example.readtrace.sync
 
+import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.HttpRemoteAuthProvider
 import com.example.readtrace.auth.LocalOnlyRemoteAuthProvider
 import com.example.readtrace.auth.RemoteAuthProvider
@@ -173,5 +174,34 @@ class RemoteAuthAndSyncClientTest {
         assertTrue(RemoteAuthProviders.resolve(baseUrl) is HttpRemoteAuthProvider)
         assertTrue(RemoteAuthProviders.syncClient(baseUrl) != null)
         assertTrue(RemoteAuthProviders.isCloudConfigured(baseUrl))
+    }
+
+    @Test
+    fun authManagerMatchesServerErrorCodesForRefreshAndExpiry() {
+        assertTrue(CloudAuthManager.shouldRefreshForErrorCode("HTTP_401"))
+        assertTrue(CloudAuthManager.shouldRefreshForErrorCode("UNAUTHORIZED"))
+        assertTrue(CloudAuthManager.shouldRefreshForErrorCode("TOKEN_EXPIRED"))
+        assertFalse(CloudAuthManager.shouldRefreshForErrorCode("INVALID_OTP"))
+        assertFalse(CloudAuthManager.shouldRefreshForErrorCode(null))
+
+        assertTrue(CloudAuthManager.isRefreshTokenInvalid("INVALID_REFRESH_TOKEN"))
+        assertTrue(CloudAuthManager.isRefreshTokenInvalid("REFRESH_TOKEN_EXPIRED"))
+        assertTrue(CloudAuthManager.isRefreshTokenInvalid("UNAUTHORIZED"))
+        assertTrue(CloudAuthManager.isRefreshTokenInvalid("HTTP_401"))
+        assertFalse(CloudAuthManager.isRefreshTokenInvalid("NETWORK_ERROR"))
+    }
+
+    @Test
+    fun authProviderPreservesServerErrorCodeOn401Json() {
+        server.createContext("/auth/me") { ex ->
+            val body = """{"error":"TOKEN_EXPIRED","message":"登录已过期"}""".toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(401, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        val provider = HttpRemoteAuthProvider(baseUrl)
+        val res = provider.getProfile("expired-token") as RemoteAuthProvider.Result.Failure
+        assertEquals("TOKEN_EXPIRED", res.errorCode)
+        assertTrue(CloudAuthManager.shouldRefreshForErrorCode(res.errorCode))
     }
 }

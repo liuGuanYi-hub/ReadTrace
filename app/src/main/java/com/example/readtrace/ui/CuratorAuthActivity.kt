@@ -99,6 +99,7 @@ class CuratorAuthActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.example.readtrace.util.ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_curator_auth)
@@ -247,23 +248,29 @@ class CuratorAuthActivity : AppCompatActivity() {
         // 已绑定第三方账号时，预览卡沿用绑定信息展示徽章与脱敏手机号
         val bound = accountManager.currentAccount
             ?.takeIf { accountManager.authStatus == AuthStatus.AUTHENTICATED }
+        val isCloudBound = com.example.readtrace.auth.CloudAuthManager.isLoggedIn(this)
+        val previewStatus = when {
+            isCloudBound -> AuthStatus.AUTHENTICATED
+            bound != null -> AuthStatus.AUTHENTICATED
+            else -> AuthStatus.GUEST
+        }
 
         val previewAccount = CuratorAccount(
-            userId = accountManager.currentAccount?.userId ?: "RT-8848-2026",
+            userId = accountManager.currentAccount?.userId ?: "RT-GUEST-2026",
             email = if (email.isEmpty()) "local@readtrace.space" else email,
-            nickname = if (nickname.isEmpty()) "阅痕用户" else nickname,
+            nickname = if (nickname.isEmpty()) (if (isCloudBound) "阅痕用户" else "本地访客") else nickname,
             bio = if (bio.isEmpty()) "记录看过的作品，也记录当时的自己。" else bio,
             avatarKey = selectedAvatarKey,
-            curatorTitle = bound?.curatorTitle ?: "个人档案",
+            curatorTitle = bound?.curatorTitle ?: if (isCloudBound) "云端同步账号" else "未绑定账号",
             cardTheme = selectedTheme,
             joinedDate = "2026-09-01",
-            lastSyncTime = System.currentTimeMillis(),
+            lastSyncTime = bound?.lastSyncTime ?: 0L,
             loginType = bound?.loginType ?: LoginType.MANUAL,
             wechatOpenId = bound?.wechatOpenId.orEmpty(),
             phoneMasked = bound?.phoneMasked.orEmpty(),
             thirdPartyAvatarEmoji = bound?.thirdPartyAvatarEmoji.orEmpty(),
         )
-        authPassPreviewCard.bind(previewAccount, AuthStatus.AUTHENTICATED)
+        authPassPreviewCard.bind(previewAccount, previewStatus)
     }
 
     // ------------------------------------------------------------------ 微信一键授权
@@ -329,11 +336,21 @@ class CuratorAuthActivity : AppCompatActivity() {
         }
     }
 
-    /** 副标题区分沙盒与正式模式，避免把模拟授权误当成真实微信登录 */
+    /** 副标题区分沙盒与正式模式，正式包未配置 AppID 时隐藏沙盒入口 */
     private fun updateWeChatEntryHint() {
-        tvWeChatLoginHint.text = when (WeChatAuthManager.currentMode()) {
-            WeChatAuthManager.Mode.SANDBOX -> "沙盒模拟授权 · 未配置微信 AppID"
-            WeChatAuthManager.Mode.OFFICIAL -> "使用微信昵称与头像"
+        when (WeChatAuthManager.currentMode()) {
+            WeChatAuthManager.Mode.SANDBOX -> {
+                if (!com.example.readtrace.BuildConfig.DEBUG) {
+                    layoutWeChatLogin.visibility = View.GONE
+                } else {
+                    layoutWeChatLogin.visibility = View.VISIBLE
+                    tvWeChatLoginHint.text = "仅调试模式 · 沙盒模拟授权（未配置 AppID）"
+                }
+            }
+            WeChatAuthManager.Mode.OFFICIAL -> {
+                layoutWeChatLogin.visibility = View.VISIBLE
+                tvWeChatLoginHint.text = "使用微信昵称与头像"
+            }
         }
     }
 

@@ -199,10 +199,14 @@ class ProfileFragment : Fragment() {
 
     private fun setupListeners() {
         val openAuthOrEdit = {
-            if (accountManager.authStatus == com.example.readtrace.model.AuthStatus.AUTHENTICATED) {
-                startActivity(Intent(requireContext(), com.example.readtrace.ui.CuratorProfileEditActivity::class.java))
-            } else {
-                startActivity(Intent(requireContext(), com.example.readtrace.ui.CuratorAuthActivity::class.java))
+            val ctx = requireContext()
+            when {
+                com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx) ->
+                    startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
+                accountManager.authStatus == com.example.readtrace.model.AuthStatus.AUTHENTICATED ->
+                    startActivity(Intent(ctx, com.example.readtrace.ui.CuratorProfileEditActivity::class.java))
+                else ->
+                    startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
             }
         }
 
