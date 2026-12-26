@@ -20,7 +20,16 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
-                .addPathPatterns("/sync/**", "/auth/logout", "/auth/account");
+                .addPathPatterns(
+                        "/sync/**",
+                        "/auth/logout",
+                        "/auth/account",
+                        "/auth/me",
+                        "/auth/profile",
+                        "/auth/sessions",
+                        "/auth/sessions/**",
+                        "/auth/password/set"
+                );
     }
 
     @Override
@@ -30,7 +39,7 @@ public class WebConfig implements WebMvcConfigurer {
         }
         registry.addMapping("/**")
                 .allowedOrigins(authProperties.allowedOrigins().toArray(String[]::new))
-                .allowedMethods("GET", "POST", "DELETE", "OPTIONS")
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type")
                 .maxAge(3600);
     }

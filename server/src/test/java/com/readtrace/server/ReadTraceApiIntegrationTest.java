@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -408,5 +409,159 @@ class ReadTraceApiIntegrationTest {
         mockMvc.perform(get("/sync/pull")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void profileAndSessionsWorkWithUserIsolation() throws Exception {
+        JsonNode phone = loginWithOtp("profile@example.com");
+        String phoneToken = phone.get("accessToken").asText();
+
+        // 再用密码注册一个同邮箱？先测第二设备登录（用不同测试用户隔离）
+        String bobToken = loginWithOtp("other@example.com").get("accessToken").asText();
+
+        // 更新个人资料
+        mockMvc.perform(put("/auth/profile")
+                        .header("Authorization", "Bearer " + phoneToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nickname":"清风馆长","avatarKey":"time_capsule","bio":"安静记录每一部作品。"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nickname").value("清风馆长"))
+                .andExpect(jsonPath("$.avatarKey").value("time_capsule"))
+                .andExpect(jsonPath("$.bio").value("安静记录每一部作品。"))
+                .andExpect(jsonPath("$.profileUpdatedAtEpochMs").isNumber());
+
+        // GET /auth/me 与 /auth/refresh 均返回最新资料
+        mockMvc.perform(get("/auth/me")
+                        .header("Authorization", "Bearer " + phoneToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nickname").value("清风馆长"));
+
+        // 非法 avatarKey 被拦截
+        mockMvc.perform(put("/auth/profile")
+                        .header("Authorization", "Bearer " + phoneToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"avatarKey":"../evil"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_AVATAR_KEY"));
+
+        // 给同一账号再发一次 OTP 登录（模拟第二台设备），需先回退冷却时间戳
+        jdbcTemplate.update("UPDATE otp_codes SET created_at_ms = created_at_ms - 120000 WHERE email = ?", "profile@example.com");
+        String webToken = loginWithOtp("profile@example.com").get("accessToken").asText();
+
+        MvcResult listRes = mockMvc.perform(get("/auth/sessions")
+                        .header("Authorization", "Bearer " + webToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessions.length()").value(2))
+                .andReturn();
+        JsonNode sessions = objectMapper.readTree(listRes.getResponse().getContentAsString()).get("sessions");
+        long otherSessionId = -1L;
+        for (JsonNode s : sessions) {
+            if (!s.get("current").asBoolean()) otherSessionId = s.get("id").asLong();
+        }
+        assertThat(otherSessionId).isGreaterThan(0L);
+
+        // Bob 不能撤销 Alice 的会话
+        mockMvc.perform(delete("/auth/sessions/" + otherSessionId)
+                        .header("Authorization", "Bearer " + bobToken))
+                .andExpect(status().isNotFound());
+
+        // Alice 撤销另一台设备后，那台设备的令牌立即失效
+        mockMvc.perform(delete("/auth/sessions/" + otherSessionId)
+                        .header("Authorization", "Bearer " + webToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revoked").value(true));
+
+        mockMvc.perform(get("/auth/me")
+                        .header("Authorization", "Bearer " + phoneToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void passwordRegisterLoginLockoutAndChangeWorkSafely() throws Exception {
+        // 错误邀请码被拒
+        mockMvc.perform(post("/auth/register/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"friend@example.com","password":"StrongPassword123","inviteCode":"wrong-code","nickname":"小友"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("INVALID_INVITE_CODE"));
+
+        // 正确邀请码注册成功，数据库仅存 PBKDF2 哈希
+        MvcResult reg = mockMvc.perform(post("/auth/register/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"friend@example.com","password":"StrongPassword123","inviteCode":"readtrace-test-invite","nickname":"小友","deviceName":"Web-Chrome"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value("friend@example.com"))
+                .andExpect(jsonPath("$.user.nickname").value("小友"))
+                .andExpect(jsonPath("$.user.hasPassword").value(true))
+                .andReturn();
+        String token = objectMapper.readTree(reg.getResponse().getContentAsString()).get("accessToken").asText();
+
+        String storedHash = jdbcTemplate.queryForObject(
+                "SELECT password_hash FROM users WHERE email = ?", String.class, "friend@example.com"
+        );
+        assertThat(storedHash).startsWith("pbkdf2_sha256$").doesNotContain("StrongPassword123");
+
+        // 重复注册被拒
+        mockMvc.perform(post("/auth/register/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"friend@example.com","password":"AnotherPassword123","inviteCode":"readtrace-test-invite"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("EMAIL_EXISTS"));
+
+        // 密码登录成功
+        mockMvc.perform(post("/auth/login/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"friend@example.com","password":"StrongPassword123","deviceName":"Pixel-9"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.hasPassword").value(true));
+
+        // 修改密码必须核对当前密码
+        mockMvc.perform(post("/auth/password/set")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"WrongOldPassword","newPassword":"NewPassword456"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_CURRENT_PASSWORD"));
+
+        mockMvc.perform(post("/auth/password/set")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"StrongPassword123","newPassword":"NewPassword456"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updated").value(true));
+
+        // 连续 5 次密码错误触发锁定（第 6 次返回 429）
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/auth/login/password")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email":"friend@example.com","password":"BadPassword"}
+                                    """))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error").value("INVALID_CREDENTIALS"));
+        }
+        mockMvc.perform(post("/auth/login/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"friend@example.com","password":"NewPassword456"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value("PASSWORD_LOCKED"));
     }
 }

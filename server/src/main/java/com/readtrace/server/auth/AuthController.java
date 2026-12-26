@@ -3,14 +3,25 @@ package com.readtrace.server.auth;
 import com.readtrace.server.auth.AuthDtos.AuthTokenResponse;
 import com.readtrace.server.auth.AuthDtos.DeleteAccountResponse;
 import com.readtrace.server.auth.AuthDtos.LogoutResponse;
+import com.readtrace.server.auth.AuthDtos.PasswordLoginRequest;
+import com.readtrace.server.auth.AuthDtos.PasswordRegisterRequest;
+import com.readtrace.server.auth.AuthDtos.PasswordUpdatedResponse;
 import com.readtrace.server.auth.AuthDtos.RefreshRequest;
+import com.readtrace.server.auth.AuthDtos.RevokeSessionResponse;
 import com.readtrace.server.auth.AuthDtos.SendOtpRequest;
 import com.readtrace.server.auth.AuthDtos.SendOtpResponse;
+import com.readtrace.server.auth.AuthDtos.SessionListResponse;
+import com.readtrace.server.auth.AuthDtos.SetPasswordRequest;
+import com.readtrace.server.auth.AuthDtos.UpdateProfileRequest;
+import com.readtrace.server.auth.AuthDtos.UserInfo;
 import com.readtrace.server.auth.AuthDtos.VerifyOtpRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,6 +44,63 @@ public class AuthController {
     @PostMapping("/otp/verify")
     public AuthTokenResponse verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
         return authService.verifyOtp(request.email(), request.code(), request.purpose(), request.deviceName());
+    }
+
+    @PostMapping("/register/password")
+    public AuthTokenResponse registerWithPassword(@Valid @RequestBody PasswordRegisterRequest request) {
+        return authService.registerWithPassword(
+                request.email(),
+                request.password(),
+                request.inviteCode(),
+                request.nickname(),
+                request.deviceName()
+        );
+    }
+
+    @PostMapping("/login/password")
+    public AuthTokenResponse loginWithPassword(@Valid @RequestBody PasswordLoginRequest request) {
+        return authService.loginWithPassword(request.email(), request.password(), request.deviceName());
+    }
+
+    @PostMapping("/password/set")
+    public PasswordUpdatedResponse setPassword(
+            HttpServletRequest httpRequest,
+            @Valid @RequestBody SetPasswordRequest request
+    ) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        authService.setPassword(ctx, request.currentPassword(), request.newPassword());
+        return new PasswordUpdatedResponse(true);
+    }
+
+    @GetMapping("/me")
+    public UserInfo me(HttpServletRequest httpRequest) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        return authService.getProfile(ctx);
+    }
+
+    @PutMapping("/profile")
+    public UserInfo updateProfile(
+            HttpServletRequest httpRequest,
+            @Valid @RequestBody UpdateProfileRequest request
+    ) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        return authService.updateProfile(ctx, request.nickname(), request.avatarKey(), request.bio());
+    }
+
+    @GetMapping("/sessions")
+    public SessionListResponse sessions(HttpServletRequest httpRequest) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        return authService.listActiveSessions(ctx);
+    }
+
+    @DeleteMapping("/sessions/{sessionId}")
+    public RevokeSessionResponse revokeSession(
+            HttpServletRequest httpRequest,
+            @PathVariable("sessionId") long sessionId
+    ) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        authService.revokeSession(ctx, sessionId);
+        return new RevokeSessionResponse(true);
     }
 
     @PostMapping("/refresh")

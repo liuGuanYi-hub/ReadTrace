@@ -13,7 +13,10 @@ public record AuthProperties(
         long accessTokenTtlSeconds,
         long refreshTokenTtlSeconds,
         String mailMode,
-        List<String> allowedOrigins
+        List<String> allowedOrigins,
+        String inviteCode,
+        int passwordMaxAttempts,
+        long passwordLockoutSeconds
 ) {
     public AuthProperties {
         if (otpTtlSeconds <= 0) otpTtlSeconds = 300;
@@ -24,5 +27,9 @@ public record AuthProperties(
         if (refreshTokenTtlSeconds <= 0) refreshTokenTtlSeconds = 2_592_000;
         if (mailMode == null || mailMode.isBlank()) mailMode = "log-masked";
         if (allowedOrigins == null) allowedOrigins = List.of();
+        if (inviteCode == null) inviteCode = "";
+        else inviteCode = inviteCode.trim();
+        if (passwordMaxAttempts <= 0) passwordMaxAttempts = 5;
+        if (passwordLockoutSeconds <= 0) passwordLockoutSeconds = 300;
     }
 }

@@ -36,5 +36,8 @@ services:
         sync: false
       - key: MAIL_FROM
         value: ReadTrace <noreply@YOUR_DOMAIN>
+      # 可选：填写后开启「邮箱 + 密码 + 邀请码」注册，方便朋友体验而无需等待域名验信
+      - key: AUTH_INVITE_CODE
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: http://localhost:5173,http://127.0.0.1:5173

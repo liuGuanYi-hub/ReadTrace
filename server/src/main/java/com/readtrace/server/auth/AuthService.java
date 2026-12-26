@@ -2,6 +2,8 @@ package com.readtrace.server.auth;
 
 import com.readtrace.server.auth.AuthDtos.AuthTokenResponse;
 import com.readtrace.server.auth.AuthDtos.SendOtpResponse;
+import com.readtrace.server.auth.AuthDtos.SessionInfo;
+import com.readtrace.server.auth.AuthDtos.SessionListResponse;
 import com.readtrace.server.auth.AuthDtos.UserInfo;
 import com.readtrace.server.common.ApiException;
 import com.readtrace.server.common.CryptoUtil;
@@ -18,16 +20,20 @@ import java.sql.Statement;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 @Service
 public class AuthService {
 
     private static final long ONE_DAY_MS = 24L * 3600L * 1000L;
+    private static final Pattern SAFE_AVATAR_KEY = Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
 
     private final JdbcTemplate jdbcTemplate;
     private final AuthProperties authProperties;
     private final OtpMailSender otpMailSender;
     private final Clock clock;
+    private final ConcurrentHashMap<String, LoginAttemptState> passwordAttempts = new ConcurrentHashMap<>();
 
     public AuthService(
             JdbcTemplate jdbcTemplate,
@@ -162,6 +168,166 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthTokenResponse registerWithPassword(
+            String rawEmail,
+            String rawPassword,
+            String rawInviteCode,
+            String rawNickname,
+            String deviceName
+    ) {
+        String configuredInvite = authProperties.inviteCode();
+        if (configuredInvite == null || configuredInvite.isBlank()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "INVITE_DISABLED", "服务端暂未开启邀请码注册，请使用邮箱验证码登录");
+        }
+        if (!CryptoUtil.constantTimeEquals(configuredInvite, rawInviteCode == null ? "" : rawInviteCode.trim())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "INVALID_INVITE_CODE", "邀请码不正确");
+        }
+
+        String email = normalizeEmail(rawEmail);
+        String password = validatePassword(rawPassword);
+        String nickname = normalizeOptionalText(rawNickname, 64);
+        long now = clock.millis();
+
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE email = ?",
+                Integer.class,
+                email
+        );
+        if (count != null && count > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "EMAIL_EXISTS", "该邮箱已注册，请直接登录");
+        }
+
+        String passwordHash = CryptoUtil.hashPassword(password);
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(
+                    """
+                    INSERT INTO users (email, nickname, password_hash, profile_updated_at_ms, sync_seq, created_at_ms)
+                    VALUES (?, ?, ?, ?, 0, ?)
+                    """,
+                    Statement.RETURN_GENERATED_KEYS
+            );
+            ps.setString(1, email);
+            ps.setString(2, nickname);
+            ps.setString(3, passwordHash);
+            ps.setLong(4, now);
+            ps.setLong(5, now);
+            return ps;
+        }, keyHolder);
+
+        long userId = keyHolder.getKey().longValue();
+        UserInfo user = new UserInfo(userId, email, now, nickname, null, null, true, now);
+        return issueSessionTokens(user, deviceName, now);
+    }
+
+    @Transactional
+    public AuthTokenResponse loginWithPassword(String rawEmail, String rawPassword, String deviceName) {
+        String email = normalizeEmail(rawEmail);
+        long now = clock.millis();
+        checkPasswordLockout(email, now);
+
+        List<UserAuthRow> rows = jdbcTemplate.query(
+                """
+                SELECT id, email, created_at_ms, nickname, avatar_key, bio, password_hash, profile_updated_at_ms
+                FROM users
+                WHERE email = ? AND deleted_at_ms IS NULL
+                """,
+                (rs, rowNum) -> mapUserAuthRow(rs),
+                email
+        );
+
+        boolean matched = false;
+        UserAuthRow found = rows.isEmpty() ? null : rows.getFirst();
+        if (found != null && found.passwordHash() != null && !found.passwordHash().isBlank()) {
+            matched = CryptoUtil.verifyPassword(rawPassword, found.passwordHash());
+        }
+
+        if (!matched) {
+            recordPasswordFailure(email, now);
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "邮箱或密码不正确");
+        }
+
+        passwordAttempts.remove(email);
+        return issueSessionTokens(found.toUserInfo(), deviceName, now);
+    }
+
+    @Transactional
+    public void setPassword(AuthContext ctx, String currentPassword, String rawNewPassword) {
+        String newPassword = validatePassword(rawNewPassword);
+        String existingHash = jdbcTemplate.queryForObject(
+                "SELECT password_hash FROM users WHERE id = ? AND deleted_at_ms IS NULL",
+                String.class,
+                ctx.userId()
+        );
+        if (existingHash != null && !existingHash.isBlank()) {
+            if (currentPassword == null || !CryptoUtil.verifyPassword(currentPassword, existingHash)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD", "当前密码不正确");
+            }
+        }
+        String nextHash = CryptoUtil.hashPassword(newPassword);
+        jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE id = ?", nextHash, ctx.userId());
+        passwordAttempts.remove(ctx.email());
+    }
+
+    @Transactional(readOnly = true)
+    public UserInfo getProfile(AuthContext ctx) {
+        return loadUserInfo(ctx.userId());
+    }
+
+    @Transactional
+    public UserInfo updateProfile(AuthContext ctx, String rawNickname, String rawAvatarKey, String rawBio) {
+        String nickname = normalizeOptionalText(rawNickname, 64);
+        String bio = normalizeOptionalText(rawBio, 280);
+        String avatarKey = normalizeOptionalText(rawAvatarKey, 64);
+        if (avatarKey != null && !SAFE_AVATAR_KEY.matcher(avatarKey).matches()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AVATAR_KEY", "头像标识格式不正确");
+        }
+        long now = clock.millis();
+        jdbcTemplate.update(
+                """
+                UPDATE users
+                SET nickname = ?, avatar_key = ?, bio = ?, profile_updated_at_ms = ?
+                WHERE id = ? AND deleted_at_ms IS NULL
+                """,
+                nickname, avatarKey, bio, now, ctx.userId()
+        );
+        return loadUserInfo(ctx.userId());
+    }
+
+    @Transactional(readOnly = true)
+    public SessionListResponse listActiveSessions(AuthContext ctx) {
+        long now = clock.millis();
+        List<SessionInfo> sessions = jdbcTemplate.query(
+                """
+                SELECT id, device_name, created_at_ms, refresh_expires_at_ms
+                FROM sessions
+                WHERE user_id = ? AND revoked_at_ms IS NULL AND refresh_expires_at_ms > ?
+                ORDER BY created_at_ms DESC, id DESC
+                """,
+                (rs, rowNum) -> new SessionInfo(
+                        rs.getLong("id"),
+                        rs.getString("device_name"),
+                        rs.getLong("created_at_ms"),
+                        rs.getLong("refresh_expires_at_ms"),
+                        rs.getLong("id") == ctx.sessionId()
+                ),
+                ctx.userId(), now
+        );
+        return new SessionListResponse(sessions);
+    }
+
+    @Transactional
+    public void revokeSession(AuthContext ctx, long sessionId) {
+        int updated = jdbcTemplate.update(
+                "UPDATE sessions SET revoked_at_ms = ? WHERE id = ? AND user_id = ? AND revoked_at_ms IS NULL",
+                clock.millis(), sessionId, ctx.userId()
+        );
+        if (updated == 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", "设备会话不存在或已下线");
+        }
+    }
+
+    @Transactional
     public AuthTokenResponse refresh(String rawRefreshToken) {
         long now = clock.millis();
         String refreshHash = CryptoUtil.sha256Hex(rawRefreshToken.trim());
@@ -169,7 +335,8 @@ public class AuthService {
         List<SessionLookup> rows = jdbcTemplate.query(
                 """
                 SELECT s.id AS session_id, s.user_id, s.device_name, s.refresh_expires_at_ms, s.revoked_at_ms,
-                       u.email, u.created_at_ms AS user_created_at_ms
+                       u.email, u.created_at_ms AS user_created_at_ms,
+                       u.nickname, u.avatar_key, u.bio, u.password_hash, u.profile_updated_at_ms
                 FROM sessions s
                 INNER JOIN users u ON s.user_id = u.id
                 WHERE s.refresh_token_hash = ? AND u.deleted_at_ms IS NULL
@@ -181,7 +348,12 @@ public class AuthService {
                         rs.getLong("refresh_expires_at_ms"),
                         rs.getObject("revoked_at_ms", Long.class),
                         rs.getString("email"),
-                        rs.getLong("user_created_at_ms")
+                        rs.getLong("user_created_at_ms"),
+                        rs.getString("nickname"),
+                        rs.getString("avatar_key"),
+                        rs.getString("bio"),
+                        hasText(rs.getString("password_hash")),
+                        rs.getObject("profile_updated_at_ms", Long.class)
                 ),
                 refreshHash
         );
@@ -196,7 +368,16 @@ public class AuthService {
 
         // 轮转：撤销旧会话并签发新令牌对
         jdbcTemplate.update("UPDATE sessions SET revoked_at_ms = ? WHERE id = ?", now, session.sessionId());
-        UserInfo user = new UserInfo(session.userId(), session.email(), session.userCreatedAtMs());
+        UserInfo user = new UserInfo(
+                session.userId(),
+                session.email(),
+                session.userCreatedAtMs(),
+                session.nickname(),
+                session.avatarKey(),
+                session.bio(),
+                session.hasPassword(),
+                session.profileUpdatedAtEpochMs()
+        );
         return issueSessionTokens(user, session.deviceName(), now);
     }
 
@@ -247,20 +428,37 @@ public class AuthService {
         jdbcTemplate.update("DELETE FROM sessions WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM otp_codes WHERE email = ?", ctx.email());
         jdbcTemplate.update("DELETE FROM users WHERE id = ?", ctx.userId());
+        passwordAttempts.remove(ctx.email());
+    }
+
+    private UserInfo loadUserInfo(long userId) {
+        List<UserAuthRow> rows = jdbcTemplate.query(
+                """
+                SELECT id, email, created_at_ms, nickname, avatar_key, bio, password_hash, profile_updated_at_ms
+                FROM users
+                WHERE id = ? AND deleted_at_ms IS NULL
+                """,
+                (rs, rowNum) -> mapUserAuthRow(rs),
+                userId
+        );
+        if (rows.isEmpty()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "USER_NOT_FOUND", "账号不存在或已注销");
+        }
+        return rows.getFirst().toUserInfo();
     }
 
     private UserInfo findOrCreateUser(String email, long now) {
-        List<UserInfo> existing = jdbcTemplate.query(
-                "SELECT id, email, created_at_ms FROM users WHERE email = ?",
-                (rs, rowNum) -> new UserInfo(
-                        rs.getLong("id"),
-                        rs.getString("email"),
-                        rs.getLong("created_at_ms")
-                ),
+        List<UserAuthRow> existing = jdbcTemplate.query(
+                """
+                SELECT id, email, created_at_ms, nickname, avatar_key, bio, password_hash, profile_updated_at_ms
+                FROM users
+                WHERE email = ?
+                """,
+                (rs, rowNum) -> mapUserAuthRow(rs),
                 email
         );
         if (!existing.isEmpty()) {
-            return existing.getFirst();
+            return existing.getFirst().toUserInfo();
         }
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
@@ -273,7 +471,7 @@ public class AuthService {
             return ps;
         }, keyHolder);
         long userId = keyHolder.getKey().longValue();
-        return new UserInfo(userId, email, now);
+        return new UserInfo(userId, email, now, null, null, null, false, null);
     }
 
     private AuthTokenResponse issueSessionTokens(UserInfo user, String deviceName, long now) {
@@ -308,6 +506,48 @@ public class AuthService {
         );
     }
 
+    private void checkPasswordLockout(String email, long now) {
+        LoginAttemptState state = passwordAttempts.get(email);
+        if (state == null) return;
+        if (state.lockedUntilMs() > now) {
+            long remainSec = (state.lockedUntilMs() - now + 999L) / 1000L;
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "PASSWORD_LOCKED",
+                    "密码错误次数过多，请 " + remainSec + " 秒后再试"
+            );
+        }
+        if (state.lockedUntilMs() > 0L && state.lockedUntilMs() <= now) {
+            passwordAttempts.remove(email);
+        }
+    }
+
+    private void recordPasswordFailure(String email, long now) {
+        passwordAttempts.compute(email, (k, prev) -> {
+            int nextCount = (prev == null || (prev.lockedUntilMs() > 0L && prev.lockedUntilMs() <= now))
+                    ? 1
+                    : prev.attempts() + 1;
+            long lockUntil = nextCount >= authProperties.passwordMaxAttempts()
+                    ? now + authProperties.passwordLockoutSeconds() * 1000L
+                    : 0L;
+            return new LoginAttemptState(nextCount, lockUntil);
+        });
+    }
+
+    private String validatePassword(String rawPassword) {
+        if (rawPassword == null || rawPassword.length() < 8 || rawPassword.length() > 128) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD", "密码长度须在 8 到 128 位之间");
+        }
+        return rawPassword;
+    }
+
+    private String normalizeOptionalText(String raw, int maxLen) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return null;
+        return trimmed.length() > maxLen ? trimmed.substring(0, maxLen) : trimmed;
+    }
+
     private String normalizeEmail(String raw) {
         return raw.trim().toLowerCase(Locale.ROOT);
     }
@@ -321,7 +561,43 @@ public class AuthService {
         return CryptoUtil.sha256Hex(email + ":" + purpose + ":" + code);
     }
 
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    private static UserAuthRow mapUserAuthRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new UserAuthRow(
+                rs.getLong("id"),
+                rs.getString("email"),
+                rs.getLong("created_at_ms"),
+                rs.getString("nickname"),
+                rs.getString("avatar_key"),
+                rs.getString("bio"),
+                rs.getString("password_hash"),
+                rs.getObject("profile_updated_at_ms", Long.class)
+        );
+    }
+
     private record OtpRow(long id, String codeHash, int failedAttempts, long expiresAtMs) {}
+
+    private record LoginAttemptState(int attempts, long lockedUntilMs) {}
+
+    private record UserAuthRow(
+            long id,
+            String email,
+            long createdAtEpochMs,
+            String nickname,
+            String avatarKey,
+            String bio,
+            String passwordHash,
+            Long profileUpdatedAtEpochMs
+    ) {
+        UserInfo toUserInfo() {
+            return new UserInfo(
+                    id, email, createdAtEpochMs, nickname, avatarKey, bio, hasText(passwordHash), profileUpdatedAtEpochMs
+            );
+        }
+    }
 
     private record SessionLookup(
             long sessionId,
@@ -330,7 +606,12 @@ public class AuthService {
             long refreshExpiresAtMs,
             Long revokedAtMs,
             String email,
-            long userCreatedAtMs
+            long userCreatedAtMs,
+            String nickname,
+            String avatarKey,
+            String bio,
+            boolean hasPassword,
+            Long profileUpdatedAtEpochMs
     ) {}
 
     private record AuthRow(

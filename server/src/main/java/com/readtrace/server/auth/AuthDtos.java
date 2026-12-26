@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 public final class AuthDtos {
 
     private AuthDtos() {}
@@ -27,6 +29,31 @@ public final class AuthDtos {
             @Size(max = 128) String deviceName
     ) {}
 
+    public record PasswordRegisterRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(min = 8, max = 128, message = "密码长度须在 8 到 128 位之间") String password,
+            @NotBlank @Size(max = 64) String inviteCode,
+            @Size(max = 64) String nickname,
+            @Size(max = 128) String deviceName
+    ) {}
+
+    public record PasswordLoginRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(min = 1, max = 128) String password,
+            @Size(max = 128) String deviceName
+    ) {}
+
+    public record SetPasswordRequest(
+            @Size(max = 128) String currentPassword,
+            @NotBlank @Size(min = 8, max = 128, message = "新密码长度须在 8 到 128 位之间") String newPassword
+    ) {}
+
+    public record UpdateProfileRequest(
+            @Size(max = 64) String nickname,
+            @Size(max = 64) String avatarKey,
+            @Size(max = 280) String bio
+    ) {}
+
     public record RefreshRequest(
             @NotBlank String refreshToken
     ) {}
@@ -34,7 +61,12 @@ public final class AuthDtos {
     public record UserInfo(
             long id,
             String email,
-            long createdAtEpochMs
+            long createdAtEpochMs,
+            String nickname,
+            String avatarKey,
+            String bio,
+            boolean hasPassword,
+            Long profileUpdatedAtEpochMs
     ) {}
 
     public record AuthTokenResponse(
@@ -44,6 +76,20 @@ public final class AuthDtos {
             long refreshExpiresInSeconds,
             UserInfo user
     ) {}
+
+    public record SessionInfo(
+            long id,
+            String deviceName,
+            long createdAtEpochMs,
+            long expiresAtEpochMs,
+            boolean current
+    ) {}
+
+    public record SessionListResponse(List<SessionInfo> sessions) {}
+
+    public record RevokeSessionResponse(boolean revoked) {}
+
+    public record PasswordUpdatedResponse(boolean updated) {}
 
     public record LogoutResponse(boolean loggedOut) {}
 

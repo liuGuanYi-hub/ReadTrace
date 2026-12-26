@@ -27,6 +27,9 @@ readtrace:
     refresh-token-ttl-seconds: 2592000
     # 生产环境严禁回传或明文打印验证码；仅通过独立 OtpMailSender 通道投递
     mail-mode: ${AUTH_MAIL_MODE:log-masked}
+    invite-code: ${AUTH_INVITE_CODE:}
+    password-max-attempts: 5
+    password-lockout-seconds: 300
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   sync:
     max-push-batch: 200

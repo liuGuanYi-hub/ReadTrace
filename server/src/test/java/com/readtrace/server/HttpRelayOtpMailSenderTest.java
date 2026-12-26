@@ -38,7 +38,7 @@ class HttpRelayOtpMailSenderTest {
     }
 
     private AuthProperties dummyAuthProps() {
-        return new AuthProperties(300, 60, 10, 5, 604800, 2592000, "http-relay", java.util.List.of());
+        return new AuthProperties(300, 60, 10, 5, 604800, 2592000, "http-relay", java.util.List.of(), "", 5, 300);
     }
 
     @Test

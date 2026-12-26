@@ -15,3 +15,6 @@ readtrace:
     otp-daily-limit: 10
     otp-max-attempts: 5
     mail-mode: capture-in-memory
+    invite-code: readtrace-test-invite
+    password-max-attempts: 5
+    password-lockout-seconds: 300
