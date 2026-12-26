@@ -1,0 +1,20 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: readtrace-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DB:-readtrace}
+      MYSQL_USER: ${MYSQL_USER:-readtrace_app}
+      MYSQL_PASSWORD: ${MYSQL_PASS:-CHANGE_ME_LOCAL_ONLY}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASS:-CHANGE_ME_ROOT_ONLY}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - readtrace_mysql_data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+
+volumes:
+  readtrace_mysql_data:

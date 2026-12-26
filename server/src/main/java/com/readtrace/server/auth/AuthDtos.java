@@ -1,0 +1,51 @@
+package com.readtrace.server.auth;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public final class AuthDtos {
+
+    private AuthDtos() {}
+
+    public record SendOtpRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @Size(max = 32) String purpose
+    ) {}
+
+    public record SendOtpResponse(
+            boolean sent,
+            long cooldownSeconds,
+            long expiresInSeconds
+    ) {}
+
+    public record VerifyOtpRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Pattern(regexp = "^\\d{6}$", message = "验证码须为 6 位数字") String code,
+            @Size(max = 32) String purpose,
+            @Size(max = 128) String deviceName
+    ) {}
+
+    public record RefreshRequest(
+            @NotBlank String refreshToken
+    ) {}
+
+    public record UserInfo(
+            long id,
+            String email,
+            long createdAtEpochMs
+    ) {}
+
+    public record AuthTokenResponse(
+            String accessToken,
+            String refreshToken,
+            long expiresInSeconds,
+            long refreshExpiresInSeconds,
+            UserInfo user
+    ) {}
+
+    public record LogoutResponse(boolean loggedOut) {}
+
+    public record DeleteAccountResponse(boolean deleted) {}
+}

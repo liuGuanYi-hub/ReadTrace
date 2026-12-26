@@ -78,3 +78,7 @@ content-repo/
 
 # SQLite 数据库备份快照（任何位置均不入库）
 *.sqlite.bak
+
+# 后端构建产物与本地 H2 开发库
+server/target/
+server/data/

@@ -1,0 +1,47 @@
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    sync_seq BIGINT NOT NULL DEFAULT 0,
+    created_at_ms BIGINT NOT NULL,
+    deleted_at_ms BIGINT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS otp_codes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    purpose VARCHAR(32) NOT NULL,
+    code_hash CHAR(64) NOT NULL,
+    failed_attempts INT NOT NULL DEFAULT 0,
+    created_at_ms BIGINT NOT NULL,
+    expires_at_ms BIGINT NOT NULL,
+    consumed_at_ms BIGINT NULL,
+    INDEX idx_otp_email_created (email, created_at_ms)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sessions (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    access_token_hash CHAR(64) NOT NULL UNIQUE,
+    refresh_token_hash CHAR(64) NOT NULL UNIQUE,
+    device_name VARCHAR(128) NULL,
+    access_expires_at_ms BIGINT NOT NULL,
+    refresh_expires_at_ms BIGINT NOT NULL,
+    created_at_ms BIGINT NOT NULL,
+    revoked_at_ms BIGINT NULL,
+    INDEX idx_sessions_user (user_id),
+    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sync_records (
+    user_id BIGINT NOT NULL,
+    entity_type VARCHAR(32) NOT NULL,
+    sync_id VARCHAR(64) NOT NULL,
+    payload_json JSON NOT NULL,
+    rev BIGINT NOT NULL,
+    seq BIGINT NOT NULL,
+    updated_at_ms BIGINT NOT NULL,
+    deleted_at_ms BIGINT NULL,
+    PRIMARY KEY (user_id, entity_type, sync_id),
+    INDEX idx_sync_user_seq (user_id, seq),
+    CONSTRAINT fk_sync_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
