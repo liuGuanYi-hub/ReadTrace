@@ -4,12 +4,14 @@ import com.readtrace.server.common.CryptoUtil;
 import com.readtrace.server.config.AuthProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@ConditionalOnExpression("!'http-relay'.equalsIgnoreCase('${readtrace.auth.mail-mode:log-masked}')")
 public class DefaultOtpMailSender implements OtpMailSender {
 
     private static final Logger log = LoggerFactory.getLogger(DefaultOtpMailSender.class);

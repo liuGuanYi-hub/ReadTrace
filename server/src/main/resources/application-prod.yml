@@ -1,0 +1,26 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DB:readtrace}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${MYSQL_USER:YOUR_DB_USER}
+    password: ${MYSQL_PASS:YOUR_DB_PASSWORD}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-mysql.sql
+  h2:
+    console:
+      enabled: false
+
+readtrace:
+  auth:
+    mail-mode: http-relay
+    mail-relay-url: ${MAIL_RELAY_URL:}
+    mail-relay-api-key: ${MAIL_RELAY_API_KEY:}
+    mail-from: ${MAIL_FROM:noreply@YOUR_DOMAIN}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://readtrace.YOUR_DOMAIN}
+  sync:
+    tombstone-retention-days: 30
