@@ -49,6 +49,15 @@ internal class ExLibrisCanvasRenderer {
     private val srcArtRect = Rect()
     private val artClipPath = Path()
     private val dashCache = mutableMapOf<Int, DashPathEffect>()
+    private var cachedFullBgShader: LinearGradient? = null
+    private var cachedFullBgH = -1f
+    private var cachedFullBgTheme: Theme? = null
+    private var cachedCardShader: LinearGradient? = null
+    private var cachedCardLeft = -1f
+    private var cachedCardTop = -1f
+    private var cachedCardRight = -1f
+    private var cachedCardBottom = -1f
+    private var cachedCardTheme: Theme? = null
 
     fun drawStamp(
         canvas: Canvas,
@@ -59,20 +68,25 @@ internal class ExLibrisCanvasRenderer {
     ) {
         val currentTheme = snapshot.theme
         if (drawBackgroundFill) {
+            if (cachedFullBgShader == null || cachedFullBgH != h || cachedFullBgTheme != currentTheme) {
+                cachedFullBgH = h
+                cachedFullBgTheme = currentTheme
+                cachedFullBgShader = LinearGradient(
+                    0f, 0f, 0f, h,
+                    intArrayOf(
+                        ColorUtils.blendARGB(0xFF111318.toInt(), currentTheme.accentColor, 0.14f),
+                        ColorUtils.blendARGB(0xFF0A0C10.toInt(), currentTheme.accentColor, 0.08f),
+                    ),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
             paint.reset()
             paint.isAntiAlias = true
             paint.style = Paint.Style.FILL
             paint.color = Color.WHITE
             paint.alpha = 255
-            paint.shader = LinearGradient(
-                0f, 0f, 0f, h,
-                intArrayOf(
-                    ColorUtils.blendARGB(Color.parseColor("#111318"), currentTheme.accentColor, 0.14f),
-                    ColorUtils.blendARGB(Color.parseColor("#0A0C10"), currentTheme.accentColor, 0.08f),
-                ),
-                null,
-                Shader.TileMode.CLAMP,
-            )
+            paint.shader = cachedFullBgShader
             canvas.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
         }
@@ -104,21 +118,35 @@ internal class ExLibrisCanvasRenderer {
             )
         }
 
-        // 底纸渐变：显式重置 color/alpha=255，防止阴影透明度泄漏到渐变
+        // 底纸渐变：按卡片矩形与主题缓存，避免 onDraw 重复分配 LinearGradient
+        if (cachedCardShader == null ||
+            cachedCardLeft != cardRect.left ||
+            cachedCardTop != cardRect.top ||
+            cachedCardRight != cardRect.right ||
+            cachedCardBottom != cardRect.bottom ||
+            cachedCardTheme != currentTheme
+        ) {
+            cachedCardLeft = cardRect.left
+            cachedCardTop = cardRect.top
+            cachedCardRight = cardRect.right
+            cachedCardBottom = cardRect.bottom
+            cachedCardTheme = currentTheme
+            cachedCardShader = LinearGradient(
+                cardRect.left,
+                cardRect.top,
+                cardRect.right,
+                cardRect.bottom,
+                currentTheme.bgColors,
+                null,
+                Shader.TileMode.CLAMP,
+            )
+        }
         paint.reset()
         paint.isAntiAlias = true
         paint.style = Paint.Style.FILL
         paint.color = Color.WHITE
         paint.alpha = 255
-        paint.shader = LinearGradient(
-            cardRect.left,
-            cardRect.top,
-            cardRect.right,
-            cardRect.bottom,
-            currentTheme.bgColors,
-            null,
-            Shader.TileMode.CLAMP,
-        )
+        paint.shader = cachedCardShader
         canvas.drawRoundRect(cardRect, corner, corner, paint)
         paint.shader = null
 

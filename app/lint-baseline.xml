@@ -66,48 +66,6 @@
     <issue id="DataExtractionRules" message="The attribute `android:allowBackup` is deprecated from Android 12 and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures backups and device transfers on Android 12 and higher." errorLine1="        android:allowBackup=&quot;false&quot;" errorLine2="                             ~~~~~">
         <location file="src/main/AndroidManifest.xml" line="13" column="30" />
     </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        cardPaint.shader = LinearGradient(" errorLine2="                           ^">
-        <location file="src/main/java/com/example/readtrace/widget/CuratorPassCardView.kt" line="269" column="28" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        cardPaint.shader = LinearGradient(" errorLine2="                           ^">
-        <location file="src/main/java/com/example/readtrace/widget/CuratorPassCardView.kt" line="269" column="28" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="            RectF(hlRight - 2 * cardCornerRadius, hlTop, hlRight, hlTop + 2 * cardCornerRadius)," errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/CuratorPassCardView.kt" line="292" column="13" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="            RectF(hlLeft, hlTop, hlLeft + 2 * cardCornerRadius, hlTop + 2 * cardCornerRadius)," errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/CuratorPassCardView.kt" line="296" column="13" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        bgPaint.shader = LinearGradient(" errorLine2="                         ^">
-        <location file="src/main/java/com/example/readtrace/widget/ExLibrisStampView.kt" line="124" column="26" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        bgPaint.shader = LinearGradient(" errorLine2="                         ^">
-        <location file="src/main/java/com/example/readtrace/widget/ExLibrisStampView.kt" line="124" column="26" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        refractionPaint.shader = LinearGradient(" errorLine2="                                 ^">
-        <location file="src/main/java/com/example/readtrace/widget/GlassRefractionOverlay.kt" line="73" column="34" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        refractionPaint.shader = LinearGradient(" errorLine2="                                 ^">
-        <location file="src/main/java/com/example/readtrace/widget/GlassRefractionOverlay.kt" line="73" column="34" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        glowPaint.shader = LinearGradient(" errorLine2="                           ^">
-        <location file="src/main/java/com/example/readtrace/widget/GlassRefractionOverlay.kt" line="88" column="28" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        glowPaint.shader = LinearGradient(" errorLine2="                           ^">
-        <location file="src/main/java/com/example/readtrace/widget/GlassRefractionOverlay.kt" line="88" column="28" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        paint.shader = backgroundGradient ?: LinearGradient(0f, 0f, 0f, h, SKY_TOP, SKY_BOTTOM, Shader.TileMode.CLAMP).also {" errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="262" column="46" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="        paint.shader = backgroundGradient ?: LinearGradient(0f, 0f, 0f, h, SKY_TOP, SKY_BOTTOM, Shader.TileMode.CLAMP).also {" errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="262" column="46" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="                holePaint.shader = RadialGradient(" errorLine2="                                   ^">
-        <location file="src/main/java/com/example/readtrace/util/ThemeTransitionPlayer.kt" line="170" column="36" />
-    </issue>
-    <issue id="DrawAllocation" message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)" errorLine1="                holePaint.shader = RadialGradient(" errorLine2="                                   ^">
-        <location file="src/main/java/com/example/readtrace/util/ThemeTransitionPlayer.kt" line="170" column="36" />
-    </issue>
     <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="            notifyDataSetChanged()" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/CoverGalleryActivity.kt" line="231" column="13" />
     </issue>

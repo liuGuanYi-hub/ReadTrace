@@ -33,7 +33,6 @@ import kotlin.math.hypot
 object ThemeTransitionPlayer {
 
     private const val HOLE_EXPAND_DURATION_MS = 700L
-    private const val HOLE_EDGE_FEATHER_PX = 28f
     private const val PENDING_TIMEOUT_MS = 2500L
 
     @Volatile
@@ -205,27 +204,32 @@ object ThemeTransitionPlayer {
 
         private val centerXPx = resources.displayMetrics.widthPixels / 2f
         private val centerYPx = resources.displayMetrics.heightPixels / 2f
+        private val holeMatrix = android.graphics.Matrix()
+        private val holeShader = RadialGradient(
+            0f,
+            0f,
+            1f,
+            intArrayOf(
+                android.graphics.Color.WHITE,
+                android.graphics.Color.WHITE,
+                android.graphics.Color.TRANSPARENT,
+            ),
+            floatArrayOf(0f, 0.94f, 1f),
+            Shader.TileMode.CLAMP,
+        )
         private val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            shader = holeShader
         }
 
         override fun onDraw(canvas: Canvas) {
             val sc = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
             canvas.drawBitmap(snapshot, 0f, 0f, null)
             if (holeRadius > 0f) {
-                // 洞缘羽化：清除强度由不透明渐变至透明，圆边柔和过渡
-                holePaint.shader = RadialGradient(
-                    centerXPx,
-                    centerYPx,
-                    holeRadius,
-                    intArrayOf(
-                        android.graphics.Color.WHITE,
-                        android.graphics.Color.WHITE,
-                        android.graphics.Color.TRANSPARENT,
-                    ),
-                    floatArrayOf(0f, 1f - HOLE_EDGE_FEATHER_PX / holeRadius, 1f),
-                    Shader.TileMode.CLAMP,
-                )
+                // 复用预分配单位径向渐变 + Matrix 缩放平移，消除每帧 RadialGradient 堆分配
+                holeMatrix.setScale(holeRadius, holeRadius)
+                holeMatrix.postTranslate(centerXPx, centerYPx)
+                holeShader.setLocalMatrix(holeMatrix)
                 canvas.drawCircle(centerXPx, centerYPx, holeRadius, holePaint)
             }
             canvas.restoreToCount(sc)

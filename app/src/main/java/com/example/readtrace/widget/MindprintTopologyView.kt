@@ -98,16 +98,18 @@ class MindprintTopologyView @JvmOverloads constructor(
     // 画笔系统
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // T2.3：背景渐变按高度缓存（onSizeChanged 时失效重建），色彩常量化
+    // T2.3：背景渐变按高度缓存（onSizeChanged 时构建，onDraw 零分配）
     private var backgroundGradient: LinearGradient? = null
-    private val SKY_TOP = Color.parseColor("#05070B")
-    private val SKY_BOTTOM = Color.parseColor("#0C111C")
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val gridPath = Path()
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        backgroundGradient = null
+        backgroundGradient = if (h > 0) {
+            LinearGradient(0f, 0f, 0f, h.toFloat(), SKY_TOP, SKY_BOTTOM, Shader.TileMode.CLAMP)
+        } else {
+            null
+        }
     }
 
     // 手势检测
@@ -270,10 +272,8 @@ class MindprintTopologyView @JvmOverloads constructor(
         val cx = w * 0.5f + gyroOffsetX * 25f
         val cy = h * 0.48f + gyroOffsetY * 25f
 
-        // 1. 深邃暗黑星海背景（T2.3：渐变按高度缓存，色彩常量化——不再每帧 parseColor + new LinearGradient）
-        paint.shader = backgroundGradient ?: LinearGradient(0f, 0f, 0f, h, SKY_TOP, SKY_BOTTOM, Shader.TileMode.CLAMP).also {
-            if (h > 0f) backgroundGradient = it
-        }
+        // 1. 深邃暗黑星海背景（复用 onSizeChanged 预分配的渐变，onDraw 零分配）
+        paint.shader = backgroundGradient
         paint.style = Paint.Style.FILL
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
@@ -517,5 +517,10 @@ class MindprintTopologyView @JvmOverloads constructor(
             elevation < 0.95f -> Color.argb(alpha, 217, 70, 239) // 紫晶山脉
             else -> Color.argb(alpha, 255, 255, 255) // 雪白巅顶
         }
+    }
+
+    companion object {
+        private val SKY_TOP = 0xFF05070B.toInt()
+        private val SKY_BOTTOM = 0xFF0C111C.toInt()
     }
 }
