@@ -134,6 +134,7 @@ internal object LibraryCardBinder {
 
     fun createBookGridCard(
         context: Context,
+        parent: ViewGroup,
         book: Book,
         ratingFormat: DecimalFormat,
         isSelectionMode: () -> Boolean,
@@ -143,7 +144,7 @@ internal object LibraryCardBinder {
         onEnterSelection: (Book) -> Unit,
         onChangeStatus: (Book) -> Unit,
     ): View {
-        val card = LayoutInflater.from(context).inflate(R.layout.item_book_grid_card, null, false)
+        val card = LayoutInflater.from(context).inflate(R.layout.item_book_grid_card, parent, false)
         val coverImg = card.findViewById<ImageView>(R.id.bookGridCoverImage)
         CoverImageHelper.loadCover(coverImg, book.coverUrl)
 

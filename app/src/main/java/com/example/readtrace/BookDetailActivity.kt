@@ -337,7 +337,8 @@ class BookDetailActivity : AppCompatActivity() {
             renderLocations(bundle.locations)
             renderTimeline(bundle.book, bundle.sessions, bundle.notes, bundle.locations, bundle.outlines)
             renderSimilarBooks(bundle.similar)
-            findViewById<TextView>(R.id.detailMetricNotesValue)?.text = bundle.notes.size.toString()
+            findViewById<TextView>(R.id.detailMetricNotesValue)?.text =
+                String.format(Locale.getDefault(), "%d", bundle.notes.size)
         }
     }
 

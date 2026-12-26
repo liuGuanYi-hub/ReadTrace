@@ -335,7 +335,7 @@ class ProfileFragment : Fragment() {
             swatch.addView(bar)
 
             val numView = TextView(ctx).apply {
-                text = style.id.toString()
+                text = String.format(java.util.Locale.getDefault(), "%d", style.id)
                 textSize = 13f
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
                 setTextColor(if (isSelected) accentTextColor else com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk))

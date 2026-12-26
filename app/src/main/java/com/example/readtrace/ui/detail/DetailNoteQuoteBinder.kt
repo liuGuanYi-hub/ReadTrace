@@ -161,7 +161,8 @@ internal object DetailNoteQuoteBinder {
         val container = activity.findViewById<LinearLayout>(R.id.detailNotesContainer)
         val emptyView = activity.findViewById<TextView>(R.id.detailNotesEmpty)
         val countView = activity.findViewById<TextView>(R.id.detailNotesCount)
-        activity.findViewById<TextView>(R.id.detailMetricNotesValue)?.text = notes.size.toString()
+        activity.findViewById<TextView>(R.id.detailMetricNotesValue)?.text =
+            String.format(java.util.Locale.getDefault(), "%d", notes.size)
         container.removeAllViews()
         if (notes.isEmpty()) {
             emptyView.visibility = View.VISIBLE

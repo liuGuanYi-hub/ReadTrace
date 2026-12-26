@@ -755,8 +755,8 @@ class LibraryFragment : Fragment() {
         var rowIndex = 0
         while (index + 1 < to) {
             val row = LibraryCardBinder.createGridRow(ctx, ::dpToPx)
-            row.addView(buildGridCard(books[index], isLeft = true))
-            row.addView(buildGridCard(books[index + 1], isLeft = false))
+            row.addView(buildGridCard(row, books[index], isLeft = true))
+            row.addView(buildGridCard(row, books[index + 1], isLeft = false))
             libraryBooksContainer.addView(row)
             if (rowIndex < 4) ViewAnimationHelper.staggerFadeIn(row, rowIndex)
             rowIndex++
@@ -764,13 +764,13 @@ class LibraryFragment : Fragment() {
         }
         if (index < to) {
             val row = LibraryCardBinder.createGridRow(ctx, ::dpToPx)
-            row.addView(buildGridCard(books[index], isLeft = true))
+            row.addView(buildGridCard(row, books[index], isLeft = true))
             libraryBooksContainer.addView(row)
             if (rowIndex < 4) ViewAnimationHelper.staggerFadeIn(row, rowIndex)
         }
     }
 
-    private fun buildGridCard(book: Book, isLeft: Boolean): View = createBookGridCard(book).apply {
+    private fun buildGridCard(parent: ViewGroup, book: Book, isLeft: Boolean): View = createBookGridCard(parent, book).apply {
         val p = layoutParams as LinearLayout.LayoutParams
         if (isLeft) p.marginEnd = dpToPx(4) else p.marginStart = dpToPx(4)
         layoutParams = p
@@ -862,8 +862,9 @@ class LibraryFragment : Fragment() {
         )
     }
 
-    private fun createBookGridCard(book: Book): View = LibraryCardBinder.createBookGridCard(
+    private fun createBookGridCard(parent: ViewGroup, book: Book): View = LibraryCardBinder.createBookGridCard(
         context = requireContext(),
+        parent = parent,
         book = book,
         ratingFormat = RATING_FORMAT,
         isSelectionMode = { isSelectionMode },
