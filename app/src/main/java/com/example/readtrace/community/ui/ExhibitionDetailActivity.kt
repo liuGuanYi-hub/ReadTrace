@@ -2,10 +2,15 @@ package com.example.readtrace.community.ui
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -18,15 +23,22 @@ import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.RemoteAuthProviders
 import com.example.readtrace.community.model.CommunityExhibition
 import com.example.readtrace.community.repository.CommunityRepository
+import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.sync.RemoteSyncClient
 import com.example.readtrace.ui.CloudAuthActivity
 import com.example.readtrace.util.AppExecutors
+import com.example.readtrace.util.CoverImageHelper
+import com.example.readtrace.util.DimensionalScoringEngine
 import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.HapticFeedbackEngine
+import com.example.readtrace.util.ThemeHelper
+import com.example.readtrace.util.ViewAnimationHelper
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 class ExhibitionDetailActivity : AppCompatActivity() {
 
@@ -35,6 +47,8 @@ class ExhibitionDetailActivity : AppCompatActivity() {
     private lateinit var detailDate: TextView
     private lateinit var detailTitle: TextView
     private lateinit var detailDesc: TextView
+    private lateinit var detailTagsRow: LinearLayout
+    private lateinit var detailWorksCountPill: TextView
     private lateinit var detailLikeBtn: TextView
     private lateinit var booksListContainer: LinearLayout
     private lateinit var commentsContainer: LinearLayout
@@ -74,6 +88,8 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         detailDate = findViewById(R.id.detailDate)
         detailTitle = findViewById(R.id.detailTitle)
         detailDesc = findViewById(R.id.detailDesc)
+        detailTagsRow = findViewById(R.id.detailTagsRow)
+        detailWorksCountPill = findViewById(R.id.detailWorksCountPill)
         detailLikeBtn = findViewById(R.id.detailLikeBtn)
         booksListContainer = findViewById(R.id.detailBooksListContainer)
         commentsContainer = findViewById(R.id.detailCommentsContainer)
@@ -95,8 +111,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         detailLikeBtn.setOnClickListener {
             val ex = exhibition ?: return@setOnClickListener
             CommunityRepository.toggleLike(ex.id, this)
-            // V3：共鸣是纯状态，不再展示无法溯源的数字
-            detailLikeBtn.text = if (ex.isLiked) "已喜欢" else "喜欢"
+            updateLikeButton(ex.isLiked)
         }
 
         commentSendBtn.setOnClickListener {
@@ -192,8 +207,37 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         detailDate.text = "发布于 ${ex.createdAt} · 已收录 ${curatedDaysLabel(ex.createdAt)}"
         detailTitle.text = ex.title
         detailDesc.text = ex.themeDescription
-        // V3：共鸣是纯状态，不再展示无法溯源的数字
-        detailLikeBtn.text = if (ex.isLiked) "已喜欢" else "喜欢"
+        detailWorksCountPill.text = "${ex.curatedBooks.size} 部"
+        updateLikeButton(ex.isLiked)
+
+        detailTagsRow.removeAllViews()
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val tags = ex.tags.filter { it.isNotBlank() }.take(5)
+        detailTagsRow.visibility = if (tags.isEmpty()) View.GONE else View.VISIBLE
+        tags.forEach { tag ->
+            detailTagsRow.addView(
+                TextView(this).apply {
+                    text = "# $tag"
+                    textSize = 11f
+                    setTextColor(ThemeHelper.resolveColor(this@ExhibitionDetailActivity, R.attr.rtMuted))
+                    setBackgroundResource(R.drawable.bg_status_pill)
+                    setPadding(dp(9), dp(3), dp(9), dp(3))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginEnd = dp(6) }
+                },
+            )
+        }
+    }
+
+    private fun updateLikeButton(liked: Boolean) {
+        detailLikeBtn.text = if (liked) "已喜欢" else "喜欢"
+        detailLikeBtn.setBackgroundResource(if (liked) R.drawable.bg_auth_primary_btn else R.drawable.bg_secondary_button)
+        detailLikeBtn.setTextColor(
+            ThemeHelper.resolveColor(this, if (liked) R.attr.rtPrimaryBtnText else R.attr.rtInk),
+        )
     }
 
     /**
@@ -208,97 +252,154 @@ class ExhibitionDetailActivity : AppCompatActivity() {
     private fun renderBooksList() {
         booksListContainer.removeAllViews()
         val density = resources.displayMetrics.density
-        fun dp(v: Int) = (v * density).toInt()
+        fun dp(v: Float): Int = (v * density).toInt()
         val inflater = LayoutInflater.from(this)
+        val isDark = ThemeHelper.isDarkMode(this)
 
         val ex = exhibition ?: return
-        // 展厅作品数为策展小集合（通常 ≤10 部），加单次渲染上限防止极端数据膨胀导致 ScrollView 卡顿
-        ex.curatedBooks.take(MAX_RENDERED_BOOKS).forEach { book ->
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setBackgroundResource(R.drawable.bg_glass_panel_soft)
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                elevation = dp(2).toFloat()
+        val cachedBooks = BookDatabaseHelper.getInstance(this).getCachedBooks()
+        val localCoversByTitle = cachedBooks.asSequence()
+            .mapNotNull { b ->
+                val url = b.coverUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                b.title.trim() to url
             }
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = dp(10) }
+            .toMap()
+        val savedTitles = cachedBooks.map { it.title.trim().lowercase(Locale.ROOT) }.toMutableSet()
 
-            // 作品主行
-            val headerRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-            }
+        // 典雅书衣渐变色板（无封面图时呈现画册级排印封面）
+        val editionPalettesDay = listOf(
+            intArrayOf(0xFFEAE3D5.toInt(), 0xFFD9CBB4.toInt()) to 0xFF3E3529.toInt(),
+            intArrayOf(0xFFE0E6E0.toInt(), 0xFFC8D3C8.toInt()) to 0xFF28362B.toInt(),
+            intArrayOf(0xFFE5DFDA.toInt(), 0xFFD1C5BC.toInt()) to 0xFF3B3028.toInt(),
+            intArrayOf(0xFFDDE3EA.toInt(), 0xFFC5CFDC.toInt()) to 0xFF253240.toInt(),
+        )
+        val editionPalettesNight = listOf(
+            intArrayOf(0xFF332D24.toInt(), 0xFF211C16.toInt()) to 0xFFE6D6BA.toInt(),
+            intArrayOf(0xFF24312C.toInt(), 0xFF17201C.toInt()) to 0xFFCDE0D5.toInt(),
+            intArrayOf(0xFF2F2826.toInt(), 0xFF1D1817.toInt()) to 0xFFE2CFC7.toInt(),
+            intArrayOf(0xFF232B34.toInt(), 0xFF151A20.toInt()) to 0xFFCBD8E6.toInt(),
+        )
 
-            val titleView = TextView(this).apply {
-                text = "${book.mediaType.emoji} ${book.title}"
-                textSize = 16f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
+        val cornerRadiusPx = dp(9f).toFloat()
 
-            val ratingView = TextView(this).apply {
-                text = "★ ${book.rating?.div(2.0) ?: "-"}"
-                textSize = 14f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtAccent))
-            }
-            headerRow.addView(titleView)
-            headerRow.addView(ratingView)
-            item.addView(headerRow)
+        // 展厅作品数为策展小集合（通常 ≤10 部），加单次渲染上限防止极端数据膨胀
+        ex.curatedBooks.take(MAX_RENDERED_BOOKS).forEachIndexed { idx, book ->
+            val card = inflater.inflate(R.layout.item_exhibition_work_card, booksListContainer, false)
+            val coverFrame = card.findViewById<View>(R.id.workCoverFrame)
+            val coverPlaceholder = card.findViewById<View>(R.id.workCoverPlaceholder)
+            val placeholderTitle = card.findViewById<TextView>(R.id.workPlaceholderTitle)
+            val placeholderRule = card.findViewById<View>(R.id.workPlaceholderRule)
+            val placeholderAuthor = card.findViewById<TextView>(R.id.workPlaceholderAuthor)
+            val coverImage = card.findViewById<ImageView>(R.id.workCoverImage)
+            val indexBadge = card.findViewById<TextView>(R.id.workIndexBadge)
+            val titleView = card.findViewById<TextView>(R.id.workTitle)
+            val ratingView = card.findViewById<TextView>(R.id.workRating)
+            val metaView = card.findViewById<TextView>(R.id.workMeta)
+            val quoteContainer = card.findViewById<View>(R.id.workQuoteContainer)
+            val quoteView = card.findViewById<TextView>(R.id.workQuote)
+            val saveBtn = card.findViewById<TextView>(R.id.workSaveBtn)
 
-            // 作者与分类
-            val authorView = TextView(this).apply {
-                text = "${book.author ?: "未知创作者"} · ${book.category ?: "精选"}"
-                textSize = 12f
-                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
-                setPadding(0, dp(2), 0, 0)
-            }
-            item.addView(authorView)
-
-            // 短评或随想
-            val commentText = book.shortComment ?: book.review
-            if (!commentText.isNullOrBlank()) {
-                val commentView = TextView(this).apply {
-                    text = "“$commentText”"
-                    textSize = 13f
-                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
-                    setPadding(0, dp(6), 0, 0)
-                    setLineSpacing(0f, 1.2f)
-                }
-                item.addView(commentView)
-            }
-
-            // 操作行：收入我的书架 / 3D 试读
-            val actionRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, dp(8), 0, 0)
-            }
-
-            val saveBtn = TextView(this).apply {
-                text = "收入书架"
-                textSize = 12f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtAccentText))
-                setBackgroundResource(R.drawable.bg_primary_button)
-                gravity = android.view.Gravity.CENTER
-                setPadding(dp(14), dp(7), dp(14), dp(7))
-                setOnClickListener {
-                    val saved = CommunityRepository.saveBookToLocalShelf(this@ExhibitionDetailActivity, book)
-                    if (saved) {
-                        Toast.makeText(this@ExhibitionDetailActivity, "已将《${book.title}》加入藏库", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(this@ExhibitionDetailActivity, "已在藏库中或转存失败", Toast.LENGTH_SHORT).show()
-                    }
+            // 封面容器圆角裁切
+            coverFrame.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, cornerRadiusPx)
                 }
             }
+            coverFrame.clipToOutline = true
 
-            actionRow.addView(saveBtn)
-            item.addView(actionRow)
+            // 典雅书衣排印兜底
+            val (gradColors, inkColor) = (if (isDark) editionPalettesNight else editionPalettesDay)[idx % 4]
+            coverPlaceholder.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, gradColors).apply {
+                cornerRadius = cornerRadiusPx
+                setStroke(dp(0.6f).coerceAtLeast(1), if (isDark) 0x22FFFFFF else 0x1A1E1D1B)
+            }
+            placeholderTitle.text = book.title
+            placeholderTitle.setTextColor(inkColor)
+            placeholderRule.setBackgroundColor(inkColor)
+            placeholderRule.alpha = 0.45f
+            placeholderAuthor.text = book.author?.takeIf { it.isNotBlank() } ?: "精选"
+            placeholderAuthor.setTextColor(inkColor)
+            placeholderAuthor.alpha = 0.72f
 
-            booksListContainer.addView(item, lp)
+            // 加载真实封面（优先本机缓存，无缝回退典雅书衣）
+            val resolvedCover = book.coverUrl?.takeIf { it.isNotBlank() }
+                ?: localCoversByTitle[book.title.trim()]
+            if (!resolvedCover.isNullOrBlank()) {
+                CoverImageHelper.loadCover(coverImage, resolvedCover, placeholderView = coverPlaceholder)
+            } else {
+                coverImage.setImageDrawable(null)
+                coverImage.visibility = View.GONE
+                coverPlaceholder.visibility = View.VISIBLE
+            }
+
+            // 左上角半透明编号徽章
+            indexBadge.text = String.format(Locale.US, "%02d", idx + 1)
+            indexBadge.background = GradientDrawable().apply {
+                cornerRadius = dp(5f).toFloat()
+                setColor(Color.argb(if (isDark) 168 else 148, 22, 20, 18))
+            }
+
+            titleView.text = book.title
+            val score = book.rating
+            if (score != null && score > 0.0) {
+                ratingView.visibility = View.VISIBLE
+                ratingView.text = "★ ${DimensionalScoringEngine.formatScore(score)}"
+            } else {
+                ratingView.visibility = View.GONE
+            }
+
+            val metaParts = listOfNotNull(
+                book.author?.takeIf { it.isNotBlank() } ?: "未知创作者",
+                book.category?.takeIf { it.isNotBlank() },
+                book.mediaType.displayName,
+            )
+            metaView.text = metaParts.joinToString(" · ")
+
+            val commentText = book.shortComment?.trim()?.takeIf { it.isNotEmpty() }
+                ?: book.review?.trim()?.takeIf { it.isNotEmpty() }
+            if (commentText != null) {
+                quoteContainer.visibility = View.VISIBLE
+                quoteView.text = commentText
+            } else {
+                quoteContainer.visibility = View.GONE
+            }
+
+            // 点击封面直达 2.5D 沉浸展台
+            coverFrame.setOnClickListener {
+                HapticFeedbackEngine.lightClick(this)
+                startActivity(CommunityGalleryActivity.createIntent(this, ex.id))
+            }
+
+            // 「收入书架」与「已在藏库」状态联动
+            val normTitle = book.title.trim().lowercase(Locale.ROOT)
+            fun bindSaveState(alreadySaved: Boolean) {
+                if (alreadySaved) {
+                    saveBtn.text = "✓ 已在藏库"
+                    saveBtn.setBackgroundResource(R.drawable.bg_status_pill)
+                    saveBtn.setTextColor(ThemeHelper.resolveColor(this@ExhibitionDetailActivity, R.attr.rtMuted))
+                    saveBtn.isEnabled = false
+                } else {
+                    saveBtn.text = "+ 收入书架"
+                    saveBtn.setBackgroundResource(R.drawable.bg_auth_primary_btn)
+                    saveBtn.setTextColor(ThemeHelper.resolveColor(this@ExhibitionDetailActivity, R.attr.rtPrimaryBtnText))
+                    saveBtn.isEnabled = true
+                }
+            }
+            bindSaveState(normTitle in savedTitles)
+            saveBtn.setOnClickListener {
+                if (normTitle in savedTitles) return@setOnClickListener
+                val saved = CommunityRepository.saveBookToLocalShelf(this@ExhibitionDetailActivity, book)
+                if (saved) {
+                    HapticFeedbackEngine.stampImpact(this@ExhibitionDetailActivity)
+                    savedTitles.add(normTitle)
+                    bindSaveState(true)
+                    Toast.makeText(this@ExhibitionDetailActivity, "已将《${book.title}》收入藏库", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@ExhibitionDetailActivity, "已在藏库中或转存失败", Toast.LENGTH_SHORT).show()
+                }
+            }
+            ViewAnimationHelper.attachSpringTouch(saveBtn)
+            booksListContainer.addView(card)
         }
     }
 

@@ -80,10 +80,10 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_glass_panel"
-                android:elevation="6dp"
+                android:background="@drawable/bg_card_clean"
+                android:elevation="1.5dp"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -93,12 +93,15 @@
 
                     <TextView
                         android:id="@+id/detailAvatar"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
                         android:background="@drawable/bg_status_pill"
+                        android:fontFamily="serif"
                         android:gravity="center"
-                        android:textSize="22sp"
-                        tools:text="🌌" />
+                        android:textColor="?attr/rtInk"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        tools:text="星" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -111,73 +114,126 @@
                             android:id="@+id/detailAuthor"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans"
+                            android:fontFamily="sans-serif-medium"
                             android:textColor="?attr/rtInk"
                             android:textSize="15sp"
                             android:textStyle="bold"
-                            tools:text="林栖阁主" />
+                            tools:text="林间" />
 
                         <TextView
                             android:id="@+id/detailDate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
                             android:fontFamily="sans"
                             android:textColor="?attr/rtMuted"
-                            android:textSize="12sp"
-                            tools:text="策展于 2026-08-20 18:30" />
+                            android:textSize="11.5sp"
+                            tools:text="发布于 2026-08-20 18:30 · 已收录 127 天" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/detailLikeBtn"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="34dp"
                         android:background="@drawable/bg_secondary_button"
                         android:clickable="true"
                         android:focusable="true"
                         android:fontFamily="sans"
                         android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
                         android:textColor="?attr/rtInk"
-                        android:textSize="13sp"
+                        android:textSize="12.5sp"
                         android:textStyle="bold"
-                        tools:text="❤️ 已共鸣" />
+                        tools:text="喜欢" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/detailTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:fontFamily="sans"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="serif"
+                    android:letterSpacing="0.02"
+                    android:lineSpacingMultiplier="1.2"
                     android:textColor="?attr/rtInk"
-                    android:textSize="20sp"
+                    android:textSize="22sp"
                     android:textStyle="bold"
                     tools:text="荒谬与微光：存在主义思想展台" />
+
+                <View
+                    android:layout_width="30dp"
+                    android:layout_height="1.5dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="12dp"
+                    android:alpha="0.72"
+                    android:background="?attr/rtAccentText" />
 
                 <TextView
                     android:id="@+id/detailDesc"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:fontFamily="sans"
-                    android:lineSpacingMultiplier="1.25"
+                    android:lineSpacingMultiplier="1.38"
                     android:textColor="?attr/rtInk"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     tools:text="精选加缪、圣埃克苏佩里与毛姆的代表作。在荒谬的世界中寻得内心的平静与热爱。" />
+
+                <LinearLayout
+                    android:id="@+id/detailTagsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal" />
             </LinearLayout>
 
-            <!-- 展品清单标题 -->
-            <TextView
-                android:layout_width="wrap_content"
+            <!-- 展品清单画刊题头 -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:layout_marginBottom="10dp"
-                android:fontFamily="sans"
-                android:text="展台精选展品及随想"
-                android:textColor="?attr/rtInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="12dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.18"
+                        android:text="CURATED WORKS"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="9.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="serif"
+                        android:text="展台展品与摘句"
+                        android:textColor="?attr/rtInk"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/detailWorksCountPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_status_pill"
+                    android:paddingStart="10dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="3dp"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="11.5sp"
+                    tools:text="3 部" />
+            </LinearLayout>
 
             <!-- 展品容器 -->
             <LinearLayout
