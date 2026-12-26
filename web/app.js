@@ -51,7 +51,9 @@ function formatTime(epochMs) {
 let session = loadJson(STORAGE_SESSION, null);
 let state = loadJson(STORAGE_STATE, { baseUrl: "", cursor: 0, records: [], pending: [] });
 let selectedBookSyncId = null;
+let activeAuthTab = "otp";
 let selectedAvatarKey = session?.user?.avatarKey || "default_yue";
+let lastConflictCount = 0;
 let pollTimer = null;
 let otpCountdownTimer = null;
 let syncInFlight = false;
@@ -196,6 +198,7 @@ async function pushPending(retryCount = 0) {
 
   const accepted = data.accepted || [];
   const conflicts = data.conflicts || [];
+  if (conflicts.length) lastConflictCount += conflicts.length;
   const retryQueue = [];
   const mergedIncoming = [...accepted];
 
@@ -249,8 +252,16 @@ function updateConnStatus() {
     $("connStatus").textContent = "本地优先 · 跨端同步工作台";
     return;
   }
+  const booksN = liveRecords("books").length;
+  const notesN = liveRecords("notes").length;
+  const mpN = liveRecords("book_mindprints").length;
+  const rsN = liveRecords("reading_sessions").length;
+  const extraParts = [];
+  if (mpN) extraParts.push(`心智 ${mpN}`);
+  if (rsN) extraParts.push(`打卡 ${rsN}`);
   const pendingSuffix = state.pending.length ? ` · 待推 ${state.pending.length}` : "";
-  $("connStatus").textContent = `游标 #${state.cursor} · 作品 ${liveRecords("books").length} / 笔记 ${liveRecords("notes").length}${pendingSuffix}`;
+  const extraSuffix = extraParts.length ? ` · ${extraParts.join(" / ")}` : "";
+  $("connStatus").textContent = `游标 #${state.cursor} · 作品 ${booksN} / 笔记 ${notesN}${extraSuffix}${pendingSuffix}`;
 }
 
 async function refreshProfileSilent() {
@@ -272,13 +283,16 @@ async function syncNow() {
     return;
   }
   syncInFlight = true;
+  lastConflictCount = 0;
   try {
     const pushed = await pushPending();
     const pulled = await pullIncremental();
     updateConnStatus();
     renderWorks();
     if (selectedBookSyncId) renderDetail(selectedBookSyncId);
-    if (pulled > 0 || pushed > 0) {
+    if (lastConflictCount > 0) {
+      banner(`检测到 ${lastConflictCount} 条多端并发修改，已按最新时间自动合并（上传 ${pushed} / 拉取 ${pulled}）`, "warn");
+    } else if (pulled > 0 || pushed > 0) {
       banner(`同步完成（上传 ${pushed} 条，拉取 ${pulled} 条）`);
     } else if (activeSlowRequests === 0 && $("banner").classList.contains("warn")) {
       banner("云端服务已唤醒，数据已是最新");
@@ -321,6 +335,15 @@ async function warmUpServer() {
 }
 
 function switchAuthTab(tab) {
+  const emailFieldByTab = { otp: "otpEmailInput", password: "pwEmailInput", register: "regEmailInput" };
+  const currentEmail = $(emailFieldByTab[activeAuthTab])?.value.trim() || "";
+  if (currentEmail) {
+    Object.values(emailFieldByTab).forEach((id) => {
+      if ($(id) && !$(id).value.trim()) $(id).value = currentEmail;
+    });
+  }
+  activeAuthTab = tab;
+
   document.querySelectorAll("[data-auth-tab]").forEach((btn) => {
     const active = btn.dataset.authTab === tab;
     btn.classList.toggle("active", active);
@@ -329,6 +352,15 @@ function switchAuthTab(tab) {
   $("authTabOtp").classList.toggle("hidden", tab !== "otp");
   $("authTabPassword").classList.toggle("hidden", tab !== "password");
   $("authTabRegister").classList.toggle("hidden", tab !== "register");
+
+  const titles = {
+    otp: ["登录阅痕", "未注册邮箱将自动创建云端账号"],
+    password: ["登录阅痕", "使用邮箱与已设置的密码登录"],
+    register: ["注册阅痕", "凭内测邀请码创建并同步云端账号"],
+  };
+  const [title, subtitle] = titles[tab] || titles.otp;
+  $("authCardTitle").textContent = title;
+  $("authCardSubtitle").textContent = subtitle;
   hideBanner();
 }
 
@@ -486,7 +518,7 @@ function renderWorks() {
     const cover = safeHttpUrl(p.coverUrl);
     const mediaLabel = MEDIA_LABELS[p.mediaType] || p.mediaType || "书籍";
     const statusLabel = STATUS_LABELS[p.status] || p.status || "";
-    const ratingHtml = p.rating != null && p.rating !== "" ? ` · <span class="rating-pill">${escapeHtml(p.rating)}</span>` : "";
+    const ratingHtml = p.rating != null && p.rating !== "" ? ` · <span class="rating-pill">${escapeHtml(formatRating(p.rating))}</span>` : "";
     const selectedCls = r.syncId === selectedBookSyncId ? " selected" : "";
     return `
       <article class="card${selectedCls}" data-id="${escapeHtml(r.syncId)}">
@@ -507,8 +539,57 @@ function renderWorks() {
       selectedBookSyncId = el.dataset.id;
       renderWorks();
       renderDetail(selectedBookSyncId);
+      $("detailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });
+}
+
+function formatDurationMs(ms) {
+  const sec = Math.max(0, Math.round(Number(ms || 0) / 1000));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function formatRating(val) {
+  const n = Number(val);
+  if (Number.isNaN(n)) return String(val ?? "");
+  return n.toFixed(1).replace(/\.0$/, "");
+}
+
+function buildMindprintSvg(mp) {
+  const dims = [
+    ["思想", Number(mp.depthScore ?? 8)],
+    ["文笔", Number(mp.artistryScore ?? 8)],
+    ["情感", Number(mp.emotionScore ?? 8)],
+    ["逻辑", Number(mp.logicScore ?? 8)],
+    ["门槛", Number(mp.difficultyScore ?? 5)],
+    ["治愈", Number(mp.healingScore ?? 8)],
+  ];
+  const cx = 80;
+  const cy = 80;
+  const maxR = 54;
+  const pt = (idx, ratio) => {
+    const angle = (-Math.PI / 2) + idx * (Math.PI / 3);
+    return [cx + Math.cos(angle) * maxR * ratio, cy + Math.sin(angle) * maxR * ratio];
+  };
+  const poly = (ratio) => dims.map((_, i) => pt(i, ratio).map((n) => n.toFixed(1)).join(",")).join(" ");
+  const dataPoly = dims.map(([, val], i) => pt(i, Math.max(0.05, Math.min(1, val / 10))).map((n) => n.toFixed(1)).join(",")).join(" ");
+  const labels = dims.map(([name], i) => {
+    const [lx, ly] = pt(i, 1.28);
+    return `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="10.5">${escapeHtml(name)}</text>`;
+  }).join("");
+  const grid = [0.33, 0.66, 1].map((r) => `<polygon points="${poly(r)}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join("");
+  const scoresHtml = dims.map(([name, val]) => `<div><span class="muted">${escapeHtml(name)}</span> <strong>${val.toFixed(1)}</strong></div>`).join("");
+  return `
+    <div class="radar-wrap">
+      <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="六维心智雷达图">
+        ${grid}
+        <polygon points="${dataPoly}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="1.8"/>
+        ${labels}
+      </svg>
+      <div class="radar-scores">${scoresHtml}</div>
+    </div>`;
 }
 
 function renderDetail(syncId) {
@@ -516,39 +597,161 @@ function renderDetail(syncId) {
   const panel = $("detailPanel");
   if (!book) { panel.classList.add("hidden"); return; }
   const p = book.payload || {};
-  const notes = liveRecords("notes").filter((n) => n.payload?.bookSyncId === syncId);
+  const byBook = (et) => liveRecords(et).filter((item) => item.payload?.bookSyncId === syncId);
+  const notes = byBook("notes");
+  const mindprint = byBook("book_mindprints")[0]?.payload || null;
+  const sessions = byBook("reading_sessions");
+  const characters = byBook("book_characters");
+  const outlines = byBook("book_outlines").slice().sort((a, b) => (a.payload?.chapterOrder ?? 0) - (b.payload?.chapterOrder ?? 0));
+  const locations = byBook("book_locations");
+  const tracks = byBook("audio_tracks").slice().sort((a, b) => (a.payload?.trackOrder ?? 0) - (b.payload?.trackOrder ?? 0));
+  const favorite = byBook("curator_favorites")[0]?.payload || null;
+
   const mediaLabel = MEDIA_LABELS[p.mediaType] || p.mediaType || "书籍";
   const statusLabel = STATUS_LABELS[p.status] || p.status || "";
   const tagsHtml = Array.isArray(p.tags) && p.tags.length
     ? `<div class="muted" style="margin-top:4px;">标签：${p.tags.map((t) => escapeHtml(t)).join(" / ")}</div>` : "";
+  const favBadge = favorite
+    ? `<span class="fav-badge">最爱 #${escapeHtml(favorite.rankOrder ?? 0)}${favorite.customTagline ? ` · ${escapeHtml(favorite.customTagline)}` : ""}</span>` : "";
+  const totalMinutes = sessions.reduce((acc, s) => acc + Number(s.payload?.durationMinutes || 0), 0);
+
   panel.classList.remove("hidden");
   panel.innerHTML = `
     <div class="row-between" style="align-items:flex-start;">
       <div>
-        <h3 style="margin:0;font-size:19px;">${escapeHtml(p.title || "未命名")}</h3>
-        <div class="muted" style="margin-top:3px;">${escapeHtml(p.author || "佚名")} · ${escapeHtml(mediaLabel)} · ${escapeHtml(statusLabel)} · rev ${escapeHtml(book.rev ?? 0)}</div>
+        <h3 style="margin:0;font-size:19px;">${escapeHtml(p.title || "未命名")}${favBadge}</h3>
+        <div class="muted" style="margin-top:3px;">${escapeHtml(p.author || "佚名")} · ${escapeHtml(mediaLabel)} · ${escapeHtml(statusLabel)}${p.rating != null ? ` · 评分 ${escapeHtml(formatRating(p.rating))}` : ""} · rev ${escapeHtml(book.rev ?? 0)}</div>
         ${tagsHtml}
       </div>
-      <button id="deleteBookBtn" class="btn btn-danger-text btn-sm" type="button">软删除作品</button>
+      <div class="row" style="margin:0;">
+        <button id="toggleEditBookBtn" class="btn btn-tinted btn-sm" type="button">编辑作品</button>
+        <button id="deleteBookBtn" class="btn btn-danger-text btn-sm" type="button">软删除作品</button>
+      </div>
     </div>
-    ${p.shortComment ? `<div class="note">${escapeHtml(p.shortComment)}</div>` : ""}
-    ${p.review ? `<div class="note">${escapeHtml(p.review)}</div>` : ""}
-    <h4 style="margin:18px 0 6px;font-size:14.5px;">笔记（${notes.length}）</h4>
-    ${notes.map((n) => `
-      <div class="note">
-        <div>${escapeHtml(n.payload?.content || "")}</div>
-        <div class="row" style="margin-top:6px;">
-          <button class="btn btn-danger-text btn-sm" data-del="${escapeHtml(n.syncId)}" type="button">软删除</button>
+
+    <form id="editWorkForm" class="edit-work-box hidden">
+      <div class="form-grid">
+        <div class="field-group"><label style="margin-top:0;">标题 *</label><input id="editTitleInput" type="text" required value="${escapeHtml(p.title || "")}" /></div>
+        <div class="field-group"><label style="margin-top:0;">作者 / 创作者</label><input id="editAuthorInput" type="text" value="${escapeHtml(p.author || "")}" /></div>
+        <div class="field-group"><label style="margin-top:0;">媒介</label>
+          <select id="editMediaInput">${Object.entries(MEDIA_LABELS).map(([k, v]) => `<option value="${k}"${(p.mediaType || "book") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
         </div>
-      </div>`).join("") || `<div class="muted">暂无笔记</div>`}
-    <form id="inlineNoteForm" style="margin-top:16px;">
-      <label for="inlineNoteInput" style="margin-top:0;">追加笔记</label>
-      <textarea id="inlineNoteInput" placeholder="记录摘录、想法或灵光一现…"></textarea>
+        <div class="field-group"><label style="margin-top:0;">状态</label>
+          <select id="editStatusInput">${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}"${(p.status || "wishlist") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+        </div>
+        <div class="field-group"><label style="margin-top:0;">评分（0～10）</label><input id="editRatingInput" type="number" min="0" max="10" step="0.1" value="${p.rating != null ? escapeHtml(p.rating) : ""}" /></div>
+        <div class="field-group"><label style="margin-top:0;">标签（逗号分隔）</label><input id="editTagsInput" type="text" value="${escapeHtml((p.tags || []).join(", "))}" /></div>
+      </div>
+      <label>封面链接</label><input id="editCoverInput" type="url" value="${escapeHtml(p.coverUrl || "")}" />
+      <label>短评</label><textarea id="editCommentInput">${escapeHtml(p.shortComment || "")}</textarea>
+      <label>长评 / 读后感</label><textarea id="editReviewInput">${escapeHtml(p.review || "")}</textarea>
       <div class="row">
-        <button class="btn btn-primary btn-sm" type="submit">保存笔记并同步</button>
+        <button class="btn btn-primary btn-sm" type="submit">保存修改并同步</button>
+        <button id="cancelEditBookBtn" class="btn btn-ghost btn-sm" type="button">取消</button>
       </div>
     </form>
+
+    ${p.shortComment ? `<div class="note">${escapeHtml(p.shortComment)}</div>` : ""}
+    ${p.review ? `<div class="note">${escapeHtml(p.review)}</div>` : ""}
+
+    ${mindprint ? `<div class="ext-section"><h4 style="margin:0;font-size:14.5px;">六维心智模型</h4>${buildMindprintSvg(mindprint)}</div>` : ""}
+
+    <div class="ext-section">
+      <h4 style="margin:0 0 6px;font-size:14.5px;">笔记（${notes.length}）</h4>
+      ${notes.map((n) => `
+        <div class="note">
+          <div>${escapeHtml(n.payload?.content || "")}</div>
+          <div class="row" style="margin-top:6px;">
+            <button class="btn btn-danger-text btn-sm" data-del="${escapeHtml(n.syncId)}" type="button">软删除</button>
+          </div>
+        </div>`).join("") || `<div class="muted">暂无笔记</div>`}
+      <form id="inlineNoteForm" style="margin-top:16px;">
+        <label for="inlineNoteInput" style="margin-top:0;">追加笔记</label>
+        <textarea id="inlineNoteInput" placeholder="记录摘录、想法或灵光一现…"></textarea>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" type="submit">保存笔记并同步</button>
+        </div>
+      </form>
+    </div>
+
+    ${sessions.length ? `
+      <div class="ext-section">
+        <h4 style="margin:0;font-size:14.5px;">阅读打卡（共 ${totalMinutes} 分钟 · ${sessions.length} 次）</h4>
+        <div class="ext-grid">
+          ${sessions.map((s) => `<div class="ext-item"><strong>${escapeHtml(s.payload?.durationMinutes ?? 0)} 分钟</strong>${s.payload?.pagesRead ? ` · ${escapeHtml(s.payload.pagesRead)} 页` : ""}${s.payload?.thought ? `<div class="muted" style="margin-top:4px;">${escapeHtml(s.payload.thought)}</div>` : ""}</div>`).join("")}
+        </div>
+      </div>` : ""}
+
+    ${characters.length ? `
+      <div class="ext-section">
+        <h4 style="margin:0;font-size:14.5px;">人物角色谱（${characters.length}）</h4>
+        <div class="ext-grid">
+          ${characters.map((c) => `<div class="ext-item"><strong>${escapeHtml(c.payload?.name || "")}</strong>${c.payload?.roleTitle ? ` <span class="muted">· ${escapeHtml(c.payload.roleTitle)}</span>` : ""}${c.payload?.description ? `<div class="muted" style="margin-top:4px;">${escapeHtml(c.payload.description)}</div>` : ""}</div>`).join("")}
+        </div>
+      </div>` : ""}
+
+    ${outlines.length ? `
+      <div class="ext-section">
+        <h4 style="margin:0;font-size:14.5px;">章节大纲（${outlines.length}）</h4>
+        ${outlines.map((o) => `<div class="ext-item" style="margin-top:8px;"><strong>第 ${escapeHtml(o.payload?.chapterOrder ?? 1)} 章 · ${escapeHtml(o.payload?.title || "")}</strong><div class="muted" style="margin-top:3px;">${escapeHtml(o.payload?.summary || "")}</div></div>`).join("")}
+      </div>` : ""}
+
+    ${locations.length ? `
+      <div class="ext-section">
+        <h4 style="margin:0;font-size:14.5px;">空间地标（${locations.length}）</h4>
+        <div class="ext-grid">
+          ${locations.map((l) => `<div class="ext-item"><strong>${escapeHtml(l.payload?.name || "")}</strong> <span class="muted">${escapeHtml(l.payload?.locationType || "")}</span>${l.payload?.significance ? `<div class="muted" style="margin-top:4px;">${escapeHtml(l.payload.significance)}</div>` : ""}</div>`).join("")}
+        </div>
+      </div>` : ""}
+
+    ${tracks.length ? `
+      <div class="ext-section">
+        <h4 style="margin:0;font-size:14.5px;">关联音轨元数据（${tracks.length}）</h4>
+        ${tracks.map((t) => `<div class="ext-item" style="margin-top:6px;">${escapeHtml(t.payload?.trackOrder ?? 1)}. <strong>${escapeHtml(t.payload?.title || "")}</strong> <span class="muted">· ${escapeHtml(formatDurationMs(t.payload?.durationMs))}</span></div>`).join("")}
+      </div>` : ""}
   `;
+
+  $("toggleEditBookBtn").addEventListener("click", () => $("editWorkForm").classList.toggle("hidden"));
+  $("cancelEditBookBtn").addEventListener("click", () => $("editWorkForm").classList.add("hidden"));
+  $("editWorkForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = $("editTitleInput").value.trim();
+    if (!title) return banner("标题不能为空", "err");
+    const rawRating = $("editRatingInput").value.trim();
+    let rating = null;
+    if (rawRating !== "") {
+      const parsed = Number(rawRating);
+      if (Number.isNaN(parsed) || parsed < 0 || parsed > 10) return banner("评分需在 0～10 之间", "err");
+      rating = parsed;
+    }
+    const rawCover = $("editCoverInput").value.trim();
+    if (rawCover && !safeHttpUrl(rawCover)) return banner("封面链接仅支持 http:// 或 https://", "err");
+    const tags = $("editTagsInput").value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+    const now = Date.now();
+    queueLocalChange({
+      entityType: "books",
+      syncId: book.syncId,
+      baseRev: book.rev || 0,
+      updatedAtEpochMs: Math.max(now, (book.updatedAtEpochMs || 0) + 1),
+      deletedAtEpochMs: null,
+      payload: {
+        ...p,
+        title,
+        author: $("editAuthorInput").value.trim() || null,
+        mediaType: $("editMediaInput").value,
+        status: $("editStatusInput").value,
+        rating,
+        tags,
+        coverUrl: rawCover || null,
+        shortComment: $("editCommentInput").value.trim() || null,
+        review: $("editReviewInput").value.trim() || null,
+      },
+    });
+    renderWorks();
+    renderDetail(syncId);
+    banner(`已保存《${title}》修改，正在同步…`);
+    await syncNow();
+  });
 
   $("deleteBookBtn").addEventListener("click", async () => {
     if (!confirm(`确认软删除《${p.title || "未命名"}》？该删除会同步到其他设备。`)) return;
@@ -600,15 +803,40 @@ function toggleNewWorkPanel(show) {
 function exportMarkdown() {
   const books = liveRecords("books");
   const notes = liveRecords("notes");
-  const lines = ["# 阅痕 ReadTrace · Web 端导出", "", `> 作品 ${books.length} 部 · 笔记 ${notes.length} 条`, ""];
+  const mindprints = liveRecords("book_mindprints");
+  const sessions = liveRecords("reading_sessions");
+  const characters = liveRecords("book_characters");
+  const outlines = liveRecords("book_outlines");
+  const locations = liveRecords("book_locations");
+  const lines = ["# 阅痕 ReadTrace · Web 端导出", "", `> 作品 ${books.length} 部 · 笔记 ${notes.length} 条 · 心智 ${mindprints.length} 条 · 打卡 ${sessions.length} 次`, ""];
   for (const b of books) {
     const p = b.payload || {};
     lines.push(`## 《${p.title || "未命名"}》`, "", `- 创作者：${p.author || "未知"}`, `- 媒介：${MEDIA_LABELS[p.mediaType] || p.mediaType || "书籍"}`, `- 状态：${STATUS_LABELS[p.status] || p.status || ""}`);
+    if (p.rating != null) lines.push(`- 评分：${formatRating(p.rating)}`);
+    const bs = sessions.filter((s) => s.payload?.bookSyncId === b.syncId);
+    if (bs.length) lines.push(`- 阅读打卡：${bs.reduce((a, x) => a + Number(x.payload?.durationMinutes || 0), 0)} 分钟（${bs.length} 次）`);
+    const mp = mindprints.find((m) => m.payload?.bookSyncId === b.syncId)?.payload;
+    if (mp) lines.push(`- 六维心智：思想 ${mp.depthScore} / 文笔 ${mp.artistryScore} / 情感 ${mp.emotionScore} / 逻辑 ${mp.logicScore} / 门槛 ${mp.difficultyScore} / 治愈 ${mp.healingScore}`);
     if (p.shortComment) lines.push("", `> ${p.shortComment}`);
     const bn = notes.filter((n) => n.payload?.bookSyncId === b.syncId);
     if (bn.length) {
       lines.push("", "### 笔记");
       for (const n of bn) lines.push(`> ${n.payload?.content || ""}`, "");
+    }
+    const bc = characters.filter((c) => c.payload?.bookSyncId === b.syncId);
+    if (bc.length) {
+      lines.push("", "### 人物");
+      for (const c of bc) lines.push(`- **${c.payload?.name || ""}**${c.payload?.roleTitle ? `（${c.payload.roleTitle}）` : ""}${c.payload?.description ? `：${c.payload.description}` : ""}`);
+    }
+    const bo = outlines.filter((o) => o.payload?.bookSyncId === b.syncId).sort((a, x) => (a.payload?.chapterOrder ?? 0) - (x.payload?.chapterOrder ?? 0));
+    if (bo.length) {
+      lines.push("", "### 大纲");
+      for (const o of bo) lines.push(`- 第 ${o.payload?.chapterOrder ?? 1} 章 ${o.payload?.title || ""}：${o.payload?.summary || ""}`);
+    }
+    const bl = locations.filter((l) => l.payload?.bookSyncId === b.syncId);
+    if (bl.length) {
+      lines.push("", "### 地标");
+      for (const l of bl) lines.push(`- ${l.payload?.name || ""}（${l.payload?.locationType || ""}）`);
     }
     lines.push("", "---", "");
   }
@@ -640,6 +868,11 @@ syncConnSummary();
 // 事件绑定
 document.querySelectorAll("[data-auth-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchAuthTab(btn.dataset.authTab));
+});
+$("forgotPwBtn")?.addEventListener("click", () => {
+  switchAuthTab("otp");
+  banner("请使用邮箱验证码登录，登录后在「账号与安全 → 安全设置」中重设密码");
+  $("otpEmailInput").focus();
 });
 document.querySelectorAll("[data-acc-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchAccountTab(btn.dataset.accTab));

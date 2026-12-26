@@ -38,8 +38,8 @@
       <div class="auth-hero">
         <span class="seal-mark lg" aria-hidden="true">阅</span>
         <div>
-          <h2>登录阅痕</h2>
-          <p>与手机端实时同步藏库与随想</p>
+          <h2 id="authCardTitle">登录阅痕</h2>
+          <p id="authCardSubtitle">与手机端实时同步藏库与随想</p>
         </div>
       </div>
 
@@ -84,7 +84,7 @@
         <div style="margin-top:18px;">
           <button id="pwLoginBtn" class="btn btn-primary btn-block" type="submit">密码登录</button>
         </div>
-        <p class="fine-print" style="margin:12px 0 0;">忘记密码或未设密码时，可切回「验证码」登录后在账号设置中重设。</p>
+        <p class="fine-print" style="margin:12px 0 0;">忘记密码或未设密码时，<button id="forgotPwBtn" class="btn-inline-link" type="button">用验证码登录重设</button>。</p>
       </form>
 
       <!-- 模式 3：邀请码注册 -->
