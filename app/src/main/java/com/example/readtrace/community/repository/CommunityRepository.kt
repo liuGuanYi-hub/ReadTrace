@@ -7,6 +7,7 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookStatus
 import com.example.readtrace.model.MediaType
+import com.example.readtrace.sync.CloudSyncEngine
 import com.example.readtrace.util.ContentRepoClient
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,19 +19,105 @@ object CommunityRepository {
     private val memoryExhibitions = mutableListOf<CommunityExhibition>()
     private val memoryComments = mutableMapOf<String, MutableList<CommunityComment>>()
     private var isInitialized = false
+    private val SEED_COMMENT_IDS = setOf("c-1", "c-2", "c-3")
 
     // ===== 用户行为持久化（P38-G4）：点赞/留言/发布展厅落 SharedPreferences，进程重启不再丢失 =====
     private const val PREFS_NAME = "readtrace_community_user"
     private const val KEY_LIKED = "liked_exhibition_ids"
     private const val KEY_COMMENTS = "user_comments"
     private const val KEY_PUBLISHED = "published_exhibitions"
-    private const val USER_EXHIBITION_PREFIX = "user-"
+    const val USER_EXHIBITION_PREFIX = "user-"
 
     private var appContext: Context? = null
 
     private fun userPrefs(context: Context? = null): android.content.SharedPreferences? =
         (appContext ?: context?.applicationContext?.also { appContext = it })
             ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    @Synchronized
+    fun ensureLoaded(context: Context) {
+        if (appContext == null) appContext = context.applicationContext
+        if (!isInitialized) {
+            ensureSeedData()
+        }
+    }
+
+    @Synchronized
+    fun getLikedExhibitionIds(context: Context): Set<String> {
+        ensureLoaded(context)
+        return memoryExhibitions.filter { it.isLiked }.map { it.id }.toSet()
+    }
+
+    @Synchronized
+    fun applySyncedLikes(context: Context, likedIds: Set<String>) {
+        ensureLoaded(context)
+        memoryExhibitions.forEach { ex -> ex.isLiked = ex.id in likedIds }
+        val prefs = userPrefs(context) ?: return
+        prefs.edit().putStringSet(KEY_LIKED, likedIds.toSet()).apply()
+    }
+
+    @Synchronized
+    fun getUserPublishedExhibitions(context: Context): List<CommunityExhibition> {
+        ensureLoaded(context)
+        return memoryExhibitions.filter { it.id.startsWith(USER_EXHIBITION_PREFIX) }.toList()
+    }
+
+    @Synchronized
+    fun upsertSyncedExhibition(context: Context, exhibition: CommunityExhibition) {
+        ensureLoaded(context)
+        val idx = memoryExhibitions.indexOfFirst { it.id == exhibition.id }
+        if (idx >= 0) {
+            val prev = memoryExhibitions[idx]
+            memoryExhibitions[idx] = exhibition.copy(
+                isLiked = prev.isLiked,
+                commentCount = maxOf(prev.commentCount, exhibition.commentCount),
+            )
+        } else {
+            memoryExhibitions.add(0, exhibition)
+        }
+        persistPublished(context)
+    }
+
+    @Synchronized
+    fun removeSyncedExhibition(context: Context, exhibitionId: String): Boolean {
+        ensureLoaded(context)
+        val removed = memoryExhibitions.removeAll { it.id == exhibitionId && it.id.startsWith(USER_EXHIBITION_PREFIX) }
+        if (removed) persistPublished(context)
+        return removed
+    }
+
+    @Synchronized
+    fun getUserComments(context: Context): List<CommunityComment> {
+        ensureLoaded(context)
+        return memoryComments.values.flatten().filter { it.id !in SEED_COMMENT_IDS }
+    }
+
+    @Synchronized
+    fun upsertSyncedComment(context: Context, comment: CommunityComment) {
+        ensureLoaded(context)
+        val list = memoryComments.getOrPut(comment.exhibitionId) { mutableListOf() }
+        val idx = list.indexOfFirst { it.id == comment.id }
+        if (idx >= 0) {
+            list[idx] = comment
+        } else {
+            list.add(0, comment)
+            getExhibitionById(comment.exhibitionId)?.let { it.commentCount += 1 }
+        }
+        persistComments(context)
+    }
+
+    @Synchronized
+    fun removeSyncedComment(context: Context, commentId: String): Boolean {
+        ensureLoaded(context)
+        var removed = false
+        memoryComments.values.forEach { list ->
+            if (list.removeAll { it.id == commentId && it.id !in SEED_COMMENT_IDS }) {
+                removed = true
+            }
+        }
+        if (removed) persistComments(context)
+        return removed
+    }
 
     fun getExhibitions(category: String = "全部", query: String = ""): List<CommunityExhibition> {
         ensureSeedData()
@@ -67,6 +154,7 @@ object CommunityRepository {
         val exhibition = getExhibitionById(id) ?: return false
         exhibition.isLiked = !exhibition.isLiked
         persistLikes(context)
+        (context?.applicationContext ?: appContext)?.let { CloudSyncEngine.notifyLocalDataChanged(it) }
         return exhibition.isLiked
     }
 
@@ -89,6 +177,7 @@ object CommunityRepository {
         // 同步递增展厅留言计数（此前恒为种子值，P38-G4 顺带修复）
         getExhibitionById(exhibitionId)?.let { it.commentCount += 1 }
         persistComments(context)
+        (context?.applicationContext ?: appContext)?.let { CloudSyncEngine.notifyLocalDataChanged(it) }
         return comment
     }
 
@@ -119,6 +208,7 @@ object CommunityRepository {
         )
         memoryExhibitions.add(0, exhibition)
         persistPublished(context)
+        (context?.applicationContext ?: appContext)?.let { CloudSyncEngine.notifyLocalDataChanged(it) }
         return exhibition
     }
 
@@ -354,31 +444,42 @@ object CommunityRepository {
                 if (ex.id in liked) ex.isLiked = true
             }
         }
-        // 2. 用户发布的展厅回放（user- 前缀）
+        // 2. 用户发布的展厅回放（user- 前缀，去重避免重复追加）
         prefs.getString(KEY_PUBLISHED, null)?.let { json ->
             runCatching {
                 val arr = JSONArray(json)
                 for (i in 0 until arr.length()) {
-                    runCatching { memoryExhibitions.add(0, parseExhibition(arr.getJSONObject(i))) }
+                    runCatching {
+                        val ex = parseExhibition(arr.getJSONObject(i))
+                        if (memoryExhibitions.none { it.id == ex.id }) {
+                            memoryExhibitions.add(0, ex)
+                        }
+                    }
                 }
             }
         }
-        // 3. 用户留言回放
+        // 3. 用户留言回放（按 id 去重，跳过种子评论）
         prefs.getString(KEY_COMMENTS, null)?.let { json ->
             runCatching {
                 val arr = JSONArray(json)
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
-                    memoryComments.getOrPut(obj.optString("exhibitionId")) { mutableListOf() }.add(
-                        CommunityComment(
-                            id = obj.optString("id"),
-                            exhibitionId = obj.optString("exhibitionId"),
-                            userName = obj.optString("userName"),
-                            userAvatar = obj.optString("userAvatar"),
-                            content = obj.optString("content"),
-                            createdAt = obj.optString("createdAt"),
-                        ),
-                    )
+                    val commentId = obj.optString("id")
+                    if (commentId.isBlank() || commentId in SEED_COMMENT_IDS) continue
+                    val exId = obj.optString("exhibitionId")
+                    val list = memoryComments.getOrPut(exId) { mutableListOf() }
+                    if (list.none { it.id == commentId }) {
+                        list.add(
+                            CommunityComment(
+                                id = commentId,
+                                exhibitionId = exId,
+                                userName = obj.optString("userName"),
+                                userAvatar = obj.optString("userAvatar"),
+                                content = obj.optString("content"),
+                                createdAt = obj.optString("createdAt"),
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -392,7 +493,11 @@ object CommunityRepository {
     private fun persistComments(context: Context? = null) {
         val prefs = userPrefs(context) ?: return
         val arr = JSONArray()
-        memoryComments.values.forEach { list -> list.forEach { c -> arr.put(commentToJson(c)) } }
+        memoryComments.values.forEach { list ->
+            list.forEach { c ->
+                if (c.id !in SEED_COMMENT_IDS) arr.put(commentToJson(c))
+            }
+        }
         prefs.edit().putString(KEY_COMMENTS, arr.toString()).apply()
     }
 

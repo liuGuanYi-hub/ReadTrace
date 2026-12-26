@@ -104,6 +104,10 @@ class CloudAuthActivity : AppCompatActivity() {
     // 已登录视图
     private lateinit var layoutCloudLoggedInSection: LinearLayout
     private lateinit var cloudPassPreviewCard: CuratorPassCardView
+    private lateinit var tvScopeBooksCount: TextView
+    private lateinit var tvScopeNotesCount: TextView
+    private lateinit var tvScopeExhibitionsCount: TextView
+    private lateinit var tvScopePrefsState: TextView
     private lateinit var tvCloudSyncDetail: TextView
     private lateinit var btnCloudSyncNow: TextView
     private lateinit var etCloudNickname: EditText
@@ -203,6 +207,10 @@ class CloudAuthActivity : AppCompatActivity() {
 
         layoutCloudLoggedInSection = findViewById(R.id.layoutCloudLoggedInSection)
         cloudPassPreviewCard = findViewById(R.id.cloudPassPreviewCard)
+        tvScopeBooksCount = findViewById(R.id.tvScopeBooksCount)
+        tvScopeNotesCount = findViewById(R.id.tvScopeNotesCount)
+        tvScopeExhibitionsCount = findViewById(R.id.tvScopeExhibitionsCount)
+        tvScopePrefsState = findViewById(R.id.tvScopePrefsState)
         tvCloudSyncDetail = findViewById(R.id.tvCloudSyncDetail)
         btnCloudSyncNow = findViewById(R.id.btnCloudSyncNow)
         etCloudNickname = findViewById(R.id.etCloudNickname)
@@ -786,6 +794,16 @@ class CloudAuthActivity : AppCompatActivity() {
                 append("上次同步：").append(timeStr).append('\n')
                 append("同步游标：#").append(CloudAuthManager.lastCursor(this@CloudAuthActivity)).append('\n')
                 append(if (err.isNullOrBlank()) summary else "最近异常：$err")
+            }
+            com.example.readtrace.util.AppExecutors.io.execute {
+                val counts = CloudSyncEngine.readScopeCounts(this)
+                com.example.readtrace.util.AppExecutors.onMain {
+                    if (isFinishing || isDestroyed) return@onMain
+                    tvScopeBooksCount.text = counts.books.toString()
+                    tvScopeNotesCount.text = counts.notes.toString()
+                    tvScopeExhibitionsCount.text = counts.exhibitions.toString()
+                    tvScopePrefsState.text = if (counts.preferencesSynced) "已同步" else "待同步"
+                }
             }
             loadSessions()
         }

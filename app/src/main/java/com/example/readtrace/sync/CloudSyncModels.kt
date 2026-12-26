@@ -1,5 +1,7 @@
 package com.example.readtrace.sync
 
+import com.example.readtrace.community.model.CommunityComment
+import com.example.readtrace.community.model.CommunityExhibition
 import com.example.readtrace.model.AudioTrackItem
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookCharacter
@@ -36,6 +38,11 @@ object CloudSyncModels {
     const val ENTITY_BOOK_MINDPRINTS = "book_mindprints"
     const val ENTITY_AUDIO_TRACKS = "audio_tracks"
     const val ENTITY_CURATOR_FAVORITES = "curator_favorites"
+    const val ENTITY_USER_SETTINGS = "user_settings"
+    const val ENTITY_EXHIBITIONS = "exhibitions"
+    const val ENTITY_EXHIBITION_COMMENTS = "exhibition_comments"
+
+    const val GLOBAL_SETTINGS_SYNC_ID = "pref-global"
 
     val CHILD_ENTITY_TYPES: List<String> = listOf(
         ENTITY_NOTES,
@@ -48,8 +55,25 @@ object CloudSyncModels {
         ENTITY_CURATOR_FAVORITES,
     )
 
-    val ALL_ENTITY_TYPES: List<String> = listOf(ENTITY_BOOKS) + CHILD_ENTITY_TYPES
+    val GLOBAL_ENTITY_TYPES: List<String> = listOf(
+        ENTITY_USER_SETTINGS,
+        ENTITY_EXHIBITIONS,
+        ENTITY_EXHIBITION_COMMENTS,
+    )
+
+    val ALL_ENTITY_TYPES: List<String> = listOf(ENTITY_BOOKS) + CHILD_ENTITY_TYPES + GLOBAL_ENTITY_TYPES
     const val MAX_CONFLICT_RETRIES = 3
+
+    fun safeSyncIdFor(rawId: String): String = clampSyncId(rawId.trim())
+
+    data class SyncedUserSettings(
+        val themeStyleId: Int = 1,
+        val nightMode: Int = -1,
+        val quietMode: Boolean = true,
+        val libraryGridView: Boolean = false,
+        val hubGridViews: Map<String, Boolean> = emptyMap(),
+        val likedExhibitionIds: Set<String> = emptySet(),
+    )
 
     private const val MIN_BACKOFF_MS = 60_000L
     private const val MAX_BACKOFF_MS = 15L * 60_000L
@@ -127,7 +151,16 @@ object CloudSyncModels {
         val extraTombstones: MutableMap<String, MutableMap<String, EntityMeta>> = linkedMapOf(),
         /** 乱序先到达、父级 books 尚未落盘的子记录暂存队列（key = "entityType\u001fsyncId"） */
         val orphanedChildren: MutableMap<String, OrphanRecord> = linkedMapOf(),
+        /** 非 SQLite 的跨端实体元数据（user_settings / exhibitions / exhibition_comments） */
+        val globalMetas: MutableMap<String, MutableMap<String, EntityMeta>> = linkedMapOf(),
+        val globalTombstones: MutableMap<String, MutableMap<String, EntityMeta>> = linkedMapOf(),
     ) {
+        fun globalMetasFor(entityType: String): MutableMap<String, EntityMeta> =
+            globalMetas.getOrPut(entityType) { linkedMapOf() }
+
+        fun globalTombstonesFor(entityType: String): MutableMap<String, EntityMeta> =
+            globalTombstones.getOrPut(entityType) { linkedMapOf() }
+
         fun metasFor(entityType: String): MutableMap<Long, EntityMeta> = when (entityType) {
             ENTITY_BOOKS -> booksByLocalId
             ENTITY_NOTES -> notesByLocalId
@@ -170,7 +203,7 @@ object CloudSyncModels {
         }
 
         fun toJson(): String = JSONObject().apply {
-            put("version", 2)
+            put("version", 3)
             put("cursor", cursor)
             put("books", serializeMetaMap(booksByLocalId))
             put("notes", serializeMetaMap(notesByLocalId))
@@ -188,6 +221,22 @@ object CloudSyncModels {
                 "extraTombstones",
                 JSONObject().apply {
                     extraTombstones.forEach { (et, map) ->
+                        if (map.isNotEmpty()) put(et, serializeTombstoneMap(map))
+                    }
+                },
+            )
+            put(
+                "globalMetas",
+                JSONObject().apply {
+                    globalMetas.forEach { (et, map) ->
+                        if (map.isNotEmpty()) put(et, serializeTombstoneMap(map))
+                    }
+                },
+            )
+            put(
+                "globalTombstones",
+                JSONObject().apply {
+                    globalTombstones.forEach { (et, map) ->
                         if (map.isNotEmpty()) put(et, serializeTombstoneMap(map))
                     }
                 },
@@ -267,6 +316,24 @@ object CloudSyncModels {
                             val map = linkedMapOf<String, EntityMeta>()
                             parseTombstoneMap(extras.optJSONObject(et), map)
                             if (map.isNotEmpty()) store.extraTombstones[et] = map
+                        }
+                    }
+                    root.optJSONObject("globalMetas")?.let { globals ->
+                        val keys = globals.keys()
+                        while (keys.hasNext()) {
+                            val et = keys.next()
+                            val map = linkedMapOf<String, EntityMeta>()
+                            parseTombstoneMap(globals.optJSONObject(et), map)
+                            if (map.isNotEmpty()) store.globalMetas[et] = map
+                        }
+                    }
+                    root.optJSONObject("globalTombstones")?.let { globals ->
+                        val keys = globals.keys()
+                        while (keys.hasNext()) {
+                            val et = keys.next()
+                            val map = linkedMapOf<String, EntityMeta>()
+                            parseTombstoneMap(globals.optJSONObject(et), map)
+                            if (map.isNotEmpty()) store.globalTombstones[et] = map
                         }
                     }
                     root.optJSONArray("orphans")?.let { arr ->
@@ -670,6 +737,160 @@ object CloudSyncModels {
 
     fun extractBookSyncId(payloadJson: String): String =
         parseObj(payloadJson).optString("bookSyncId").trim()
+
+    // --------------------------------------------------------- 跨端偏好与个人展厅 Payload
+
+    /** 仅序列化安全 UI 偏好；严禁写入密钥、Token 或 WebDAV 密码 */
+    fun userSettingsPayloadJson(settings: SyncedUserSettings): String = JSONObject().apply {
+        put("themeStyleId", settings.themeStyleId.coerceIn(1, 4))
+        put("nightMode", settings.nightMode)
+        put("quietMode", settings.quietMode)
+        put("libraryGridView", settings.libraryGridView)
+        put(
+            "hubGridViews",
+            JSONObject().apply {
+                settings.hubGridViews.toSortedMap().forEach { (k, v) -> put(k, v) }
+            },
+        )
+        put("likedExhibitionIds", JSONArray(settings.likedExhibitionIds.toSortedSet().toList()))
+    }.toString()
+
+    fun userSettingsFromPayload(payloadJson: String): SyncedUserSettings {
+        val obj = parseObj(payloadJson)
+        val hubMap = linkedMapOf<String, Boolean>()
+        obj.optJSONObject("hubGridViews")?.let { hubs ->
+            val keys = hubs.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                if (k.isNotBlank()) hubMap[k] = hubs.optBoolean(k, false)
+            }
+        }
+        val liked = linkedSetOf<String>()
+        obj.optJSONArray("likedExhibitionIds")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val id = arr.optString(i).trim()
+                if (id.isNotEmpty()) liked.add(id)
+            }
+        }
+        return SyncedUserSettings(
+            themeStyleId = obj.optInt("themeStyleId", 1).coerceIn(1, 4),
+            nightMode = obj.optInt("nightMode", -1),
+            quietMode = obj.optBoolean("quietMode", true),
+            libraryGridView = obj.optBoolean("libraryGridView", false),
+            hubGridViews = hubMap,
+            likedExhibitionIds = liked,
+        )
+    }
+
+    fun exhibitionPayloadJson(e: CommunityExhibition): String = JSONObject().apply {
+        put("id", e.id)
+        put("authorName", e.authorName)
+        put("authorAvatar", e.authorAvatar)
+        put("title", e.title)
+        put("themeDescription", e.themeDescription)
+        put("tags", JSONArray(e.tags))
+        put("likeCount", e.likeCount)
+        put("isLiked", e.isLiked)
+        put("commentCount", e.commentCount)
+        put("createdAt", e.createdAt)
+        put("featuredTheme", e.featuredTheme)
+        put(
+            "curatedBooks",
+            JSONArray().apply {
+                e.curatedBooks.forEach { b ->
+                    put(
+                        JSONObject().apply {
+                            put("id", b.id)
+                            put("title", b.title)
+                            put("author", b.author.orEmpty())
+                            put("category", b.category.orEmpty())
+                            if (b.rating != null) put("rating", b.rating)
+                            put("status", b.status.databaseValue)
+                            put("mediaType", b.mediaType.databaseValue)
+                            put("shortComment", b.shortComment.orEmpty())
+                            put("review", b.review.orEmpty())
+                        },
+                    )
+                }
+            },
+        )
+    }.toString()
+
+    fun exhibitionFromPayload(payloadJson: String): CommunityExhibition? {
+        val obj = parseObj(payloadJson)
+        val id = obj.optString("id").trim()
+        val title = obj.optString("title").trim()
+        if (id.isEmpty() || title.isEmpty()) return null
+        val books = buildList {
+            obj.optJSONArray("curatedBooks")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val b = arr.optJSONObject(i) ?: continue
+                    val bTitle = b.optString("title").trim()
+                    if (bTitle.isEmpty()) continue
+                    add(
+                        Book(
+                            id = b.optLong("id", 0L),
+                            title = bTitle,
+                            author = b.optString("author").takeIf { it.isNotEmpty() },
+                            category = b.optString("category").takeIf { it.isNotEmpty() },
+                            rating = if (b.has("rating") && !b.isNull("rating")) b.optDouble("rating") else null,
+                            status = BookStatus.fromDatabaseValue(b.optString("status")),
+                            mediaType = MediaType.fromDatabaseValue(b.optString("mediaType")),
+                            shortComment = b.optString("shortComment").takeIf { it.isNotEmpty() },
+                            review = b.optString("review").takeIf { it.isNotEmpty() },
+                        ),
+                    )
+                }
+            }
+        }
+        val tags = buildList {
+            obj.optJSONArray("tags")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val t = arr.optString(i).trim()
+                    if (t.isNotEmpty()) add(t)
+                }
+            }
+        }
+        return CommunityExhibition(
+            id = id,
+            authorName = obj.optString("authorName", "本地访客"),
+            authorAvatar = obj.optString("authorAvatar", "枭"),
+            title = title,
+            themeDescription = obj.optString("themeDescription", ""),
+            curatedBooks = books,
+            tags = tags,
+            likeCount = obj.optInt("likeCount", 1),
+            isLiked = obj.optBoolean("isLiked", true),
+            commentCount = obj.optInt("commentCount", 0),
+            createdAt = obj.optString("createdAt", ""),
+            featuredTheme = obj.optString("featuredTheme", "星空漫想"),
+        )
+    }
+
+    fun exhibitionCommentPayloadJson(c: CommunityComment): String = JSONObject().apply {
+        put("id", c.id)
+        put("exhibitionId", c.exhibitionId)
+        put("userName", c.userName)
+        put("userAvatar", c.userAvatar)
+        put("content", c.content)
+        put("createdAt", c.createdAt)
+    }.toString()
+
+    fun exhibitionCommentFromPayload(payloadJson: String): CommunityComment? {
+        val obj = parseObj(payloadJson)
+        val id = obj.optString("id").trim()
+        val exId = obj.optString("exhibitionId").trim()
+        val content = obj.optString("content").trim()
+        if (id.isEmpty() || exId.isEmpty() || content.isEmpty()) return null
+        return CommunityComment(
+            id = id,
+            exhibitionId = exId,
+            userName = obj.optString("userName", "本地访客"),
+            userAvatar = obj.optString("userAvatar", "叶"),
+            content = content,
+            createdAt = obj.optString("createdAt", ""),
+        )
+    }
 
     fun stableHash(raw: String): String {
         val md = MessageDigest.getInstance("SHA-256")

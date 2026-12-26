@@ -1,5 +1,7 @@
 package com.example.readtrace.sync
 
+import com.example.readtrace.community.model.CommunityComment
+import com.example.readtrace.community.model.CommunityExhibition
 import com.example.readtrace.model.AudioTrackItem
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookCharacter
@@ -185,5 +187,58 @@ class CloudSyncModelsTest {
         assertEquals(120_000L, CloudSyncModels.computeBackoffMs(2))
         assertEquals(240_000L, CloudSyncModels.computeBackoffMs(3))
         assertEquals(900_000L, CloudSyncModels.computeBackoffMs(10))
+    }
+
+    @Test
+    fun userSettingsAndExhibitionPayloadsRoundTripWithoutSecrets() {
+        val settings = CloudSyncModels.SyncedUserSettings(
+            themeStyleId = 3,
+            nightMode = 2,
+            quietMode = false,
+            libraryGridView = true,
+            hubGridViews = mapOf("book" to true, "movie" to false),
+            likedExhibitionIds = setOf("ex-001", "user-abc"),
+        )
+        val settingsJson = CloudSyncModels.userSettingsPayloadJson(settings)
+        assertTrue(!settingsJson.contains("apiKey") && !settingsJson.contains("password") && !settingsJson.contains("token"))
+        val restoredSettings = CloudSyncModels.userSettingsFromPayload(settingsJson)
+        assertEquals(3, restoredSettings.themeStyleId)
+        assertEquals(2, restoredSettings.nightMode)
+        assertEquals(false, restoredSettings.quietMode)
+        assertEquals(true, restoredSettings.libraryGridView)
+        assertEquals(true, restoredSettings.hubGridViews["book"])
+        assertEquals(setOf("ex-001", "user-abc"), restoredSettings.likedExhibitionIds)
+
+        val ex = CommunityExhibition(
+            id = "user-ex-01",
+            authorName = "清风",
+            authorAvatar = "阅",
+            title = "冬日书单",
+            themeDescription = "炉边夜读",
+            curatedBooks = listOf(Book(id = 7, title = "雪国", author = "川端康成", rating = 9.0, status = BookStatus.FINISHED)),
+            tags = listOf("日本文学"),
+            likeCount = 1,
+            isLiked = true,
+            commentCount = 2,
+            createdAt = "2026-12-27 01:30",
+            featuredTheme = "暖木书房",
+        )
+        val exBack = CloudSyncModels.exhibitionFromPayload(CloudSyncModels.exhibitionPayloadJson(ex))!!
+        assertEquals("user-ex-01", exBack.id)
+        assertEquals("冬日书单", exBack.title)
+        assertEquals(1, exBack.curatedBooks.size)
+        assertEquals("雪国", exBack.curatedBooks.first().title)
+
+        val comment = CommunityComment("uc-99", "ex-001", "林间", "星", "写得真好", "2026-12-27 01:31")
+        val cBack = CloudSyncModels.exhibitionCommentFromPayload(CloudSyncModels.exhibitionCommentPayloadJson(comment))!!
+        assertEquals("uc-99", cBack.id)
+        assertEquals("ex-001", cBack.exhibitionId)
+        assertEquals("写得真好", cBack.content)
+
+        val store = CloudSyncModels.CloudSyncStore(cursor = 99L)
+        store.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID] =
+            CloudSyncModels.EntityMeta(CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID, rev = 3L, updatedAtEpochMs = 5000L, lastSyncedHash = "xyz")
+        val storeBack = CloudSyncModels.CloudSyncStore.fromJson(store.toJson())
+        assertEquals(3L, storeBack.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID]?.rev)
     }
 }

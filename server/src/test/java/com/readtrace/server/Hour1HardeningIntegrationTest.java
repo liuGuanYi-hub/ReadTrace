@@ -172,4 +172,52 @@ class Hour1HardeningIntegrationTest {
                 .andExpect(jsonPath("$.byEntity.books.tombstoneCount").value(1))
                 .andExpect(jsonPath("$.byEntity.notes.activeCount").value(1));
     }
+
+    @Test
+    void syncPushAcceptsPhase5SettingsAndExhibitionEntities() throws Exception {
+        String token = login("phase5-sync@example.com");
+
+        mockMvc.perform(post("/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "cursor": 0,
+                                  "changes": [
+                                    {
+                                      "entityType": "user_settings",
+                                      "syncId": "pref-global",
+                                      "baseRev": 0,
+                                      "updatedAtEpochMs": 2000,
+                                      "payload": { "themeStyleId": 2, "nightMode": -1, "quietMode": true, "libraryGridView": true, "likedExhibitionIds": ["ex-001"] }
+                                    },
+                                    {
+                                      "entityType": "exhibitions",
+                                      "syncId": "user-ex-1",
+                                      "baseRev": 0,
+                                      "updatedAtEpochMs": 2100,
+                                      "payload": { "id": "user-ex-1", "title": "冬日书单", "authorName": "林间", "themeDescription": "暖茶与书", "tags": ["哲学"], "curatedBooks": [] }
+                                    },
+                                    {
+                                      "entityType": "exhibition_comments",
+                                      "syncId": "uc-1",
+                                      "baseRev": 0,
+                                      "updatedAtEpochMs": 2200,
+                                      "payload": { "id": "uc-1", "exhibitionId": "ex-001", "userName": "林间", "userAvatar": "星", "content": "同感", "createdAt": "2026-12-27 01:30" }
+                                    }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted.length()").value(3))
+                .andExpect(jsonPath("$.conflicts.length()").value(0))
+                .andExpect(jsonPath("$.serverCursor").value(3));
+
+        mockMvc.perform(get("/sync/stats")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.byEntity.user_settings.activeCount").value(1))
+                .andExpect(jsonPath("$.byEntity.exhibitions.activeCount").value(1))
+                .andExpect(jsonPath("$.byEntity.exhibition_comments.activeCount").value(1));
+    }
 }

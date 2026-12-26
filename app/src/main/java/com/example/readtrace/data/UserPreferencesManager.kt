@@ -3,6 +3,7 @@ package com.example.readtrace.data
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import com.example.readtrace.model.MediaType
+import com.example.readtrace.sync.CloudSyncEngine
 
 /**
  * 🎛️ 全局用户偏好集中管理器 (UserPreferencesManager)
@@ -39,6 +40,7 @@ object UserPreferencesManager {
             .edit()
             .putInt(KEY_NIGHT_MODE, mode)
             .apply()
+        notifySettingsChanged(context)
     }
 
     /** 全局主题风格编号：1=素墨温纸（默认），2=宣纸苔绿，3=素纸墨炭，4=雾石茶灰 */
@@ -51,6 +53,7 @@ object UserPreferencesManager {
             .edit()
             .putInt(KEY_THEME_STYLE, styleId)
             .apply()
+        notifySettingsChanged(context)
     }
 
     // --- 🤫 安静模式 (readtrace_prefs) ---
@@ -70,6 +73,7 @@ object UserPreferencesManager {
             .edit()
             .putBoolean(KEY_QUIET_MODE, quiet)
             .apply()
+        notifySettingsChanged(context)
     }
 
     // --- 🗂️ 视图模式 (readtrace_prefs) ---
@@ -83,6 +87,7 @@ object UserPreferencesManager {
             .edit()
             .putBoolean(KEY_PREFIX_GRID_LIBRARY, isGrid)
             .apply()
+        notifySettingsChanged(context)
     }
 
     fun isHubGridView(context: Context, mediaType: MediaType): Boolean =
@@ -94,6 +99,13 @@ object UserPreferencesManager {
             .edit()
             .putBoolean(KEY_PREFIX_GRID_HUB + mediaType.databaseValue, isGrid)
             .apply()
+        notifySettingsChanged(context)
+    }
+
+    private fun notifySettingsChanged(context: Context) {
+        if (!CloudSyncEngine.isApplyingRemotePreferences) {
+            runCatching { CloudSyncEngine.notifyLocalDataChanged(context) }
+        }
     }
 
     // --- 📜 版本纪要 (readtrace_version_prefs) ---

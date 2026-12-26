@@ -4,11 +4,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.RemoteAuthProviders
+import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.data.BookDao
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.data.MindprintDao
 import com.example.readtrace.data.NoteDao
 import com.example.readtrace.data.UserPreferencesManager
+import com.example.readtrace.model.MediaType
 import com.example.readtrace.sync.CloudSyncModels.CloudSyncStore
 import com.example.readtrace.sync.CloudSyncModels.ConflictResolution
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_AUDIO_TRACKS
@@ -18,9 +20,14 @@ import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_LOCATIONS
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_MINDPRINTS
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_OUTLINES
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_CURATOR_FAVORITES
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_EXHIBITIONS
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_EXHIBITION_COMMENTS
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_NOTES
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_READING_SESSIONS
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_USER_SETTINGS
 import com.example.readtrace.sync.CloudSyncModels.EntityMeta
+import com.example.readtrace.sync.CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID
+import com.example.readtrace.sync.CloudSyncModels.SyncedUserSettings
 import com.example.readtrace.util.AppExecutors
 import com.example.readtrace.util.BackupHelper
 import java.io.File
@@ -51,10 +58,34 @@ object CloudSyncEngine {
     @Volatile
     private var consecutiveAutoFailures: Int = 0
 
+    @Volatile
+    var isApplyingRemotePreferences: Boolean = false
+        private set
+
     private const val META_FILE_NAME = "cloud_sync_meta.json"
     private const val DEBOUNCE_DELAY_MS = 2_500L
     private const val MAX_PUSH_BATCH = 200
     private const val PULL_LIMIT = 200
+
+    data class SyncScopeCounts(
+        val books: Int,
+        val notes: Int,
+        val exhibitions: Int,
+        val comments: Int,
+        val preferencesSynced: Boolean,
+    )
+
+    fun readScopeCounts(context: Context): SyncScopeCounts {
+        val appContext = context.applicationContext
+        val dbHelper = BookDatabaseHelper.getInstance(appContext)
+        val books = runCatching { dbHelper.getTotalBooksCount() }.getOrDefault(0)
+        val notes = runCatching { dbHelper.getTotalNotesCount() }.getOrDefault(0)
+        val exhibitions = runCatching { CommunityRepository.getUserPublishedExhibitions(appContext).size }.getOrDefault(0)
+        val comments = runCatching { CommunityRepository.getUserComments(appContext).size }.getOrDefault(0)
+        val store = loadStore(appContext)
+        val prefsSynced = store.globalMetasFor(ENTITY_USER_SETTINGS)[GLOBAL_SETTINGS_SYNC_ID]?.rev?.let { it > 0L } == true
+        return SyncScopeCounts(books, notes, exhibitions, comments, prefsSynced)
+    }
 
     data class SyncResult(
         val success: Boolean,
@@ -223,7 +254,7 @@ object CloudSyncEngine {
             }
         }
 
-        // 先合并根节点 books，再重放历史乱序孤儿记录 + 本次拉取的 8 张子表
+        // 先合并根节点 books，再重放历史乱序孤儿记录 + 本次拉取的 8 张子表 + 3 类跨端偏好/展厅实体
         val pulledBooks = pulledRecords.filter { it.record.entityType == ENTITY_BOOKS }
         if (applyRemoteBooks(db, store, pulledBooks)) dbChanged = true
 
@@ -231,8 +262,11 @@ object CloudSyncEngine {
         val pulledChildren = pulledRecords.filter { it.record.entityType in CloudSyncModels.CHILD_ENTITY_TYPES }
         if (applyRemoteChildren(db, store, pendingOrphans + pulledChildren)) dbChanged = true
 
-        // 2. 扫描本地全部 9 张表与墓碑生成待推队列
-        val pendingChanges = collectLocalPendingChanges(db, store, nowMs)
+        val pulledGlobals = pulledRecords.filter { it.record.entityType in CloudSyncModels.GLOBAL_ENTITY_TYPES }
+        applyRemoteGlobals(context, store, pulledGlobals)
+
+        // 2. 扫描本地全部 9 张 SQLite 表、墓碑及跨端偏好/展厅生成待推队列
+        val pendingChanges = collectLocalPendingChanges(context, db, store, nowMs)
 
         // 3. 分批推送并处理并发冲突（REV_MISMATCH）
         var pushedCount = 0
@@ -257,12 +291,12 @@ object CloudSyncEngine {
                             val sr = conflict.serverRecord
                             val local = sentMap["${sr.record.entityType}\u001f${sr.record.syncId}"]
                             if (local == null) {
-                                if (applySingleRemote(db, store, sr)) dbChanged = true
+                                if (applySingleRemote(context, db, store, sr)) dbChanged = true
                             } else {
                                 when (val resolution = CloudSyncModels.reconcileConflict(local, sr, retryRound)) {
                                     is ConflictResolution.RetryLocal -> nextRetryQueue.add(resolution.updatedChange)
                                     is ConflictResolution.AcceptRemote -> {
-                                        if (applySingleRemote(db, store, resolution.serverRecord)) {
+                                        if (applySingleRemote(context, db, store, resolution.serverRecord)) {
                                             dbChanged = true
                                         }
                                     }
@@ -420,13 +454,124 @@ object CloudSyncEngine {
     }
 
     private fun applySingleRemote(
+        context: Context,
         db: SQLiteDatabase,
         store: CloudSyncStore,
         remote: RemoteSyncClient.RemoteRecord,
     ): Boolean = when (remote.record.entityType) {
         ENTITY_BOOKS -> applyRemoteBooks(db, store, listOf(remote))
         in CloudSyncModels.CHILD_ENTITY_TYPES -> applySingleChild(db, store, remote)
+        in CloudSyncModels.GLOBAL_ENTITY_TYPES -> {
+            applyRemoteGlobals(context, store, listOf(remote))
+            false
+        }
         else -> false
+    }
+
+    private fun readLocalUserSettings(context: Context): SyncedUserSettings {
+        val hubViews = MediaType.entries.associate { mt ->
+            mt.databaseValue to UserPreferencesManager.isHubGridView(context, mt)
+        }
+        return SyncedUserSettings(
+            themeStyleId = UserPreferencesManager.getThemeStyleId(context),
+            nightMode = UserPreferencesManager.getNightMode(context),
+            quietMode = UserPreferencesManager.isQuietMode(context),
+            libraryGridView = UserPreferencesManager.isLibraryGridView(context),
+            hubGridViews = hubViews,
+            likedExhibitionIds = CommunityRepository.getLikedExhibitionIds(context),
+        )
+    }
+
+    private fun applyRemoteGlobals(
+        context: Context,
+        store: CloudSyncStore,
+        records: List<RemoteSyncClient.RemoteRecord>,
+    ) {
+        if (records.isEmpty()) return
+        records.forEach { remote ->
+            val rec = remote.record
+            val et = rec.entityType
+            val metas = store.globalMetasFor(et)
+            val tombs = store.globalTombstonesFor(et)
+            when (et) {
+                ENTITY_USER_SETTINGS -> {
+                    if (rec.isTombstone) return@forEach
+                    val localMeta = metas[rec.syncId]
+                    val localPayload = CloudSyncModels.userSettingsPayloadJson(readLocalUserSettings(context))
+                    val localRec = localMeta?.let {
+                        SyncRecordMerger.SyncRecord(et, rec.syncId, it.rev, it.updatedAtEpochMs, it.deletedAtEpochMs, localPayload)
+                    }
+                    if (localRec == null || SyncRecordMerger.merge(localRec, rec)?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
+                        val incoming = CloudSyncModels.userSettingsFromPayload(rec.payload)
+                        isApplyingRemotePreferences = true
+                        try {
+                            UserPreferencesManager.setThemeStyleId(context, incoming.themeStyleId)
+                            UserPreferencesManager.setNightMode(context, incoming.nightMode)
+                            UserPreferencesManager.setQuietMode(context, incoming.quietMode)
+                            UserPreferencesManager.setLibraryGridView(context, incoming.libraryGridView)
+                            incoming.hubGridViews.forEach { (key, isGrid) ->
+                                MediaType.entries.firstOrNull { it.databaseValue == key }?.let { mt ->
+                                    UserPreferencesManager.setHubGridView(context, mt, isGrid)
+                                }
+                            }
+                            CommunityRepository.applySyncedLikes(context, incoming.likedExhibitionIds)
+                        } finally {
+                            isApplyingRemotePreferences = false
+                        }
+                        val hash = CloudSyncModels.stableHash(CloudSyncModels.userSettingsPayloadJson(incoming))
+                        metas[rec.syncId] = EntityMeta(rec.syncId, rec.rev, rec.updatedAtEpochMs, null, hash, pending = false)
+                    } else {
+                        metas[rec.syncId] = localMeta.copy(rev = rec.rev)
+                    }
+                }
+                ENTITY_EXHIBITIONS -> {
+                    val existingMeta = metas[rec.syncId] ?: tombs[rec.syncId]
+                    if (rec.isTombstone) {
+                        val localRec = existingMeta?.toSyncRecord(et)
+                        if (localRec == null || SyncRecordMerger.merge(localRec, rec)?.winner == rec) {
+                            CommunityRepository.removeSyncedExhibition(context, rec.syncId)
+                            metas.remove(rec.syncId)
+                            tombs[rec.syncId] = EntityMeta(rec.syncId, rec.rev, rec.updatedAtEpochMs, rec.deletedAtEpochMs, pending = false)
+                        }
+                        return@forEach
+                    }
+                    val incoming = CloudSyncModels.exhibitionFromPayload(rec.payload) ?: return@forEach
+                    val localMeta = metas[rec.syncId]
+                    val localTomb = tombs[rec.syncId]
+                    if (localTomb != null && isLocalTombstoneNewer(localTomb, rec)) return@forEach
+                    val localRec = localMeta?.toSyncRecord(et)
+                    if (localRec == null || SyncRecordMerger.merge(localRec, rec)?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
+                        CommunityRepository.upsertSyncedExhibition(context, incoming)
+                        val hash = CloudSyncModels.stableHash(CloudSyncModels.exhibitionPayloadJson(incoming))
+                        metas[rec.syncId] = EntityMeta(rec.syncId, rec.rev, rec.updatedAtEpochMs, null, hash, pending = false)
+                        tombs.remove(rec.syncId)
+                    }
+                }
+                ENTITY_EXHIBITION_COMMENTS -> {
+                    val existingMeta = metas[rec.syncId] ?: tombs[rec.syncId]
+                    if (rec.isTombstone) {
+                        val localRec = existingMeta?.toSyncRecord(et)
+                        if (localRec == null || SyncRecordMerger.merge(localRec, rec)?.winner == rec) {
+                            CommunityRepository.removeSyncedComment(context, rec.syncId)
+                            metas.remove(rec.syncId)
+                            tombs[rec.syncId] = EntityMeta(rec.syncId, rec.rev, rec.updatedAtEpochMs, rec.deletedAtEpochMs, pending = false)
+                        }
+                        return@forEach
+                    }
+                    val incoming = CloudSyncModels.exhibitionCommentFromPayload(rec.payload) ?: return@forEach
+                    val localMeta = metas[rec.syncId]
+                    val localTomb = tombs[rec.syncId]
+                    if (localTomb != null && isLocalTombstoneNewer(localTomb, rec)) return@forEach
+                    val localRec = localMeta?.toSyncRecord(et)
+                    if (localRec == null || SyncRecordMerger.merge(localRec, rec)?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
+                        CommunityRepository.upsertSyncedComment(context, incoming)
+                        val hash = CloudSyncModels.stableHash(CloudSyncModels.exhibitionCommentPayloadJson(incoming))
+                        metas[rec.syncId] = EntityMeta(rec.syncId, rec.rev, rec.updatedAtEpochMs, null, hash, pending = false)
+                        tombs.remove(rec.syncId)
+                    }
+                }
+            }
+        }
     }
 
     private fun applySingleChild(
@@ -828,6 +973,7 @@ object CloudSyncEngine {
     // --------------------------------------------------------- 本地变更扫描与推送
 
     private fun collectLocalPendingChanges(
+        context: Context,
         db: SQLiteDatabase,
         store: CloudSyncStore,
         nowMs: Long,
@@ -930,7 +1076,67 @@ object CloudSyncEngine {
             appendPendingTombstones(store, et, nowMs, changes)
         }
 
+        // 3. 跨端偏好（user_settings）与个人展厅/留言（exhibitions / exhibition_comments）
+        val settingsPayload = CloudSyncModels.userSettingsPayloadJson(readLocalUserSettings(context))
+        enqueueGlobal(store, ENTITY_USER_SETTINGS, GLOBAL_SETTINGS_SYNC_ID, settingsPayload, nowMs, changes)
+
+        val liveExIds = mutableSetOf<String>()
+        CommunityRepository.getUserPublishedExhibitions(context).forEach { ex ->
+            val sid = CloudSyncModels.safeSyncIdFor(ex.id)
+            liveExIds.add(sid)
+            enqueueGlobal(store, ENTITY_EXHIBITIONS, sid, CloudSyncModels.exhibitionPayloadJson(ex), nowMs, changes)
+        }
+        markMissingGlobalTombstones(store, ENTITY_EXHIBITIONS, liveExIds, nowMs, changes)
+
+        val liveCommentIds = mutableSetOf<String>()
+        CommunityRepository.getUserComments(context).forEach { c ->
+            val sid = CloudSyncModels.safeSyncIdFor(c.id)
+            liveCommentIds.add(sid)
+            enqueueGlobal(store, ENTITY_EXHIBITION_COMMENTS, sid, CloudSyncModels.exhibitionCommentPayloadJson(c), nowMs, changes)
+        }
+        markMissingGlobalTombstones(store, ENTITY_EXHIBITION_COMMENTS, liveCommentIds, nowMs, changes)
+
         return changes
+    }
+
+    private fun enqueueGlobal(
+        store: CloudSyncStore,
+        entityType: String,
+        syncId: String,
+        payload: String,
+        nowMs: Long,
+        changes: MutableList<RemoteSyncClient.PushChange>,
+    ) {
+        val metas = store.globalMetasFor(entityType)
+        val hash = CloudSyncModels.stableHash(payload)
+        val existing = metas[syncId]
+        if (existing == null) {
+            metas[syncId] = EntityMeta(syncId, 0L, nowMs, null, "", pending = true)
+            changes.add(RemoteSyncClient.PushChange(entityType, syncId, 0L, nowMs, null, payload))
+        } else if (existing.pending || existing.lastSyncedHash != hash) {
+            val ts = maxOf(existing.updatedAtEpochMs + 1L, nowMs)
+            metas[syncId] = existing.copy(updatedAtEpochMs = ts, pending = true)
+            changes.add(RemoteSyncClient.PushChange(entityType, syncId, existing.rev, ts, null, payload))
+        }
+    }
+
+    private fun markMissingGlobalTombstones(
+        store: CloudSyncStore,
+        entityType: String,
+        liveIds: Set<String>,
+        nowMs: Long,
+        changes: MutableList<RemoteSyncClient.PushChange>,
+    ) {
+        val metas = store.globalMetasFor(entityType)
+        val tombs = store.globalTombstonesFor(entityType)
+        metas.keys.filter { it !in liveIds }.forEach { sid ->
+            val meta = metas.remove(sid) ?: return@forEach
+            tombs[sid] = meta.copy(updatedAtEpochMs = nowMs, deletedAtEpochMs = nowMs, pending = true)
+        }
+        tombs.values.filter { it.pending }.forEach { tomb ->
+            val deletedAt = tomb.deletedAtEpochMs ?: nowMs
+            changes.add(RemoteSyncClient.PushChange(entityType, tomb.syncId, tomb.rev, maxOf(tomb.updatedAtEpochMs, deletedAt), deletedAt, "{}"))
+        }
     }
 
     private fun enqueueChild(
@@ -1007,6 +1213,23 @@ object CloudSyncEngine {
     ) {
         val rec = accepted.record
         val canonicalPayload = sentPayloadJson ?: rec.payload
+        if (rec.entityType in CloudSyncModels.GLOBAL_ENTITY_TYPES) {
+            val metas = store.globalMetasFor(rec.entityType)
+            val tombs = store.globalTombstonesFor(rec.entityType)
+            if (rec.isTombstone) {
+                tombs[rec.syncId] = EntityMeta(rec.syncId, rec.rev, rec.updatedAtEpochMs, rec.deletedAtEpochMs, pending = false)
+            } else {
+                metas[rec.syncId] = EntityMeta(
+                    syncId = rec.syncId,
+                    rev = rec.rev,
+                    updatedAtEpochMs = rec.updatedAtEpochMs,
+                    deletedAtEpochMs = null,
+                    lastSyncedHash = CloudSyncModels.stableHash(canonicalPayload),
+                    pending = false,
+                )
+            }
+            return
+        }
         val metas = store.metasFor(rec.entityType)
         val tombs = store.tombstonesFor(rec.entityType)
         if (rec.isTombstone) {

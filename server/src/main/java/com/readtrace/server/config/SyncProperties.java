@@ -13,7 +13,7 @@ public record SyncProperties(
 ) {
     public static final int DEFAULT_MAX_PAYLOAD_BYTES = 256 * 1024;
 
-    /** 与 docs/增量同步与账号API契约.md 严格一致的 9 张同步表白名单 */
+    /** 与 docs/增量同步与账号API契约.md 及五期扩容一致的 12 张同步实体白名单 */
     public static final Set<String> ALLOWED_ENTITY_TYPES = Set.of(
             "books",
             "notes",
@@ -23,7 +23,10 @@ public record SyncProperties(
             "book_locations",
             "book_mindprints",
             "audio_tracks",
-            "curator_favorites"
+            "curator_favorites",
+            "user_settings",
+            "exhibitions",
+            "exhibition_comments"
     );
 
     public SyncProperties {
