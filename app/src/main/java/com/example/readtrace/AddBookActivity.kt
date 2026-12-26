@@ -121,9 +121,7 @@ class AddBookActivity : AppCompatActivity() {
         if (extraType != null) {
             val parsed = runCatching { MediaType.valueOf(extraType) }.getOrNull()
                 ?: MediaType.fromDatabaseValue(extraType)
-            if (parsed != null) {
-                selectedMediaType = parsed
-            }
+            selectedMediaType = parsed
         }
         updateMediaTypeChips()
         updateCreatorFields()

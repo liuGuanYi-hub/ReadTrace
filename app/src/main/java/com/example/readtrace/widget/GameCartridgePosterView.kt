@@ -534,23 +534,49 @@ class GameCartridgePosterView @JvmOverloads constructor(
     }
 
     // ------------------------------------------------------------------
-    // 高清导出（委托 GameCartridgeCanvasRenderer 统一渲染）
+    // 高清导出（UI 线程采集不可变快照，后台线程独立渲染器绘图，零竞争防 ANR）
     // ------------------------------------------------------------------
 
+    internal data class ExportSnapshot(
+        val game: Book?,
+        val mindprint: BookMindprint?,
+        val coverBitmap: Bitmap?,
+        val theme: CartridgeTheme,
+        val isShowingBack: Boolean,
+        val coverFocalX: Float,
+        val coverFocalY: Float,
+    )
+
+    internal fun captureExportSnapshot(): ExportSnapshot = ExportSnapshot(
+        game = game,
+        mindprint = mindprint,
+        coverBitmap = gameCoverBitmap?.takeUnless { it.isRecycled },
+        theme = currentTheme,
+        isShowingBack = isShowingBack,
+        coverFocalX = coverFocalX,
+        coverFocalY = coverFocalY,
+    )
+
     fun createExportBitmap(dualSide: Boolean, studioAccentColor: Int): Bitmap =
-        renderer.createExportBitmap(
-            game = game,
-            mindprint = mindprint,
-            coverBitmap = gameCoverBitmap,
-            theme = currentTheme,
-            isShowingBack = isShowingBack,
-            dualSide = dualSide,
-            studioAccentColor = studioAccentColor,
-            coverFocalX = coverFocalX,
-            coverFocalY = coverFocalY,
-        )
+        renderExportBitmap(captureExportSnapshot(), dualSide, studioAccentColor)
 
     companion object {
+        internal fun renderExportBitmap(
+            snapshot: ExportSnapshot,
+            dualSide: Boolean,
+            studioAccentColor: Int,
+        ): Bitmap = GameCartridgeCanvasRenderer().createExportBitmap(
+            game = snapshot.game,
+            mindprint = snapshot.mindprint,
+            coverBitmap = snapshot.coverBitmap?.takeUnless { it.isRecycled },
+            theme = snapshot.theme,
+            isShowingBack = snapshot.isShowingBack,
+            dualSide = dualSide,
+            studioAccentColor = studioAccentColor,
+            coverFocalX = snapshot.coverFocalX,
+            coverFocalY = snapshot.coverFocalY,
+        )
+
         /** 经典掌机卡带比例（宽:高 = 304:418 ≈ 0.727，供双面并排典藏导出使用） */
         const val CARTRIDGE_ASPECT = 0.727f
         /** 全面屏壁纸级卡带最修长比例下限（约 9:18.4） */

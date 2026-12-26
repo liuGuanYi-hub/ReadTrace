@@ -12,6 +12,7 @@ import com.example.readtrace.BadgesActivity
 import com.example.readtrace.R
 import com.example.readtrace.TrashActivity
 import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.ui.common.runOnSerial
 import com.example.readtrace.util.MilestoneBadgeHelper
 import com.example.readtrace.util.QuietMode
 import com.example.readtrace.util.ViewAnimationHelper
@@ -78,24 +79,23 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    private val refreshExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
-    private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
-
     override fun onResume() {
         super.onResume()
         refreshProfileDataAsync()
     }
 
-    /** 个人页聚合查询较重（年度人格跨表聚合），移至后台线程，渲染回主线程 */
+    /** 个人页聚合查询较重（年度人格跨表聚合），走全局串行队列并由 runOnSerial 判活回主线程 */
     private fun refreshProfileDataAsync() {
-        refreshExecutor.execute {
-            val allBooks = databaseHelper.getCachedBooks()
-            val persona = databaseHelper.getAnnualMindprintPersona()
-            refreshHandler.post {
-                if (!isAdded || view == null) return@post
+        runOnSerial(
+            work = {
+                val allBooks = databaseHelper.getCachedBooks()
+                val persona = databaseHelper.getAnnualMindprintPersona()
+                allBooks to persona
+            },
+            then = { (allBooks, persona) ->
                 renderProfileData(allBooks, persona)
-            }
-        }
+            },
+        )
     }
 
     private fun renderProfileData(allBooks: List<com.example.readtrace.model.Book>, persona: com.example.readtrace.model.ReadingPersona?) {

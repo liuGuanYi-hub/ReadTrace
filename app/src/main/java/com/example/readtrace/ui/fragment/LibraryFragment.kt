@@ -21,6 +21,7 @@ import com.example.readtrace.data.UserPreferencesManager
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookStatus
 import com.example.readtrace.model.MediaType
+import com.example.readtrace.ui.common.runOnSerial
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.MotionTokens
 import com.example.readtrace.util.ViewAnimationHelper
@@ -151,8 +152,6 @@ class LibraryFragment : Fragment() {
     /** 藏库加载时的全局缓存代际版本（T2.1）：版本变化说明外部页面写过数据，需要重查 */
     private var loadedCacheVersion = -1
 
-    /** T2.6：快速写操作（标记在读/移入回收站/撤销）的单线程执行器——串行化保证撤销顺序与写入顺序一致 */
-    private val quickWriteExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val searchHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var searchRunnable: Runnable? = null
 
@@ -1037,35 +1036,35 @@ class LibraryFragment : Fragment() {
         val oldStatus = book.status
         val updated = book.copy(status = BookStatus.READING)
         val undoCapsule = view?.findViewById<com.example.readtrace.widget.UndoCapsuleBar>(R.id.libraryUndoCapsule)
-        // T2.6：写移入片段级单线程 executor（串行保证 undo 与标记不竞态），落盘后回主线程刷新
-        quickWriteExecutor.execute {
-            databaseHelper.updateBook(updated)
-            view?.post { refreshLibrary(forceDbReload = true) }
-        }
+        // T2.6：迁移至 AppExecutors.single（与全局写库严格串行且无泄漏），落盘后回主线程刷新
+        runOnSerial(
+            work = { databaseHelper.updateBook(updated) },
+            then = { refreshLibrary(forceDbReload = true) },
+        )
         undoCapsule?.showCapsule(
             message = "已标记《${book.title}》为在读",
             onUndo = {
-                quickWriteExecutor.execute {
-                    databaseHelper.updateBook(book.copy(status = oldStatus))
-                    view?.post { refreshLibrary(forceDbReload = true) }
-                }
+                runOnSerial(
+                    work = { databaseHelper.updateBook(book.copy(status = oldStatus)) },
+                    then = { refreshLibrary(forceDbReload = true) },
+                )
             },
         )
     }
 
     private fun handleQuickTrash(book: Book) {
         val undoCapsule = view?.findViewById<com.example.readtrace.widget.UndoCapsuleBar>(R.id.libraryUndoCapsule)
-        quickWriteExecutor.execute {
-            databaseHelper.archiveBook(book.id)
-            view?.post { refreshLibrary(forceDbReload = true) }
-        }
+        runOnSerial(
+            work = { databaseHelper.archiveBook(book.id) },
+            then = { refreshLibrary(forceDbReload = true) },
+        )
         undoCapsule?.showCapsule(
             message = "已移入回收站《${book.title}》",
             onUndo = {
-                quickWriteExecutor.execute {
-                    databaseHelper.restoreBook(book.id)
-                    view?.post { refreshLibrary(forceDbReload = true) }
-                }
+                runOnSerial(
+                    work = { databaseHelper.restoreBook(book.id) },
+                    then = { refreshLibrary(forceDbReload = true) },
+                )
             },
         )
     }
@@ -1194,10 +1193,14 @@ class LibraryFragment : Fragment() {
             activity = requireActivity(),
             databaseHelper = databaseHelper,
             selectedBooks = resolveSelectedBooks(),
-            executeQuickWrite = { task -> quickWriteExecutor.execute(task) },
+            executeQuickWrite = { task -> runOnSerial(work = task) },
             onExitSelection = ::exitSelectionMode,
             undoCapsuleProvider = { view?.findViewById(R.id.libraryUndoCapsule) },
-            onReloadLibraryAsync = { view?.post { refreshLibrary(forceDbReload = true) } },
+            onReloadLibraryAsync = {
+                com.example.readtrace.util.AppExecutors.onMain {
+                    if (isAdded && view != null) refreshLibrary(forceDbReload = true)
+                }
+            },
         )
     }
 

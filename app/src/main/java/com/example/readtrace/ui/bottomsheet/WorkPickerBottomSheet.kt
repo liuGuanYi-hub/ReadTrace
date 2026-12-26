@@ -242,8 +242,8 @@ class WorkPickerBottomSheet : BottomSheetDialogFragment() {
             init {
                 ViewAnimationHelper.attachSpringTouch(itemView)
                 itemView.setOnClickListener {
-                    val pos = adapterPosition
-                    if (pos in items.indices) {
+                    val pos = bindingAdapterPosition
+                    if (pos != RecyclerView.NO_POSITION && pos in items.indices) {
                         onItemClicked(items[pos])
                     }
                 }

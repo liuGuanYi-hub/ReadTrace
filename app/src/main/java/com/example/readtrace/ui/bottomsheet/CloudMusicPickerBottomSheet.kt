@@ -130,8 +130,8 @@ class CloudMusicPickerBottomSheet : BottomSheetDialogFragment() {
             init {
                 ViewAnimationHelper.attachSpringTouch(itemView)
                 itemView.setOnClickListener {
-                    val pos = adapterPosition
-                    if (pos in items.indices) onItemClicked(pos)
+                    val pos = bindingAdapterPosition
+                    if (pos != RecyclerView.NO_POSITION && pos in items.indices) onItemClicked(pos)
                 }
             }
 

@@ -32,6 +32,7 @@ import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookMindprint
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.bottomsheet.WorkPickerBottomSheet
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.GyroscopeParallaxHelper
@@ -45,7 +46,6 @@ import com.example.readtrace.widget.GameCartridgePosterView
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
-import java.util.concurrent.Executors
 import kotlin.math.min
 
 class GameCartridgePosterActivity : AppCompatActivity() {
@@ -71,7 +71,6 @@ class GameCartridgePosterActivity : AppCompatActivity() {
     private lateinit var btnExportDual: TextView
 
     private val prefs by lazy { getSharedPreferences("cartridge_cover_offset", MODE_PRIVATE) }
-    private val exportExecutor = Executors.newSingleThreadExecutor()
 
     private var gameId: Long = -1
     private var currentGame: Book? = null
@@ -128,11 +127,6 @@ class GameCartridgePosterActivity : AppCompatActivity() {
             gameCartridgePosterView.updateTilt(pitch, roll)
         }
         gyroscopeHelper.bindLifecycle(lifecycle)
-    }
-
-    override fun onDestroy() {
-        exportExecutor.shutdown()
-        super.onDestroy()
     }
 
     private fun initViews() {
@@ -575,27 +569,27 @@ class GameCartridgePosterActivity : AppCompatActivity() {
         exportInProgress = true
         val title = currentGame?.title.orEmpty()
         val dual = exportDualSide
-        val bitmap = runCatching {
-            gameCartridgePosterView.createExportBitmap(dualSide = dual, studioAccentColor = studioAccentColor)
-        }.getOrElse {
-            exportInProgress = false
-            Toast.makeText(this, "生成卡带失败: ${it.message}", Toast.LENGTH_SHORT).show()
-            return
-        }
+        val accent = studioAccentColor
+        val snapshot = gameCartridgePosterView.captureExportSnapshot()
 
         Toast.makeText(this, if (dual) "正在生成双面典藏卡带..." else "正在生成卡带海报...", Toast.LENGTH_SHORT).show()
-        exportExecutor.execute {
-            val result = runCatching {
-                val cacheFile = File(cacheDir, "readtrace_cartridge_${System.currentTimeMillis()}.png")
-                FileOutputStream(cacheFile).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        runOnIo(
+            work = {
+                runCatching {
+                    val bitmap = GameCartridgePosterView.renderExportBitmap(snapshot, dualSide = dual, studioAccentColor = accent)
+                    try {
+                        val cacheFile = File(cacheDir, "readtrace_cartridge_${System.currentTimeMillis()}.png")
+                        FileOutputStream(cacheFile).use { out ->
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        }
+                        cacheFile
+                    } finally {
+                        if (!bitmap.isRecycled) bitmap.recycle()
+                    }
                 }
-                cacheFile
-            }
-            if (!bitmap.isRecycled) bitmap.recycle()
-            runOnUiThread {
+            },
+            then = { result ->
                 exportInProgress = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { cacheFile ->
                     val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", cacheFile)
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -609,59 +603,60 @@ class GameCartridgePosterActivity : AppCompatActivity() {
                 }.onFailure {
                     Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
+            },
+        )
     }
 
     private fun saveCartridgeToAlbum() {
         if (exportInProgress) return
         exportInProgress = true
         val dual = exportDualSide
-        val bitmap = runCatching {
-            gameCartridgePosterView.createExportBitmap(dualSide = dual, studioAccentColor = studioAccentColor)
-        }.getOrElse {
-            exportInProgress = false
-            Toast.makeText(this, "生成卡带失败: ${it.message}", Toast.LENGTH_SHORT).show()
-            return
-        }
+        val accent = studioAccentColor
+        val snapshot = gameCartridgePosterView.captureExportSnapshot()
 
-        exportExecutor.execute {
-            val result = runCatching {
-                val filename = "ReadTrace_Cartridge_${System.currentTimeMillis()}.png"
-                var fos: OutputStream? = null
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val resolver = contentResolver
-                    val contentValues = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                        put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ReadTrace")
+        Toast.makeText(this, if (dual) "正在保存双面典藏卡带..." else "正在保存卡带海报...", Toast.LENGTH_SHORT).show()
+        runOnIo(
+            work = {
+                runCatching {
+                    val bitmap = GameCartridgePosterView.renderExportBitmap(snapshot, dualSide = dual, studioAccentColor = accent)
+                    try {
+                        val filename = "ReadTrace_Cartridge_${System.currentTimeMillis()}.png"
+                        var fos: OutputStream? = null
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            val resolver = contentResolver
+                            val contentValues = ContentValues().apply {
+                                put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                                put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+                                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ReadTrace")
+                            }
+                            val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+                            if (imageUri != null) {
+                                fos = resolver.openOutputStream(imageUri)
+                            }
+                        } else {
+                            val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).toString() + "/ReadTrace"
+                            val file = File(imagesDir)
+                            if (!file.exists()) file.mkdirs()
+                            fos = FileOutputStream(File(imagesDir, filename))
+                        }
+                        fos?.use {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        } ?: error("无法打开相册写入流")
+                    } finally {
+                        if (!bitmap.isRecycled) bitmap.recycle()
                     }
-                    val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                    if (imageUri != null) {
-                        fos = resolver.openOutputStream(imageUri)
-                    }
-                } else {
-                    val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).toString() + "/ReadTrace"
-                    val file = File(imagesDir)
-                    if (!file.exists()) file.mkdirs()
-                    fos = FileOutputStream(File(imagesDir, filename))
                 }
-                fos?.use {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                } ?: error("无法打开相册写入流")
-            }
-            if (!bitmap.isRecycled) bitmap.recycle()
-            runOnUiThread {
+            },
+            then = { result ->
                 exportInProgress = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess {
                     val label = if (dual) "双面典藏卡带" else "卡带海报"
                     Toast.makeText(this, "已保存$label 至相册 (Pictures/ReadTrace)", Toast.LENGTH_LONG).show()
                 }.onFailure {
                     Toast.makeText(this, "保存相册失败: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
+            },
+        )
     }
 
     private fun pillBg(fillColor: Int, strokeColor: Int): GradientDrawable =
