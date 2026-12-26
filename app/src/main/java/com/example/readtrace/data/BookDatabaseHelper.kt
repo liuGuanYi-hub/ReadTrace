@@ -175,16 +175,22 @@ class BookDatabaseHelper private constructor(val context: Context) :
     fun insertAudioTrack(track: com.example.readtrace.model.AudioTrackItem): Long =
         BookDao.insertAudioTrack(writableDatabase, track).also {
             invalidateBookCache()
-            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            if (it > 0) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            }
         }
 
     fun updateAudioTrackDuration(trackId: Long, durationMs: Long) =
-        BookDao.updateAudioTrackDuration(writableDatabase, trackId, durationMs)
+        BookDao.updateAudioTrackDuration(writableDatabase, trackId, durationMs).also {
+            com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun deleteAudioTrack(trackId: Long) =
         BookDao.deleteAudioTrack(writableDatabase, trackId).also {
             invalidateBookCache()
             com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
         }
 
     fun restoreBook(bookId: Long): Boolean =
@@ -216,6 +222,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
             if (it > 0) {
                 invalidateBookCache()
                 com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
             }
         }
 
@@ -363,6 +370,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
         NoteDao.clearAllTrash(writableDatabase).also {
             invalidateBookCache()
             com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
         }
 
     fun getAllFullWorkBackups(): List<com.example.readtrace.util.BackupHelper.WorkBackup> =
@@ -372,13 +380,17 @@ class BookDatabaseHelper private constructor(val context: Context) :
         NoteDao.importFullBackup(writableDatabase, items).also {
             invalidateBookCache()
             com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
         }
 
     // ---------------------------------------------------------------- 心智 / 时长 DAO 委托
 
     fun saveMindprint(mindprint: BookMindprint): Long =
         MindprintDao.saveMindprint(writableDatabase, mindprint).also {
-            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            if (it > 0) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            }
         }
 
     fun getMindprint(bookId: Long): BookMindprint = MindprintDao.getMindprint(readableDatabase, bookId)
