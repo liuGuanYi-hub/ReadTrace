@@ -125,13 +125,23 @@ object WeChatAuthManager {
     }
 
     /**
+     * 解析沙盒授权回调页的完整类名。
+     * 微信 OpenSDK 硬性要求回调类位于 `{applicationId}.wxapi.WXEntryActivity`，
+     * 运行时一律基于 [packageName]（即 `context.packageName`）推导，避免写死包名。
+     */
+    internal fun resolveSandboxEntryClassName(packageName: String): String =
+        "$packageName.wxapi.WXEntryActivity"
+
+    /**
      * 构造跳转到微信授权确认页的 Intent
      *
      * 沙盒模式下指向本地模拟授权页，正式模式下由调用方改用 [launchOfficialAuth]。
+     * 切换正式 `applicationId` 时需同步将 `WXEntryActivity` 迁移至 `{applicationId}.wxapi` 包
+     * （或在 manifest 中以 `activity-alias` 暴露该类名）。
      */
     fun buildSandboxAuthIntent(context: Context): Intent {
         return Intent().apply {
-            setClassName(context, "com.example.readtrace.wxapi.WXEntryActivity")
+            setClassName(context, resolveSandboxEntryClassName(context.packageName))
             putExtra(EXTRA_SANDBOX_MODE, true)
         }
     }
