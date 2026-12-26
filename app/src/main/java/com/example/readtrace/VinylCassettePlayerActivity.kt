@@ -217,7 +217,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
         setIntent(intent)
         val bookId = intent.getLongExtra(EXTRA_BOOK_ID, -1L)
         if (bookId == -1L) return
-        val allBooks = databaseHelper.getBooks()
+        val allBooks = databaseHelper.getBooksForList()
         val newPlaylist = allBooks.filter { it.mediaType == MediaType.MUSIC }.ifEmpty { allBooks }
         val idx = newPlaylist.indexOfFirst { it.id == bookId }
         if (idx == -1) return
@@ -266,7 +266,7 @@ class VinylCassettePlayerActivity : AppCompatActivity(), SensorEventListener {
 
     private fun loadPlaylist(targetBookId: Long? = null, autoPlay: Boolean = false) {
         val initialBookId = targetBookId ?: intent.getLongExtra(EXTRA_BOOK_ID, -1L)
-        val allBooks = databaseHelper.getBooks()
+        val allBooks = databaseHelper.getBooksForList()
         playlist = allBooks.filter { it.mediaType == MediaType.MUSIC }.ifEmpty { allBooks }
         if (initialBookId != -1L) {
             playlist.indexOfFirst { it.id == initialBookId }.takeIf { it != -1 }?.let { currentIndex = it }

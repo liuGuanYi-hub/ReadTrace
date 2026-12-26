@@ -27,6 +27,13 @@ object PresetSeedManager {
     private const val DATABASE_VERSION = BookDatabaseHelper.DATABASE_VERSION
 
     /**
+     * 独立于 [BookDatabaseHelper.DATABASE_VERSION] 的预置数据播种版本号（阶段 C 解耦）。
+     * 初始值保持 19 与历史已装机库的 `KEY_SEED_VERSION` 对齐；此后仅当预置数据本身需要
+     * 整套重播种时才递增本值——普通表结构迁移不再被迫重放数百次播种检查。
+     */
+    internal const val SEED_DATA_VERSION = 19
+
+    /**
      * 独立于 DATABASE_VERSION 的一次性预置封面修正版本号（升此值不会触发整库重播种）。
      * 说明：assets/preset_all.json 中 characters[].avatarEmoji 已清洗为角色名首字单字印记；
      * 为避免触发整库重播种，此处不升 DATABASE_VERSION，存量老库记录在渲染层由 SealGlyphHelper 自动兜底。
@@ -145,7 +152,7 @@ object PresetSeedManager {
             if (seedChecked) return
             val prefs = context.applicationContext.getSharedPreferences(SEED_PREF, Context.MODE_PRIVATE)
             val previousSeedVersion = prefs.getInt(KEY_SEED_VERSION, 0)
-            if (previousSeedVersion != DATABASE_VERSION) {
+            if (previousSeedVersion != SEED_DATA_VERSION) {
                 db.beginTransaction()
                 try {
                     populatePresetBookRichData(db)
@@ -194,8 +201,8 @@ object PresetSeedManager {
                 } finally {
                     db.endTransaction()
                 }
-                // 播种落库成功后才持久化版本号；中途异常则事务回滚且不记版本，下次开库重新播种
-                prefs.edit().putInt(KEY_SEED_VERSION, DATABASE_VERSION).apply()
+                // 播种落库成功后才持久化独立播种版本号；中途异常则事务回滚且不记版本，下次开库重新播种
+                prefs.edit().putInt(KEY_SEED_VERSION, SEED_DATA_VERSION).apply()
             }
             // 自动自愈补齐：针对历史版本遗漏角色谱与大纲的藏本，幂等增量补齐
             ensureRichContentSeededIfNeeded(context, db, onBooksChanged)

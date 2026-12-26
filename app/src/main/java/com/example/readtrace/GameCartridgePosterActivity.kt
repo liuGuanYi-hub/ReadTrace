@@ -323,7 +323,7 @@ class GameCartridgePosterActivity : AppCompatActivity() {
     }
 
     private fun showGamePickerDialog() {
-        val games = databaseHelper.getBooks().filter { it.mediaType == MediaType.GAME }
+        val games = databaseHelper.getBooksForList(mediaType = MediaType.GAME)
         if (games.isEmpty()) {
             Toast.makeText(this, "藏库中暂无已录入的游戏作品", Toast.LENGTH_SHORT).show()
             return
@@ -349,7 +349,7 @@ class GameCartridgePosterActivity : AppCompatActivity() {
 
     private fun loadData() {
         if (gameId <= 0) {
-            val fallbackGame = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.GAME }
+            val fallbackGame = databaseHelper.getFirstBook(mediaType = MediaType.GAME)
             if (fallbackGame != null) {
                 gameId = fallbackGame.id
             } else {

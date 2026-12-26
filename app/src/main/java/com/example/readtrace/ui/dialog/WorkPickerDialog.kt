@@ -38,7 +38,7 @@ object WorkPickerDialog {
         dialog.setContentView(view)
 
         val db = BookDatabaseHelper.getInstance(activity)
-        val allBooks: List<Book> = db.getBooks().filter { it.mediaType == mediaType && !it.isDeleted }
+        val allBooks: List<Book> = db.getBooksForList(mediaType = mediaType)
         val selectableBooks: List<Book> = allBooks.filter { !alreadyFavoriteBookIds.contains(it.id) }
 
         val titleView = view.findViewById<TextView>(R.id.pickerDialogTitle)

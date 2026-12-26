@@ -254,7 +254,7 @@ internal object DetailConceptAndVibeBinder {
         current: Book,
         posterTheme: PaletteExtractorHelper.DetailPosterTheme,
     ) {
-        val candidates = databaseHelper.getBooks().filter { it.id != current.id }
+        val candidates = databaseHelper.getBooksForList().filter { it.id != current.id }
         if (candidates.isEmpty()) {
             Toast.makeText(activity, "藏库中还没有其它作品可以碰撞", Toast.LENGTH_SHORT).show()
             return

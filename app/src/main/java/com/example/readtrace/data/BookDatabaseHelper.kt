@@ -126,8 +126,11 @@ class BookDatabaseHelper private constructor(val context: Context) :
     fun getBooks(status: BookStatus? = null): List<Book> =
         BookDao.getBooks(readableDatabase, status)
 
-    fun getBooksForList(status: BookStatus? = null): List<Book> =
-        BookDao.getBooksForList(readableDatabase, status)
+    fun getBooksForList(status: BookStatus? = null, mediaType: MediaType? = null): List<Book> =
+        BookDao.getBooksForList(readableDatabase, status, mediaType)
+
+    fun getFirstBook(mediaType: MediaType? = null, status: BookStatus? = null): Book? =
+        BookDao.getFirstBook(readableDatabase, mediaType, status)
 
     fun getBook(bookId: Long): Book? = BookDao.getBook(readableDatabase, bookId)
 

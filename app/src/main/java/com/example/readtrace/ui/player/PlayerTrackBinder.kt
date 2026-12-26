@@ -99,7 +99,7 @@ object PlayerTrackBinder {
         selectedWorkId: Long?,
         onPicked: (playlist: List<Book>, index: Int, work: Book) -> Unit,
     ) {
-        val allBooks = databaseHelper.getBooks()
+        val allBooks = databaseHelper.getBooksForList()
         val allMusic = allBooks.filter { it.mediaType == MediaType.MUSIC }.ifEmpty { allBooks }
         WorkPickerBottomSheet.show(
             fragmentManager = fragmentManager,

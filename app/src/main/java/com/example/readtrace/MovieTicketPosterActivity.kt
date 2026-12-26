@@ -218,7 +218,7 @@ class MovieTicketPosterActivity : AppCompatActivity() {
     }
 
     private fun showMoviePickerDialog() {
-        val movies = databaseHelper.getBooks().filter { it.mediaType == MediaType.MOVIE }
+        val movies = databaseHelper.getBooksForList(mediaType = MediaType.MOVIE)
         if (movies.isEmpty()) {
             Toast.makeText(this, "藏库中暂无已录入的电影作品", Toast.LENGTH_SHORT).show()
             return
@@ -242,7 +242,7 @@ class MovieTicketPosterActivity : AppCompatActivity() {
 
     private fun loadData() {
         if (movieId <= 0) {
-            val fallbackMovie = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.MOVIE }
+            val fallbackMovie = databaseHelper.getFirstBook(mediaType = MediaType.MOVIE)
             if (fallbackMovie != null) {
                 movieId = fallbackMovie.id
             } else {

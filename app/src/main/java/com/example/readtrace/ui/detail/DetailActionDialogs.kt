@@ -190,7 +190,7 @@ internal object DetailActionDialogs {
         onResetSingle: (BookMindprint) -> Unit,
         onCompare: (currentMindprint: BookMindprint, targetTitle: String, targetMindprint: BookMindprint) -> Unit,
     ) {
-        val allBooks = databaseHelper.getBooks().filter { it.id != bookId }
+        val allBooks = databaseHelper.getBooksForList().filter { it.id != bookId }
         if (allBooks.isEmpty()) {
             Toast.makeText(activity, "藏库中暂无其他作品可用于对比", Toast.LENGTH_SHORT).show()
             return

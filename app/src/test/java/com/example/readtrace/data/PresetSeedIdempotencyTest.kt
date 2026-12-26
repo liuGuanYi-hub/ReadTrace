@@ -88,6 +88,30 @@ class PresetSeedIdempotencyTest {
         val savedSeedVersion = context
             .getSharedPreferences(DatabaseSchema.SEED_PREF, Context.MODE_PRIVATE)
             .getInt(DatabaseSchema.KEY_SEED_VERSION, 0)
-        assertEquals(BookDatabaseHelper.DATABASE_VERSION, savedSeedVersion)
+        assertEquals(PresetSeedManager.SEED_DATA_VERSION, savedSeedVersion)
+    }
+
+    @Test
+    fun getBooksForListAndGetFirstBookFilterInSqlWithoutLongText() {
+        val cv = ContentValues().apply {
+            put(COLUMN_TITLE, "测试游戏")
+            put(COLUMN_MEDIA_TYPE, "game")
+            put(COLUMN_STATUS, "finished")
+            put(COLUMN_DESCRIPTION, "很长的简介内容".repeat(200))
+            put(COLUMN_REVIEW, "很长的评论内容".repeat(200))
+            put(COLUMN_CREATED_AT, "2026-12-01 00:00:00")
+            put(COLUMN_UPDATED_AT, "2026-12-01 00:00:00")
+        }
+        db.insert(TABLE_BOOKS, null, cv)
+
+        val games = BookDao.getBooksForList(db, mediaType = com.example.readtrace.model.MediaType.GAME)
+        assertEquals(1, games.size)
+        assertEquals("测试游戏", games.first().title)
+        assertEquals(null, games.first().review)
+        assertEquals(null, games.first().description)
+
+        val firstGame = BookDao.getFirstBook(db, mediaType = com.example.readtrace.model.MediaType.GAME)
+        assertEquals("测试游戏", firstGame?.title)
+        assertEquals(null, BookDao.getFirstBook(db, mediaType = com.example.readtrace.model.MediaType.MUSIC))
     }
 }

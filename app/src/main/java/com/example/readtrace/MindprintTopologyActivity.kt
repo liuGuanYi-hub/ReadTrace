@@ -115,7 +115,7 @@ class MindprintTopologyActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun loadTopologyData() {
-        val allBooks = databaseHelper.getBooks()
+        val allBooks = databaseHelper.getBooksForList()
         // T2.7：一次取全部心智档案后内存索引，替代 onCreate 内逐书查询的 N+1
         val allMindprints = databaseHelper.getAllMindprints()
         val mindprintMap = mutableMapOf<Long, BookMindprint>()

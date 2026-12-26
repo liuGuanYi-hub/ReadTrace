@@ -191,7 +191,7 @@ class MediaHubActivity : AppCompatActivity() {
                 btnHubSpecialFeature.visibility = View.VISIBLE
                 btnHubSpecialFeature.text = "电影票根"
                 btnHubSpecialFeature.setOnClickListener {
-                    val firstMovie = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.MOVIE }
+                    val firstMovie = databaseHelper.getFirstBook(mediaType = MediaType.MOVIE)
                     if (firstMovie != null) {
                         startActivity(MovieTicketPosterActivity.createIntent(this, firstMovie.id))
                     } else {
@@ -208,7 +208,7 @@ class MediaHubActivity : AppCompatActivity() {
                 btnHubSpecialFeature.visibility = View.VISIBLE
                 btnHubSpecialFeature.text = "卡带"
                 btnHubSpecialFeature.setOnClickListener {
-                    val firstGame = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.GAME }
+                    val firstGame = databaseHelper.getFirstBook(mediaType = MediaType.GAME)
                     if (firstGame != null) {
                         startActivity(GameCartridgePosterActivity.createIntent(this, firstGame.id))
                     } else {
@@ -228,7 +228,7 @@ class MediaHubActivity : AppCompatActivity() {
                 btnHubSpecialFeature.visibility = View.VISIBLE
                 btnHubSpecialFeature.text = "黑胶唱机"
                 btnHubSpecialFeature.setOnClickListener {
-                    val firstMusic = databaseHelper.getBooks().firstOrNull { it.mediaType == MediaType.MUSIC }
+                    val firstMusic = databaseHelper.getFirstBook(mediaType = MediaType.MUSIC)
                     if (firstMusic != null) {
                         startActivity(VinylCassettePlayerActivity.createIntent(this, firstMusic.id))
                     } else {
@@ -387,7 +387,7 @@ class MediaHubActivity : AppCompatActivity() {
 
     private fun refreshShelfOnly(baseBooks: List<Book>? = null) {
         val candidates = baseBooks ?: run {
-            val allBooks = databaseHelper.getBooks().filter { it.mediaType == targetMediaType }
+            val allBooks = databaseHelper.getBooksForList(mediaType = targetMediaType)
             allBooks.filter { book ->
                 val matchesStatus = selectedStatus == null || book.status == selectedStatus
                 val matchesKeyword = searchKeyword.isEmpty() ||

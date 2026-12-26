@@ -118,7 +118,7 @@ class ExLibrisStudioActivity : AppCompatActivity() {
 
         val btnSwitch = findViewById<View>(R.id.btnSwitchExLibrisBook)
         btnSwitch.setOnClickListener {
-            val allBooks = databaseHelper.getBooks()
+            val allBooks = databaseHelper.getBooksForList()
             if (allBooks.isEmpty()) {
                 Toast.makeText(this, "书库中暂无藏书数据", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -245,7 +245,7 @@ class ExLibrisStudioActivity : AppCompatActivity() {
         val book = if (bookId != -1L) {
             databaseHelper.getBook(bookId)
         } else {
-            databaseHelper.getBooks().firstOrNull()
+            databaseHelper.getFirstBook()
         } ?: return
         currentBook = book
         applyBook(book, customQuote = intent.getStringExtra("extra_custom_quote"))

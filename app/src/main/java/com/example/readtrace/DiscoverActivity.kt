@@ -515,7 +515,7 @@ class DiscoverActivity : AppCompatActivity() {
     }
 
     private fun refreshExistingBooks() {
-        existingBooks = databaseHelper.getBooks()
+        existingBooks = databaseHelper.getBooksForList()
     }
 
     /** 第一层精确 + 第二层模糊的组合判定，供列表角标使用 */

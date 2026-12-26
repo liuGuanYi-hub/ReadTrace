@@ -80,7 +80,7 @@ class PublishExhibitionActivity : AppCompatActivity() {
 
     private fun loadLocalBooks() {
         allLocalBooks.clear()
-        allLocalBooks.addAll(databaseHelper.getBooks())
+        allLocalBooks.addAll(databaseHelper.getBooksForList())
 
         booksContainer.removeAllViews()
         val density = resources.displayMetrics.density

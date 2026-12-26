@@ -83,7 +83,7 @@ object PersonalizedRecommendationEngine {
      */
     fun getCuratedRecommendations(context: Context, taste: TasteProfile): List<RecommendedWork> {
         val db = BookDatabaseHelper.getInstance(context)
-        val existingTitles = db.getBooks().map { it.title.trim().lowercase() }.toSet()
+        val existingTitles = db.getBooksForList().map { it.title.trim().lowercase() }.toSet()
 
         val catalog = getCuratedCatalog()
         val userTopTagSet = taste.topTags.map { it.first.lowercase() }.toSet()

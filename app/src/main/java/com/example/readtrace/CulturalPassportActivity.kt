@@ -110,7 +110,7 @@ class CulturalPassportActivity : AppCompatActivity() {
     private var isExportingPassport = false
 
     private fun loadData() {
-        runOnIo({ databaseHelper.getBooks() }) { books ->
+        runOnIo({ databaseHelper.getBooksForList() }) { books ->
             allBooks = books
             culturalPassportView.setData(allBooks, currentTab)
 
