@@ -403,6 +403,7 @@ class CloudAuthActivity : AppCompatActivity() {
                 Toast.makeText(this, "已退出云账号，本机作品与笔记完整保留", Toast.LENGTH_SHORT).show()
                 setResult(Activity.RESULT_OK)
                 renderState()
+                showBanner("已退出云账号，本机作品与笔记完整保留", isError = false)
             }
         }
 
