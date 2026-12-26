@@ -3,14 +3,7 @@ package com.example.readtrace.auth
 import com.example.readtrace.model.AuthSession
 
 /**
- * 服务端账号鉴权抽象协议（零行为变更，为接入 `server/` Spring Boot 后端预留统一接口）。
- *
- * 与 `docs/增量同步与账号API契约.md` 定义的最小接口一一对应：
- * - `POST /auth/otp/send`
- * - `POST /auth/otp/verify`
- * - `POST /auth/refresh`
- * - `POST /auth/logout`
- * - `DELETE /auth/account`
+ * 服务端账号鉴权抽象协议（与 `server/` Spring Boot 3 后端 `/auth` 契约一致）。
  */
 interface RemoteAuthProvider {
 
@@ -25,9 +18,68 @@ interface RemoteAuthProvider {
         val expiresInSeconds: Long,
     )
 
+    data class CloudUserProfile(
+        val id: Long,
+        val email: String,
+        val nickname: String?,
+        val avatarKey: String?,
+        val bio: String?,
+        val hasPassword: Boolean,
+        val profileUpdatedAtEpochMs: Long?,
+    )
+
+    data class DeviceSession(
+        val id: Long,
+        val deviceName: String,
+        val createdAtEpochMs: Long,
+        val expiresAtEpochMs: Long,
+        val current: Boolean,
+    )
+
+    data class AuthBundle(
+        val session: AuthSession,
+        val profile: CloudUserProfile,
+    )
+
     fun requestEmailOtp(email: String, purpose: String = "login"): Result<OtpDispatchInfo>
 
     fun verifyEmailOtp(email: String, code: String, deviceName: String): Result<AuthSession>
+
+    fun registerWithPassword(
+        email: String,
+        password: String,
+        inviteCode: String,
+        nickname: String?,
+        deviceName: String,
+    ): Result<AuthBundle> = Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun loginWithPassword(
+        email: String,
+        password: String,
+        deviceName: String,
+    ): Result<AuthBundle> = Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun setPassword(
+        accessToken: String,
+        currentPassword: String?,
+        newPassword: String,
+    ): Result<Unit> = Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun getProfile(accessToken: String): Result<CloudUserProfile> =
+        Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun updateProfile(
+        accessToken: String,
+        nickname: String?,
+        avatarKey: String?,
+        bio: String?,
+    ): Result<CloudUserProfile> = Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun listSessions(accessToken: String): Result<List<DeviceSession>> =
+        Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun revokeSession(accessToken: String, sessionId: Long): Result<Unit> =
+        Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
 
     fun refreshSession(refreshToken: String): Result<AuthSession>
 
@@ -37,8 +89,7 @@ interface RemoteAuthProvider {
 }
 
 /**
- * 默认本地离线占位实现：当前版本仍以游客本地模式与沙盒认证运行，
- * UI 层零大改，待后端域名上线后注入 HTTP 实现即可切换真账号体系。
+ * 默认本地离线占位实现。
  */
 object LocalOnlyRemoteAuthProvider : RemoteAuthProvider {
 
@@ -60,10 +111,6 @@ object LocalOnlyRemoteAuthProvider : RemoteAuthProvider {
 
 /**
  * 端云鉴权与同步客户端统一装配入口。
- *
- * 默认读取 `BuildConfig.CLOUD_BASE_URL`（在未入库用户级 `gradle.properties` 或 `-PCLOUD_BASE_URL=...` 注入）：
- * 留空时严格保持 [LocalOnlyRemoteAuthProvider] 离线游客体验，填写合法 `http(s)://` 地址后自动切换至
- * [HttpRemoteAuthProvider] 与 [com.example.readtrace.sync.RemoteSyncClient]。
  */
 object RemoteAuthProviders {
 

@@ -30,8 +30,33 @@ class RemoteAuthAndSyncClientTest {
             ex.close()
         }
         server.createContext("/auth/otp/verify") { ex ->
-            val body = """{"accessToken":"acc-1","refreshToken":"ref-1","expiresInSeconds":604800,"refreshExpiresInSeconds":2592000,"user":{"id":7,"email":"u@example.com","createdAtEpochMs":1000}}"""
+            val body = """{"accessToken":"acc-1","refreshToken":"ref-1","expiresInSeconds":604800,"refreshExpiresInSeconds":2592000,"user":{"id":7,"email":"u@example.com","nickname":"小阅","bio":"记书人","hasPassword":true,"createdAtEpochMs":1000}}"""
                 .toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/auth/login/password") { ex ->
+            val body = """{"accessToken":"acc-pw","refreshToken":"ref-pw","expiresInSeconds":604800,"refreshExpiresInSeconds":2592000,"user":{"id":7,"email":"u@example.com","nickname":"小阅","avatarKey":"ink_moss","bio":"记书人","hasPassword":true,"createdAtEpochMs":1000}}"""
+                .toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/auth/profile") { ex ->
+            assertEquals("PUT", ex.requestMethod)
+            val body = """{"id":7,"email":"u@example.com","nickname":"新昵称","avatarKey":"time_capsule","bio":"新简介","hasPassword":true,"profileUpdatedAtEpochMs":2000}"""
+                .toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/auth/sessions") { ex ->
+            val body = if (ex.requestMethod == "DELETE") {
+                """{"revoked":true}"""
+            } else {
+                """{"sessions":[{"id":1,"deviceName":"Pixel 9","createdAtEpochMs":1000,"expiresAtEpochMs":5000,"current":true},{"id":2,"deviceName":"ReadTrace-Web","createdAtEpochMs":2000,"expiresAtEpochMs":6000,"current":false}]}"""
+            }.toByteArray(StandardCharsets.UTF_8)
             ex.sendResponseHeaders(200, body.size.toLong())
             ex.responseBody.use { it.write(body) }
             ex.close()
@@ -92,6 +117,27 @@ class RemoteAuthAndSyncClientTest {
 
         val del = provider.deleteAccount("acc-1")
         assertTrue(del is RemoteAuthProvider.Result.Success)
+    }
+
+    @Test
+    fun authProviderHandlesPasswordLoginProfileAndSessions() {
+        val provider = HttpRemoteAuthProvider(baseUrl)
+        val login = provider.loginWithPassword("u@example.com", "StrongPass123", "Pixel 9") as RemoteAuthProvider.Result.Success
+        assertEquals("小阅", login.data.profile.nickname)
+        assertEquals("ink_moss", login.data.profile.avatarKey)
+        assertTrue(login.data.profile.hasPassword)
+
+        val updated = provider.updateProfile("acc-pw", "新昵称", "time_capsule", "新简介") as RemoteAuthProvider.Result.Success
+        assertEquals("新昵称", updated.data.nickname)
+        assertEquals("time_capsule", updated.data.avatarKey)
+
+        val sessions = provider.listSessions("acc-pw") as RemoteAuthProvider.Result.Success
+        assertEquals(2, sessions.data.size)
+        assertTrue(sessions.data[0].current)
+        assertFalse(sessions.data[1].current)
+
+        val revoked = provider.revokeSession("acc-pw", 2L)
+        assertTrue(revoked is RemoteAuthProvider.Result.Success)
     }
 
     @Test

@@ -3,7 +3,10 @@ package com.example.readtrace.auth
 import android.content.Context
 import android.os.Build
 import com.example.readtrace.BuildConfig
+import com.example.readtrace.auth.RemoteAuthProvider.CloudUserProfile
+import com.example.readtrace.auth.RemoteAuthProvider.DeviceSession
 import com.example.readtrace.data.SecurePrefs
+import com.example.readtrace.model.AuthSession
 import com.example.readtrace.model.CuratorCardTheme
 import com.example.readtrace.model.LoginType
 import com.example.readtrace.sync.CloudSyncEngine
@@ -12,11 +15,8 @@ import com.example.readtrace.util.NetClient
 import org.json.JSONObject
 
 /**
- * 云端账号会话管理器（复用 [SecurePrefs] AndroidKeyStore AES-256-GCM 加密存令牌）。
- *
- * 与本地 [CuratorAccountManager] 解耦共存：
- * - 不登录云账号时，游客本地体验与 WebDAV 备份 100% 不受影响；
- * - 后端地址默认读 `BuildConfig.CLOUD_BASE_URL`，也支持在云登录页填入自定义 HTTPS 地址（无硬编码私人域名）。
+ * 云端账号会话管理器（令牌走 [SecurePrefs] AndroidKeyStore AES-256-GCM 加密）。
+ * 支持邮箱验证码、邮箱密码登录、邀请码注册、云端个人资料同步与登录设备管理。
  */
 object CloudAuthManager {
 
@@ -24,6 +24,10 @@ object CloudAuthManager {
     private const val KEY_BASE_URL = "cloud_base_url_override"
     private const val KEY_EMAIL = "cloud_email"
     private const val KEY_USER_ID = "cloud_user_id"
+    private const val KEY_NICKNAME = "cloud_nickname"
+    private const val KEY_AVATAR_KEY = "cloud_avatar_key"
+    private const val KEY_BIO = "cloud_bio"
+    private const val KEY_HAS_PASSWORD = "cloud_has_password"
     private const val KEY_LAST_SYNC_AT = "cloud_last_sync_at"
     private const val KEY_LAST_CURSOR = "cloud_last_cursor"
     private const val KEY_LAST_SYNC_ERROR = "cloud_last_sync_error"
@@ -47,8 +51,7 @@ object CloudAuthManager {
 
     fun activeBaseUrl(context: Context): String {
         val override = prefs(context).getString(KEY_BASE_URL, "").orEmpty().trim()
-        val chosen = override.ifBlank { BuildConfig.CLOUD_BASE_URL }
-        return normalizeUrl(chosen)
+        return normalizeUrl(override.ifBlank { BuildConfig.CLOUD_BASE_URL })
     }
 
     fun saveBaseUrlOverride(context: Context, rawUrl: String): Boolean {
@@ -64,24 +67,22 @@ object CloudAuthManager {
     }
 
     fun isConfigured(context: Context): Boolean = activeBaseUrl(context).isNotEmpty()
-
     fun accessToken(context: Context): String = SecurePrefs.get(context.applicationContext, SECURE_ACCESS_TOKEN)
-
     fun refreshToken(context: Context): String = SecurePrefs.get(context.applicationContext, SECURE_REFRESH_TOKEN)
 
     fun isLoggedIn(context: Context): Boolean =
         isConfigured(context) && accessToken(context).isNotBlank() && refreshToken(context).isNotBlank()
 
     fun currentEmail(context: Context): String = prefs(context).getString(KEY_EMAIL, "").orEmpty()
-
     fun currentUserId(context: Context): String = prefs(context).getString(KEY_USER_ID, "").orEmpty()
+    fun currentNickname(context: Context): String = prefs(context).getString(KEY_NICKNAME, "").orEmpty()
+    fun currentAvatarKey(context: Context): String = prefs(context).getString(KEY_AVATAR_KEY, "default_yue").orEmpty().ifBlank { "default_yue" }
+    fun currentBio(context: Context): String = prefs(context).getString(KEY_BIO, "").orEmpty()
+    fun hasPassword(context: Context): Boolean = prefs(context).getBoolean(KEY_HAS_PASSWORD, false)
 
     fun lastSyncAt(context: Context): Long = prefs(context).getLong(KEY_LAST_SYNC_AT, 0L)
-
     fun lastCursor(context: Context): Long = prefs(context).getLong(KEY_LAST_CURSOR, 0L)
-
     fun lastSyncError(context: Context): String? = prefs(context).getString(KEY_LAST_SYNC_ERROR, null)
-
     fun lastSyncSummary(context: Context): String = prefs(context).getString(KEY_LAST_SYNC_SUMMARY, "").orEmpty()
 
     fun updateSyncStats(
@@ -152,55 +153,181 @@ object CloudAuthManager {
         context: Context,
         email: String,
         code: String,
-        onComplete: (RemoteAuthProvider.Result<com.example.readtrace.model.AuthSession>) -> Unit,
+        onComplete: (RemoteAuthProvider.Result<AuthSession>) -> Unit,
     ) {
         val appContext = context.applicationContext
         val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
-        val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifBlank { "Android" }
         AppExecutors.io.execute {
-            val result = provider.verifyEmailOtp(email.trim(), code.trim(), deviceName)
+            val result = provider.verifyEmailOtp(email.trim(), code.trim(), deviceLabel())
             if (result is RemoteAuthProvider.Result.Success) {
                 val session = result.data
-                val access = session.token.orEmpty()
-                val refresh = session.refreshToken.orEmpty()
-                val account = session.account
-                SecurePrefs.put(appContext, SECURE_ACCESS_TOKEN, access)
-                SecurePrefs.put(appContext, SECURE_REFRESH_TOKEN, refresh)
-                prefs(appContext).edit()
-                    .putString(KEY_EMAIL, account?.email.orEmpty().ifBlank { email.trim() })
-                    .putString(KEY_USER_ID, account?.userId.orEmpty())
-                    .remove(KEY_LAST_SYNC_ERROR)
-                    .apply()
-
-                // 同步更新通行卡显示资料（保留已有头像/主题）
+                val acc = session.account
+                saveTokensAndMeta(
+                    appContext,
+                    session.token.orEmpty(),
+                    session.refreshToken.orEmpty(),
+                    email = acc?.email.orEmpty().ifBlank { email.trim() },
+                    userId = acc?.userId.orEmpty(),
+                    nickname = acc?.nickname.orEmpty(),
+                    avatarKey = acc?.avatarKey.orEmpty(),
+                    bio = acc?.bio.orEmpty(),
+                    hasPassword = null,
+                )
+                // 静默补拉最新云端资料（包含 hasPassword / bio 等扩展字段）
+                val me = runCatching { provider.getProfile(session.token.orEmpty()) }.getOrNull()
+                if (me is RemoteAuthProvider.Result.Success) {
+                    saveProfileMeta(appContext, me.data)
+                }
                 AppExecutors.onMain {
-                    val manager = CuratorAccountManager.getInstance(appContext)
-                    val prev = manager.currentAccount
-                    val nickname = prev?.nickname?.takeIf {
-                        it.isNotBlank() && it != "本地访客"
-                    } ?: account?.nickname ?: "阅痕用户"
-                    manager.login(
-                        email = account?.email.orEmpty().ifBlank { email.trim() },
-                        nickname = nickname,
-                        avatarKey = prev?.avatarKey ?: "default_yue",
-                        loginType = LoginType.MANUAL,
-                        curatorTitle = "云端同步账号",
-                    ) { created ->
-                        manager.updateAccount(
-                            created.copy(
-                                userId = account?.userId.orEmpty().ifBlank { created.userId },
-                                cardTheme = prev?.cardTheme ?: CuratorCardTheme.PARCHMENT_WOOD,
-                                bio = prev?.bio?.takeIf {
-                                    it.isNotBlank() && !it.contains("未绑定账号")
-                                } ?: "已绑定云端同步账号",
-                            ),
-                        )
-                    }
+                    syncCuratorPass(appContext)
                     onComplete(result)
                 }
             } else {
                 AppExecutors.onMain { onComplete(result) }
             }
+        }
+    }
+
+    fun registerWithPassword(
+        context: Context,
+        email: String,
+        password: String,
+        inviteCode: String,
+        nickname: String?,
+        onComplete: (RemoteAuthProvider.Result<AuthSession>) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            when (val res = provider.registerWithPassword(email.trim(), password, inviteCode.trim(), nickname, deviceLabel())) {
+                is RemoteAuthProvider.Result.Success -> {
+                    val b = res.data
+                    saveTokensAndMeta(
+                        appContext,
+                        b.session.token.orEmpty(),
+                        b.session.refreshToken.orEmpty(),
+                        email = b.profile.email,
+                        userId = "CLOUD-${b.profile.id}",
+                        nickname = b.profile.nickname.orEmpty(),
+                        avatarKey = b.profile.avatarKey.orEmpty(),
+                        bio = b.profile.bio.orEmpty(),
+                        hasPassword = b.profile.hasPassword,
+                    )
+                    AppExecutors.onMain {
+                        syncCuratorPass(appContext)
+                        onComplete(RemoteAuthProvider.Result.Success(b.session))
+                    }
+                }
+                is RemoteAuthProvider.Result.Failure -> AppExecutors.onMain { onComplete(res) }
+            }
+        }
+    }
+
+    fun loginWithPassword(
+        context: Context,
+        email: String,
+        password: String,
+        onComplete: (RemoteAuthProvider.Result<AuthSession>) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            when (val res = provider.loginWithPassword(email.trim(), password, deviceLabel())) {
+                is RemoteAuthProvider.Result.Success -> {
+                    val b = res.data
+                    saveTokensAndMeta(
+                        appContext,
+                        b.session.token.orEmpty(),
+                        b.session.refreshToken.orEmpty(),
+                        email = b.profile.email,
+                        userId = "CLOUD-${b.profile.id}",
+                        nickname = b.profile.nickname.orEmpty(),
+                        avatarKey = b.profile.avatarKey.orEmpty(),
+                        bio = b.profile.bio.orEmpty(),
+                        hasPassword = b.profile.hasPassword,
+                    )
+                    AppExecutors.onMain {
+                        syncCuratorPass(appContext)
+                        onComplete(RemoteAuthProvider.Result.Success(b.session))
+                    }
+                }
+                is RemoteAuthProvider.Result.Failure -> AppExecutors.onMain { onComplete(res) }
+            }
+        }
+    }
+
+    fun refreshProfile(context: Context, onComplete: (RemoteAuthProvider.Result<CloudUserProfile>) -> Unit) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            val res = callWithRefresh(appContext) { token -> provider.getProfile(token) }
+            if (res is RemoteAuthProvider.Result.Success) {
+                saveProfileMeta(appContext, res.data)
+                AppExecutors.onMain {
+                    syncCuratorPass(appContext)
+                    onComplete(res)
+                }
+            } else {
+                AppExecutors.onMain { onComplete(res) }
+            }
+        }
+    }
+
+    fun updateProfile(
+        context: Context,
+        nickname: String?,
+        avatarKey: String?,
+        bio: String?,
+        onComplete: (RemoteAuthProvider.Result<CloudUserProfile>) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            val res = callWithRefresh(appContext) { token -> provider.updateProfile(token, nickname, avatarKey, bio) }
+            if (res is RemoteAuthProvider.Result.Success) {
+                saveProfileMeta(appContext, res.data)
+                AppExecutors.onMain {
+                    syncCuratorPass(appContext)
+                    onComplete(res)
+                }
+            } else {
+                AppExecutors.onMain { onComplete(res) }
+            }
+        }
+    }
+
+    fun setPassword(
+        context: Context,
+        currentPassword: String?,
+        newPassword: String,
+        onComplete: (RemoteAuthProvider.Result<Unit>) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            val res = callWithRefresh(appContext) { token -> provider.setPassword(token, currentPassword, newPassword) }
+            if (res is RemoteAuthProvider.Result.Success) {
+                prefs(appContext).edit().putBoolean(KEY_HAS_PASSWORD, true).apply()
+            }
+            AppExecutors.onMain { onComplete(res) }
+        }
+    }
+
+    fun listSessions(context: Context, onComplete: (RemoteAuthProvider.Result<List<DeviceSession>>) -> Unit) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            val res = callWithRefresh(appContext) { token -> provider.listSessions(token) }
+            AppExecutors.onMain { onComplete(res) }
+        }
+    }
+
+    fun revokeSession(context: Context, sessionId: Long, onComplete: (RemoteAuthProvider.Result<Unit>) -> Unit) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            val res = callWithRefresh(appContext) { token -> provider.revokeSession(token, sessionId) }
+            AppExecutors.onMain { onComplete(res) }
         }
     }
 
@@ -233,9 +360,7 @@ object CloudAuthManager {
         val token = accessToken(appContext)
         val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
         AppExecutors.io.execute {
-            if (token.isNotBlank()) {
-                runCatching { provider.logout(token) }
-            }
+            if (token.isNotBlank()) runCatching { provider.logout(token) }
             clearLocalCloudSession(appContext)
             CloudSyncEngine.clearSyncState(appContext)
             AppExecutors.onMain {
@@ -250,13 +375,9 @@ object CloudAuthManager {
 
     fun deleteAccount(context: Context, onComplete: (RemoteAuthProvider.Result<Unit>) -> Unit) {
         val appContext = context.applicationContext
-        val token = accessToken(appContext)
         val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
         AppExecutors.io.execute {
-            var result = provider.deleteAccount(token)
-            if (result is RemoteAuthProvider.Result.Failure && result.errorCode == "HTTP_401" && refreshSessionSync(appContext)) {
-                result = provider.deleteAccount(accessToken(appContext))
-            }
+            val result = callWithRefresh(appContext) { token -> provider.deleteAccount(token) }
             if (result is RemoteAuthProvider.Result.Success) {
                 clearLocalCloudSession(appContext)
                 CloudSyncEngine.clearSyncState(appContext)
@@ -273,12 +394,92 @@ object CloudAuthManager {
         }
     }
 
+    private fun <T> callWithRefresh(
+        context: Context,
+        block: (String) -> RemoteAuthProvider.Result<T>,
+    ): RemoteAuthProvider.Result<T> {
+        val first = block(accessToken(context))
+        if (first is RemoteAuthProvider.Result.Failure && first.errorCode == "HTTP_401" && refreshSessionSync(context)) {
+            return block(accessToken(context))
+        }
+        return first
+    }
+
+    private fun saveTokensAndMeta(
+        context: Context,
+        access: String,
+        refresh: String,
+        email: String,
+        userId: String,
+        nickname: String,
+        avatarKey: String,
+        bio: String,
+        hasPassword: Boolean?,
+    ) {
+        SecurePrefs.put(context, SECURE_ACCESS_TOKEN, access)
+        SecurePrefs.put(context, SECURE_REFRESH_TOKEN, refresh)
+        prefs(context).edit().apply {
+            putString(KEY_EMAIL, email)
+            putString(KEY_USER_ID, userId)
+            putString(KEY_NICKNAME, nickname)
+            putString(KEY_AVATAR_KEY, avatarKey.ifBlank { "default_yue" })
+            putString(KEY_BIO, bio)
+            if (hasPassword != null) putBoolean(KEY_HAS_PASSWORD, hasPassword)
+            remove(KEY_LAST_SYNC_ERROR)
+            apply()
+        }
+    }
+
+    private fun saveProfileMeta(context: Context, profile: CloudUserProfile) {
+        prefs(context).edit().apply {
+            putString(KEY_EMAIL, profile.email)
+            putString(KEY_USER_ID, "CLOUD-${profile.id}")
+            putString(KEY_NICKNAME, profile.nickname.orEmpty())
+            putString(KEY_AVATAR_KEY, profile.avatarKey.orEmpty().ifBlank { "default_yue" })
+            putString(KEY_BIO, profile.bio.orEmpty())
+            putBoolean(KEY_HAS_PASSWORD, profile.hasPassword)
+            apply()
+        }
+    }
+
+    private fun syncCuratorPass(context: Context) {
+        val manager = CuratorAccountManager.getInstance(context)
+        val prev = manager.currentAccount
+        val email = currentEmail(context)
+        val nickname = currentNickname(context).ifBlank { email.substringBefore('@').ifBlank { "阅痕用户" } }
+        val bio = currentBio(context).ifBlank { "已绑定云端同步账号" }
+        val avatarKey = currentAvatarKey(context)
+        val userId = currentUserId(context)
+        manager.login(
+            email = email,
+            nickname = nickname,
+            avatarKey = avatarKey,
+            loginType = LoginType.MANUAL,
+            curatorTitle = "云端同步账号",
+        ) { created ->
+            manager.updateAccount(
+                created.copy(
+                    userId = userId.ifBlank { created.userId },
+                    cardTheme = prev?.cardTheme ?: CuratorCardTheme.PARCHMENT_WOOD,
+                    bio = bio,
+                ),
+            )
+        }
+    }
+
+    private fun deviceLabel(): String =
+        "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifBlank { "Android" }
+
     private fun clearLocalCloudSession(context: Context) {
         SecurePrefs.remove(context, SECURE_ACCESS_TOKEN)
         SecurePrefs.remove(context, SECURE_REFRESH_TOKEN)
         prefs(context).edit()
             .remove(KEY_EMAIL)
             .remove(KEY_USER_ID)
+            .remove(KEY_NICKNAME)
+            .remove(KEY_AVATAR_KEY)
+            .remove(KEY_BIO)
+            .remove(KEY_HAS_PASSWORD)
             .remove(KEY_LAST_SYNC_AT)
             .remove(KEY_LAST_CURSOR)
             .remove(KEY_LAST_SYNC_ERROR)
