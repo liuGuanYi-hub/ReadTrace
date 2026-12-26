@@ -45,6 +45,7 @@ class ReadTraceApiIntegrationTest {
         jdbcTemplate.update("DELETE FROM sync_records");
         jdbcTemplate.update("DELETE FROM sessions");
         jdbcTemplate.update("DELETE FROM otp_codes");
+        jdbcTemplate.update("DELETE FROM auth_attempts");
         jdbcTemplate.update("DELETE FROM users");
         otpMailSender.clearCapturedOtpForTest();
     }
@@ -563,5 +564,11 @@ class ReadTraceApiIntegrationTest {
                                 """))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.error").value("PASSWORD_LOCKED"));
+
+        // 锁定状态已持久化到 auth_attempts 表（重启不丢失）
+        Integer lockedRows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM auth_attempts WHERE locked_until_ms > 0", Integer.class
+        );
+        assertThat(lockedRows).isEqualTo(1);
     }
 }

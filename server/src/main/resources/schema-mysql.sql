@@ -50,3 +50,11 @@ CREATE TABLE IF NOT EXISTS sync_records (
     INDEX idx_sync_user_seq (user_id, seq),
     CONSTRAINT fk_sync_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auth_attempts (
+    attempt_key VARCHAR(160) NOT NULL PRIMARY KEY,
+    attempts INT NOT NULL DEFAULT 0,
+    window_start_ms BIGINT NOT NULL,
+    locked_until_ms BIGINT NOT NULL DEFAULT 0,
+    INDEX idx_auth_attempts_window (window_start_ms)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

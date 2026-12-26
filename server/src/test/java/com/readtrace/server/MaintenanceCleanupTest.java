@@ -33,6 +33,7 @@ class MaintenanceCleanupTest {
         jdbcTemplate.update("DELETE FROM sync_records");
         jdbcTemplate.update("DELETE FROM sessions");
         jdbcTemplate.update("DELETE FROM otp_codes");
+        jdbcTemplate.update("DELETE FROM auth_attempts");
         jdbcTemplate.update("DELETE FROM users");
 
         jdbcTemplate.update(
@@ -66,14 +67,25 @@ class MaintenanceCleanupTest {
                 "INSERT INTO sync_records (user_id, entity_type, sync_id, payload_json, rev, seq, updated_at_ms, deleted_at_ms) VALUES (1, 'books', 'live-book', '{}', 1, 2, ?, NULL)",
                 now
         );
+        // 过期与活跃的限流记录
+        jdbcTemplate.update(
+                "INSERT INTO auth_attempts (attempt_key, attempts, window_start_ms, locked_until_ms) VALUES ('ip_otp:old', 3, ?, 0)",
+                twoDaysAgo
+        );
+        jdbcTemplate.update(
+                "INSERT INTO auth_attempts (attempt_key, attempts, window_start_ms, locked_until_ms) VALUES ('ip_otp:active', 1, ?, 0)",
+                now
+        );
 
         var report = cleanupService.cleanupExpiredData();
         assertThat(report.deletedOtps()).isEqualTo(1);
         assertThat(report.deletedSessions()).isEqualTo(1);
         assertThat(report.deletedTombstones()).isEqualTo(1);
+        assertThat(report.deletedAttempts()).isEqualTo(1);
 
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM otp_codes", Integer.class)).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM sessions", Integer.class)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM auth_attempts", Integer.class)).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM sync_records WHERE sync_id = 'live-book'", Integer.class)).isEqualTo(1);
     }
 }

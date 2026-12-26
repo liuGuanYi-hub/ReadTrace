@@ -37,8 +37,11 @@ public class AuthController {
     }
 
     @PostMapping("/otp/send")
-    public SendOtpResponse sendOtp(@Valid @RequestBody SendOtpRequest request) {
-        return authService.sendOtp(request.email(), request.purpose());
+    public SendOtpResponse sendOtp(
+            HttpServletRequest httpRequest,
+            @Valid @RequestBody SendOtpRequest request
+    ) {
+        return authService.sendOtp(request.email(), request.purpose(), clientIp(httpRequest));
     }
 
     @PostMapping("/otp/verify")
@@ -47,19 +50,31 @@ public class AuthController {
     }
 
     @PostMapping("/register/password")
-    public AuthTokenResponse registerWithPassword(@Valid @RequestBody PasswordRegisterRequest request) {
+    public AuthTokenResponse registerWithPassword(
+            HttpServletRequest httpRequest,
+            @Valid @RequestBody PasswordRegisterRequest request
+    ) {
         return authService.registerWithPassword(
                 request.email(),
                 request.password(),
                 request.inviteCode(),
                 request.nickname(),
-                request.deviceName()
+                request.deviceName(),
+                clientIp(httpRequest)
         );
     }
 
     @PostMapping("/login/password")
-    public AuthTokenResponse loginWithPassword(@Valid @RequestBody PasswordLoginRequest request) {
-        return authService.loginWithPassword(request.email(), request.password(), request.deviceName());
+    public AuthTokenResponse loginWithPassword(
+            HttpServletRequest httpRequest,
+            @Valid @RequestBody PasswordLoginRequest request
+    ) {
+        return authService.loginWithPassword(
+                request.email(),
+                request.password(),
+                request.deviceName(),
+                clientIp(httpRequest)
+        );
     }
 
     @PostMapping("/password/set")
@@ -120,5 +135,13 @@ public class AuthController {
         AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
         authService.deleteAccount(ctx);
         return new DeleteAccountResponse(true);
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

@@ -20,20 +20,23 @@ import java.sql.Statement;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 @Service
 public class AuthService {
 
     private static final long ONE_DAY_MS = 24L * 3600L * 1000L;
+    private static final long ONE_HOUR_MS = 3600L * 1000L;
+    private static final long FIFTEEN_MIN_MS = 15L * 60L * 1000L;
+    private static final int OTP_IP_HOURLY_LIMIT = 30;
+    private static final int REGISTER_IP_HOURLY_LIMIT = 20;
+    private static final int PASSWORD_IP_WINDOW_LIMIT = 60;
     private static final Pattern SAFE_AVATAR_KEY = Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
 
     private final JdbcTemplate jdbcTemplate;
     private final AuthProperties authProperties;
     private final OtpMailSender otpMailSender;
     private final Clock clock;
-    private final ConcurrentHashMap<String, LoginAttemptState> passwordAttempts = new ConcurrentHashMap<>();
 
     public AuthService(
             JdbcTemplate jdbcTemplate,
@@ -47,11 +50,17 @@ public class AuthService {
         this.clock = clock;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public SendOtpResponse sendOtp(String rawEmail, String rawPurpose) {
+        return sendOtp(rawEmail, rawPurpose, null);
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public SendOtpResponse sendOtp(String rawEmail, String rawPurpose, String clientIp) {
         String email = normalizeEmail(rawEmail);
         String purpose = normalizePurpose(rawPurpose);
         long now = clock.millis();
+        checkAndRecordIpLimit("ip_otp:" + normalizeIp(clientIp), OTP_IP_HOURLY_LIMIT, ONE_HOUR_MS, now);
 
         // 60s 冷却校验
         List<Long> latestTimes = jdbcTemplate.query(
@@ -167,7 +176,7 @@ public class AuthService {
         return issueSessionTokens(user, deviceName, now);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public AuthTokenResponse registerWithPassword(
             String rawEmail,
             String rawPassword,
@@ -175,6 +184,20 @@ public class AuthService {
             String rawNickname,
             String deviceName
     ) {
+        return registerWithPassword(rawEmail, rawPassword, rawInviteCode, rawNickname, deviceName, null);
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public AuthTokenResponse registerWithPassword(
+            String rawEmail,
+            String rawPassword,
+            String rawInviteCode,
+            String rawNickname,
+            String deviceName,
+            String clientIp
+    ) {
+        long ipNow = clock.millis();
+        checkAndRecordIpLimit("ip_reg:" + normalizeIp(clientIp), REGISTER_IP_HOURLY_LIMIT, ONE_HOUR_MS, ipNow);
         String configuredInvite = authProperties.inviteCode();
         if (configuredInvite == null || configuredInvite.isBlank()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "INVITE_DISABLED", "服务端暂未开启邀请码注册，请使用邮箱验证码登录");
@@ -220,10 +243,22 @@ public class AuthService {
         return issueSessionTokens(user, deviceName, now);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public AuthTokenResponse loginWithPassword(String rawEmail, String rawPassword, String deviceName) {
+        return loginWithPassword(rawEmail, rawPassword, deviceName, null);
+    }
+
+    /** 注意：错误尝试次数写入 auth_attempts 表，须在抛 ApiException 时保留提交防止暴力爆破回滚 */
+    @Transactional(noRollbackFor = ApiException.class)
+    public AuthTokenResponse loginWithPassword(
+            String rawEmail,
+            String rawPassword,
+            String deviceName,
+            String clientIp
+    ) {
         String email = normalizeEmail(rawEmail);
         long now = clock.millis();
+        checkAndRecordIpLimit("ip_pw:" + normalizeIp(clientIp), PASSWORD_IP_WINDOW_LIMIT, FIFTEEN_MIN_MS, now);
         checkPasswordLockout(email, now);
 
         List<UserAuthRow> rows = jdbcTemplate.query(
@@ -247,7 +282,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "邮箱或密码不正确");
         }
 
-        passwordAttempts.remove(email);
+        clearAttemptKey(pwAttemptKey(email));
         return issueSessionTokens(found.toUserInfo(), deviceName, now);
     }
 
@@ -266,7 +301,7 @@ public class AuthService {
         }
         String nextHash = CryptoUtil.hashPassword(newPassword);
         jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE id = ?", nextHash, ctx.userId());
-        passwordAttempts.remove(ctx.email());
+        clearAttemptKey(pwAttemptKey(ctx.email()));
     }
 
     @Transactional(readOnly = true)
@@ -428,7 +463,7 @@ public class AuthService {
         jdbcTemplate.update("DELETE FROM sessions WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM otp_codes WHERE email = ?", ctx.email());
         jdbcTemplate.update("DELETE FROM users WHERE id = ?", ctx.userId());
-        passwordAttempts.remove(ctx.email());
+        clearAttemptKey(pwAttemptKey(ctx.email()));
     }
 
     private UserInfo loadUserInfo(long userId) {
@@ -507,7 +542,8 @@ public class AuthService {
     }
 
     private void checkPasswordLockout(String email, long now) {
-        LoginAttemptState state = passwordAttempts.get(email);
+        String key = pwAttemptKey(email);
+        AttemptRow state = loadAttempt(key);
         if (state == null) return;
         if (state.lockedUntilMs() > now) {
             long remainSec = (state.lockedUntilMs() - now + 999L) / 1000L;
@@ -518,20 +554,80 @@ public class AuthService {
             );
         }
         if (state.lockedUntilMs() > 0L && state.lockedUntilMs() <= now) {
-            passwordAttempts.remove(email);
+            clearAttemptKey(key);
         }
     }
 
     private void recordPasswordFailure(String email, long now) {
-        passwordAttempts.compute(email, (k, prev) -> {
-            int nextCount = (prev == null || (prev.lockedUntilMs() > 0L && prev.lockedUntilMs() <= now))
-                    ? 1
-                    : prev.attempts() + 1;
-            long lockUntil = nextCount >= authProperties.passwordMaxAttempts()
-                    ? now + authProperties.passwordLockoutSeconds() * 1000L
-                    : 0L;
-            return new LoginAttemptState(nextCount, lockUntil);
-        });
+        String key = pwAttemptKey(email);
+        AttemptRow prev = loadAttempt(key);
+        boolean expired = prev == null || (prev.lockedUntilMs() > 0L && prev.lockedUntilMs() <= now)
+                || (now - prev.windowStartMs() > authProperties.passwordLockoutSeconds() * 1000L);
+        int nextCount = expired ? 1 : prev.attempts() + 1;
+        long windowStart = expired ? now : prev.windowStartMs();
+        long lockUntil = nextCount >= authProperties.passwordMaxAttempts()
+                ? now + authProperties.passwordLockoutSeconds() * 1000L
+                : 0L;
+        upsertAttempt(key, nextCount, windowStart, lockUntil);
+    }
+
+    private void checkAndRecordIpLimit(String key, int maxRequests, long windowMs, long now) {
+        if (key.endsWith(":none")) return;
+        AttemptRow prev = loadAttempt(key);
+        if (prev == null || (now - prev.windowStartMs()) >= windowMs) {
+            upsertAttempt(key, 1, now, 0L);
+            return;
+        }
+        if (prev.attempts() >= maxRequests) {
+            long remainSec = Math.max(1L, (windowMs - (now - prev.windowStartMs()) + 999L) / 1000L);
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "RATE_LIMITED",
+                    "请求过于频繁，请 " + remainSec + " 秒后再试"
+            );
+        }
+        upsertAttempt(key, prev.attempts() + 1, prev.windowStartMs(), 0L);
+    }
+
+    private AttemptRow loadAttempt(String key) {
+        List<AttemptRow> rows = jdbcTemplate.query(
+                "SELECT attempts, window_start_ms, locked_until_ms FROM auth_attempts WHERE attempt_key = ?",
+                (rs, rowNum) -> new AttemptRow(
+                        rs.getInt("attempts"),
+                        rs.getLong("window_start_ms"),
+                        rs.getLong("locked_until_ms")
+                ),
+                key
+        );
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    private void upsertAttempt(String key, int attempts, long windowStartMs, long lockedUntilMs) {
+        int updated = jdbcTemplate.update(
+                "UPDATE auth_attempts SET attempts = ?, window_start_ms = ?, locked_until_ms = ? WHERE attempt_key = ?",
+                attempts, windowStartMs, lockedUntilMs, key
+        );
+        if (updated == 0) {
+            jdbcTemplate.update(
+                    "INSERT INTO auth_attempts (attempt_key, attempts, window_start_ms, locked_until_ms) VALUES (?, ?, ?, ?)",
+                    key, attempts, windowStartMs, lockedUntilMs
+            );
+        }
+    }
+
+    private void clearAttemptKey(String key) {
+        jdbcTemplate.update("DELETE FROM auth_attempts WHERE attempt_key = ?", key);
+    }
+
+    private String pwAttemptKey(String email) {
+        return "pw:" + CryptoUtil.sha256Hex(email).substring(0, 32);
+    }
+
+    private String normalizeIp(String rawIp) {
+        if (rawIp == null || rawIp.isBlank()) return "none";
+        String first = rawIp.split(",")[0].trim();
+        if (first.isEmpty()) return "none";
+        return CryptoUtil.sha256Hex(first).substring(0, 24);
     }
 
     private String validatePassword(String rawPassword) {
@@ -580,7 +676,7 @@ public class AuthService {
 
     private record OtpRow(long id, String codeHash, int failedAttempts, long expiresAtMs) {}
 
-    private record LoginAttemptState(int attempts, long lockedUntilMs) {}
+    private record AttemptRow(int attempts, long windowStartMs, long lockedUntilMs) {}
 
     private record UserAuthRow(
             long id,

@@ -56,6 +56,15 @@ public class UserSchemaMigrator implements ApplicationRunner {
             jdbcTemplate.execute(sql);
             log.info("Applied additive migration on users: added column {}", column);
         }
+        // 幂等补齐持久化限流/锁定表（兼容旧库热升级，H2/MySQL/TiDB 通用语法）
+        jdbcTemplate.execute("""
+                CREATE TABLE IF NOT EXISTS auth_attempts (
+                    attempt_key VARCHAR(160) NOT NULL PRIMARY KEY,
+                    attempts INT NOT NULL DEFAULT 0,
+                    window_start_ms BIGINT NOT NULL,
+                    locked_until_ms BIGINT NOT NULL DEFAULT 0
+                )
+                """);
     }
 
     private Set<String> readExistingUserColumns() {

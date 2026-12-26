@@ -36,14 +36,14 @@ public class MaintenanceCleanupService {
         this.tombstoneRetentionDays = Math.max(1L, tombstoneRetentionDays);
     }
 
-    public record CleanupReport(int deletedOtps, int deletedSessions, int deletedTombstones) {}
+    public record CleanupReport(int deletedOtps, int deletedSessions, int deletedTombstones, int deletedAttempts) {}
 
     @Scheduled(cron = "${readtrace.maintenance.cleanup-cron:0 30 3 * * *}")
     public void runScheduledCleanup() {
         CleanupReport report = cleanupExpiredData();
         log.info(
-                "Maintenance cleanup done: otps={}, sessions={}, tombstones={}",
-                report.deletedOtps(), report.deletedSessions(), report.deletedTombstones()
+                "Maintenance cleanup done: otps={}, sessions={}, tombstones={}, attempts={}",
+                report.deletedOtps(), report.deletedSessions(), report.deletedTombstones(), report.deletedAttempts()
         );
     }
 
@@ -65,6 +65,10 @@ public class MaintenanceCleanupService {
                 "DELETE FROM sync_records WHERE deleted_at_ms IS NOT NULL AND deleted_at_ms < ?",
                 tombstoneCutoff
         );
-        return new CleanupReport(deletedOtps, deletedSessions, deletedTombstones);
+        int deletedAttempts = jdbcTemplate.update(
+                "DELETE FROM auth_attempts WHERE window_start_ms < ? AND locked_until_ms < ?",
+                otpCutoff, now
+        );
+        return new CleanupReport(deletedOtps, deletedSessions, deletedTombstones, deletedAttempts);
     }
 }

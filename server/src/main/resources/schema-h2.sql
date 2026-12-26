@@ -50,3 +50,11 @@ CREATE TABLE IF NOT EXISTS sync_records (
     CONSTRAINT fk_sync_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_sync_user_seq ON sync_records (user_id, seq);
+
+CREATE TABLE IF NOT EXISTS auth_attempts (
+    attempt_key VARCHAR(160) NOT NULL PRIMARY KEY,
+    attempts INT NOT NULL DEFAULT 0,
+    window_start_ms BIGINT NOT NULL,
+    locked_until_ms BIGINT NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_auth_attempts_window ON auth_attempts (window_start_ms);
