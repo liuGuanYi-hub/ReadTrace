@@ -289,6 +289,10 @@ $("deleteAccBtn").addEventListener("click", async () => {
   }
 });
 $("newNoteBtn").addEventListener("click", async () => {
+  if (!selectedBookSyncId) {
+    banner("请先点击选择一部作品，再添加笔记", true);
+    return;
+  }
   const content = prompt("输入新笔记内容：");
   if (!content || !content.trim()) return;
   const now = Date.now();
@@ -299,7 +303,7 @@ $("newNoteBtn").addEventListener("click", async () => {
     baseRev: 0,
     updatedAtEpochMs: now,
     deletedAtEpochMs: null,
-    payload: { bookSyncId: selectedBookSyncId || "", content: content.trim(), noteType: "thought" },
+    payload: { bookSyncId: selectedBookSyncId, content: content.trim(), noteType: "thought" },
   });
   saveState();
   await syncNow();
