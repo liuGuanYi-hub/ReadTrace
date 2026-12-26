@@ -63,7 +63,7 @@ object AiAssistantEngine {
             return
         }
 
-        Thread {
+        AppExecutors.io.execute {
             val mediaLabel = mediaType.displayName
             val prompt = """
                 请分析${mediaLabel}作品《$title》${if (!author.isNullOrBlank()) "（创作者：$author）" else ""}。
@@ -96,14 +96,14 @@ object AiAssistantEngine {
                 val parsed = parseAiOutput(content)
                 if (parsed != null) {
                     callback(parsed)
-                    return@Thread
+                    return@execute
                 }
             }
 
             // 失败时平滑降级至离线知识库
             val fallback = getOfflineAnalysis(title, author, mediaType, existingSummary, context)
             callback(fallback)
-        }.start()
+        }
     }
 
     private fun parseAiOutput(rawText: String): AiStoryAnalysis? {
@@ -348,7 +348,7 @@ object AiAssistantEngine {
             return
         }
 
-        Thread {
+        AppExecutors.io.execute {
             val prompt = """
                 请根据作品名《$cleanTitle》（媒介类型：${mediaType.displayName}），补全该作品的权威元数据。
                 请严格输出合法的 JSON 对象，格式如下：
@@ -376,12 +376,12 @@ object AiAssistantEngine {
                 val parsed = parseAutoFillJson(content)
                 if (parsed != null) {
                     callback(parsed)
-                    return@Thread
+                    return@execute
                 }
             }
 
             callback(offline)
-        }.start()
+        }
     }
 
     private fun parseAutoFillJson(rawText: String): AutoFillWorkResult? {

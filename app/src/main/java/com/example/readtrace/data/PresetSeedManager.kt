@@ -265,7 +265,7 @@ object PresetSeedManager {
                 }
             }
             if (targets.isEmpty()) return
-            Thread {
+            com.example.readtrace.util.AppExecutors.single.execute {
                 targets.forEach { (bId, sId) ->
                     com.example.readtrace.util.NeteasePreviewHelper.fetchSongPicUrl(sId) { picUrl ->
                         if (!picUrl.isNullOrBlank()) {
@@ -278,7 +278,7 @@ object PresetSeedManager {
                         }
                     }
                 }
-            }.start()
+            }
         }
     }
 

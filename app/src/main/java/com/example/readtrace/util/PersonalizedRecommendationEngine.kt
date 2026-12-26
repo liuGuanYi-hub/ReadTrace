@@ -130,7 +130,7 @@ object PersonalizedRecommendationEngine {
             return
         }
 
-        Thread {
+        AppExecutors.io.execute {
             val prompt = """
                 作为一位跨媒介编辑，请根据用户的偏好推荐 4 部作品：
                 - 用户核心偏好标签：${taste.topTags.joinToString(", ") { "${it.first}(频次:${it.second})" }.ifBlank { "经典文学与艺术" }}
@@ -164,12 +164,12 @@ object PersonalizedRecommendationEngine {
                 val parsed = parseAiRecommendations(content)
                 if (parsed.isNotEmpty()) {
                     callback(parsed)
-                    return@Thread
+                    return@execute
                 }
             }
 
             callback(getCuratedRecommendations(context, taste))
-        }.start()
+        }
     }
 
     private fun parseAiRecommendations(rawText: String): List<RecommendedWork> {

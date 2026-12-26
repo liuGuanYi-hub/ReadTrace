@@ -116,7 +116,7 @@ object NeteasePreviewHelper {
             handler.post { onResult(null) }
             return
         }
-        Thread {
+        AppExecutors.io.execute {
             val result = runCatching {
                 val uid = fetchAccountUid(musicU) ?: return@runCatching null
                 val url = "$USER_PLAYLIST_URL?uid=$uid&limit=200"
@@ -136,7 +136,7 @@ object NeteasePreviewHelper {
                 }
             }.getOrNull()
             handler.post { onResult(result) }
-        }.start()
+        }
     }
 
     /** 拉取指定歌单的曲目列表（接口单次上限 1000 首）；直链在播放时按 id 现取，避免过期 */
@@ -146,7 +146,7 @@ object NeteasePreviewHelper {
             handler.post { onResult(null) }
             return
         }
-        Thread {
+        AppExecutors.io.execute {
             val result = runCatching {
                 val url = "$PLAYLIST_DETAIL_URL?id=$playlistId$PLAYLIST_DETAIL_SUFFIX"
                 val json = JSONObject(readUtf8(httpGet(url, referer = "https://music.163.com/", musicU = musicU)))
@@ -172,7 +172,7 @@ object NeteasePreviewHelper {
                 }
             }.getOrNull()
             handler.post { onResult(result) }
-        }.start()
+        }
     }
 
     private val coverExecutor = Executors.newFixedThreadPool(2)
@@ -207,7 +207,7 @@ object NeteasePreviewHelper {
             handler.post { onResult(null) }
             return
         }
-        Thread {
+        AppExecutors.io.execute {
             val url = runCatching {
                 resolveNeteaseUrls(
                     listOf(Candidate(track.id, track.name, track.artists, track.album)),
@@ -216,7 +216,7 @@ object NeteasePreviewHelper {
                 )?.streamUrl
             }.getOrNull()
             handler.post { onResult(url) }
-        }.start()
+        }
     }
 
     /**
@@ -230,7 +230,7 @@ object NeteasePreviewHelper {
             handler.post { onResult(null) }
             return
         }
-        Thread {
+        AppExecutors.io.execute {
             val result = runCatching {
                 resolveNeteaseUrls(
                     listOf(Candidate(track.id, track.name, track.artists, track.album)),
@@ -239,13 +239,13 @@ object NeteasePreviewHelper {
                 )
             }.getOrNull()
             handler.post { onResult(result) }
-        }.start()
+        }
     }
 
     /** 异步拉取单曲专辑封面 URL（用于缺失封面的已导入网易云作品自动自愈） */
     fun fetchSongPicUrl(songId: Long, onResult: (String?) -> Unit) {
         val handler = Handler(Looper.getMainLooper())
-        Thread {
+        AppExecutors.io.execute {
             val picUrl = runCatching {
                 val url = "https://music.163.com/api/song/detail/?id=$songId&ids=%5B$songId%5D"
                 val json = JSONObject(readUtf8(httpGet(url, referer = "https://music.163.com/")))
@@ -255,13 +255,13 @@ object NeteasePreviewHelper {
                 album?.optString("picUrl")?.takeIf { it.isNotBlank() }
             }.getOrNull()
             handler.post { onResult(picUrl) }
-        }.start()
+        }
     }
 
     /** 异步拉取单曲 LRC 歌词（用于黑胶唱机歌词自愈与同步滚动展示） */
     fun fetchSongLyric(songId: Long, onResult: (String?) -> Unit) {
         val handler = Handler(Looper.getMainLooper())
-        Thread {
+        AppExecutors.io.execute {
             val lyric = runCatching {
                 val url = "https://music.163.com/api/song/lyric?id=$songId&lv=1&kv=1&tv=-1"
                 val json = JSONObject(readUtf8(httpGet(url, referer = "https://music.163.com/")))
@@ -269,13 +269,13 @@ object NeteasePreviewHelper {
                 lrc?.optString("lyric")?.takeIf { it.isNotBlank() }
             }.getOrNull()
             handler.post { onResult(lyric) }
-        }.start()
+        }
     }
 
     /** 针对非直接携带 songId 的曲目，通过歌曲标题与艺术家名称检索并拉取 LRC 歌词 */
     fun fetchSongLyricBySearch(title: String, artist: String?, onResult: (String?) -> Unit) {
         val handler = Handler(Looper.getMainLooper())
-        Thread {
+        AppExecutors.io.execute {
             val lyric = runCatching {
                 val query = if (artist.isNullOrBlank()) title else "$title $artist"
                 val encoded = java.net.URLEncoder.encode(query, "UTF-8")
@@ -290,7 +290,7 @@ object NeteasePreviewHelper {
                 lyricJson.optJSONObject("lrc")?.optString("lyric")?.takeIf { it.isNotBlank() }
             }.getOrNull()
             handler.post { onResult(lyric) }
-        }.start()
+        }
     }
 
     /** 取当前登录用户 uid */
@@ -312,10 +312,10 @@ object NeteasePreviewHelper {
         onResult: (PreviewResult?) -> Unit,
     ) {
         val handler = Handler(Looper.getMainLooper())
-        Thread {
+        AppExecutors.io.execute {
             val result = runCatching { searchPlayablePreview(context, title, artist) }.getOrNull()
             handler.post { onResult(result) }
-        }.start()
+        }
     }
 
     /**

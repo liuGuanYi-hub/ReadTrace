@@ -67,7 +67,7 @@ object ThoughtPolisherEngine {
             return
         }
 
-        Thread {
+        AppExecutors.io.execute {
             try {
                 val mediaLabel = mediaType.displayName
                 val authorInfo = if (!author.isNullOrBlank()) "（创作者：$author）" else ""
@@ -107,7 +107,7 @@ object ThoughtPolisherEngine {
                     val parsed = parseJsonResult(content, style)
                     if (parsed != null) {
                         callback(parsed)
-                        return@Thread
+                        return@execute
                     }
                 }
             } catch (e: Exception) {
@@ -117,7 +117,7 @@ object ThoughtPolisherEngine {
             // 失败或异常时平滑降级至离线推导
             val fallback = generateOfflinePolishedThought(trimmedRaw, bookTitle, author, mediaType, style)
             callback(fallback)
-        }.start()
+        }
     }
 
     fun parseJsonResult(rawOutput: String, style: PolishingStyle): PolishedThought? {
