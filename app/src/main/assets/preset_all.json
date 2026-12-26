@@ -18201,7 +18201,7 @@
         {
           "durationMinutes": 1,
           "pagesRead": "",
-          "thought": "🎧 伴读沉浸 1 分钟 · 拟真黑胶唱机",
+          "thought": "伴读沉浸 1 分钟 · 拟真黑胶唱机",
           "createdAt": "2026-09-07"
         }
       ],
@@ -29746,7 +29746,7 @@
       ],
       "locations": [
         {
-          "name": "🌾 第三村 (Village 3)",
+          "name": "第三村 (Village 3)",
           "locationType": "末世田园",
           "description": "废墟世界中充满人情味的幸存者村落，木质电车与麦田",
           "significance": "",
@@ -29754,7 +29754,7 @@
           "createdAt": "2026-09-07T17:43:45.578373+08:00"
         },
         {
-          "name": "🌊 巴黎塞纳河畔 / 新世界",
+          "name": "巴黎塞纳河畔 / 新世界",
           "locationType": "现实人间",
           "description": "脱去特摄战斗服后的现实车站，拥抱阳光与奔跑的街道",
           "significance": "",
@@ -29899,7 +29899,7 @@
       ],
       "locations": [
         {
-          "name": "📡 红岸基地",
+          "name": "红岸基地",
           "locationType": "历史科研",
           "description": "位于大兴安岭雷达峰的绝密国防科考基地，拥有巨大抛物面天线",
           "significance": "",
@@ -29907,7 +29907,7 @@
           "createdAt": "2026-09-07T17:43:45.548707+08:00"
         },
         {
-          "name": "🌌 半人马座α三星系统",
+          "name": "半人马座α三星系统",
           "locationType": "硬核科幻",
           "description": "三颗恒星无规则运转的混沌地狱，乱纪元与恒纪元残酷交替",
           "significance": "",
@@ -30057,7 +30057,7 @@
       ],
       "locations": [
         {
-          "name": "🏡 马孔多 (Macondo)",
+          "name": "马孔多 (Macondo)",
           "locationType": "魔幻现实",
           "description": "被沼泽与河流环绕的封闭市镇，见证布恩迪亚家族七代兴衰",
           "significance": "",
@@ -30217,7 +30217,7 @@
       ],
       "locations": [
         {
-          "name": "🪐 B-612 小行星",
+          "name": "B-612 小行星",
           "locationType": "架空星际",
           "description": "只有一间房子大的星球，拥有三座火山与一朵骄傲的玫瑰",
           "significance": "",
@@ -30225,7 +30225,7 @@
           "createdAt": "2026-09-07T17:43:45.47252+08:00"
         },
         {
-          "name": "🏜️ 撒哈拉大沙漠",
+          "name": "撒哈拉大沙漠",
           "locationType": "现实自然",
           "description": "无边无际的金色沙海，飞行员迫降与奇遇之地",
           "significance": "",
@@ -30233,7 +30233,7 @@
           "createdAt": "2026-09-07T17:43:45.47252+08:00"
         },
         {
-          "name": "🌹 地球玫瑰园",
+          "name": "地球玫瑰园",
           "locationType": "现实景观",
           "description": "盛开着五千朵一模一样红玫瑰的花园，打破幻觉认知",
           "significance": "",

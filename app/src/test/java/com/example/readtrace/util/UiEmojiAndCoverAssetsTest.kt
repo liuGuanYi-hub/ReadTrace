@@ -191,4 +191,47 @@ class UiEmojiAndCoverAssetsTest {
         assertTrue("Expected preset characters to be non-empty", charCount > 1000)
         assertTrue("Found blank or colorful emoji avatarEmoji in preset_all.json: $violations", violations.isEmpty())
     }
+
+    @Test
+    fun `preset_all json contains no colorful emojis in locations or reading sessions`() {
+        val presetFile = resolveProjectFile("src/main/assets/preset_all.json")
+        val root = JSONObject(presetFile.readText(Charsets.UTF_8))
+        val works = root.getJSONArray("works")
+        val violations = mutableListOf<String>()
+        var locationCount = 0
+        var sessionCount = 0
+
+        for (i in 0 until works.length()) {
+            val work = works.getJSONObject(i)
+            val title = work.optString("title", "#$i")
+            work.optJSONArray("locations")?.let { locations ->
+                for (j in 0 until locations.length()) {
+                    val loc = locations.getJSONObject(j)
+                    locationCount++
+                    val name = loc.optString("name", "")
+                    val locType = loc.optString("locationType", "")
+                    if (colorfulEmojiRegex.containsMatchIn(name)) {
+                        violations += "$title/location.name -> '$name'"
+                    }
+                    if (colorfulEmojiRegex.containsMatchIn(locType)) {
+                        violations += "$title/location.locationType -> '$locType'"
+                    }
+                }
+            }
+            work.optJSONArray("sessions")?.let { sessions ->
+                for (j in 0 until sessions.length()) {
+                    val session = sessions.getJSONObject(j)
+                    sessionCount++
+                    val thought = session.optString("thought", "")
+                    if (colorfulEmojiRegex.containsMatchIn(thought)) {
+                        violations += "$title/session.thought -> '$thought'"
+                    }
+                }
+            }
+        }
+
+        assertTrue("Expected preset locations to be non-empty", locationCount > 0)
+        assertTrue("Expected preset sessions to be non-empty", sessionCount > 0)
+        assertTrue("Found colorful emojis in preset_all.json locations/sessions: $violations", violations.isEmpty())
+    }
 }
