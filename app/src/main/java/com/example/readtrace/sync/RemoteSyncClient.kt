@@ -48,6 +48,23 @@ class RemoteSyncClient(
         val hasMore: Boolean,
     )
 
+    data class SnapshotSummary(
+        val id: Long,
+        val label: String,
+        val cursorSeq: Long,
+        val recordCount: Int,
+        val sizeBytes: Int,
+        val createdAtEpochMs: Long,
+    )
+
+    data class RestoreSnapshotResult(
+        val restoredSnapshotId: Long,
+        val safetySnapshotId: Long,
+        val restoredRecords: Int,
+        val tombstonedRecords: Int,
+        val serverCursor: Long,
+    )
+
     private fun url(path: String): String = baseUrl.trim().trimEnd('/') + path
 
     fun pull(accessToken: String, cursor: Long = 0L, limit: Int = 200): Result<PullResponse> {
@@ -163,6 +180,69 @@ class RemoteSyncClient(
             seq = obj.optLong("seq", 0L),
         )
     }
+
+    fun createSnapshot(accessToken: String, label: String): Result<SnapshotSummary> {
+        val body = JSONObject().apply { put("label", label.trim().ifBlank { "手动快照" }) }
+        val resp = NetClient.postBytes(
+            url = url("/sync/snapshots"),
+            bytes = body.toString().toByteArray(StandardCharsets.UTF_8),
+            contentType = "application/json; charset=UTF-8",
+            headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching {
+            Result.Success(parseSnapshotSummary(JSONObject(resp.bodyText)))
+        }.getOrElse { Result.Failure("PARSE_ERROR", "快照响应解析失败", resp.code) }
+    }
+
+    fun listSnapshots(accessToken: String): Result<List<SnapshotSummary>> {
+        val resp = NetClient.get(
+            url = url("/sync/snapshots"),
+            headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching {
+            val arr = JSONObject(resp.bodyText).optJSONArray("snapshots") ?: JSONArray()
+            val list = buildList {
+                for (i in 0 until arr.length()) add(parseSnapshotSummary(arr.getJSONObject(i)))
+            }
+            Result.Success(list)
+        }.getOrElse { Result.Failure("PARSE_ERROR", "快照列表解析失败", resp.code) }
+    }
+
+    fun restoreSnapshot(accessToken: String, snapshotId: Long): Result<RestoreSnapshotResult> {
+        val resp = NetClient.postBytes(
+            url = url("/sync/snapshots/$snapshotId/restore"),
+            bytes = "{}".toByteArray(StandardCharsets.UTF_8),
+            contentType = "application/json; charset=UTF-8",
+            headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching {
+            val root = JSONObject(resp.bodyText)
+            Result.Success(
+                RestoreSnapshotResult(
+                    restoredSnapshotId = root.optLong("restoredSnapshotId", snapshotId),
+                    safetySnapshotId = root.optLong("safetySnapshotId", 0L),
+                    restoredRecords = root.optInt("restoredRecords", 0),
+                    tombstonedRecords = root.optInt("tombstonedRecords", 0),
+                    serverCursor = root.optLong("serverCursor", 0L),
+                ),
+            )
+        }.getOrElse { Result.Failure("PARSE_ERROR", "恢复响应解析失败", resp.code) }
+    }
+
+    private fun parseSnapshotSummary(obj: JSONObject): SnapshotSummary = SnapshotSummary(
+        id = obj.optLong("id", 0L),
+        label = obj.optString("label", "手动快照"),
+        cursorSeq = obj.optLong("cursorSeq", 0L),
+        recordCount = obj.optInt("recordCount", 0),
+        sizeBytes = obj.optInt("sizeBytes", 0),
+        createdAtEpochMs = obj.optLong("createdAtEpochMs", 0L),
+    )
 
     private fun <T> toFailure(resp: NetClient.Response): Result<T> {
         val parsed = runCatching { JSONObject(resp.bodyText) }.getOrNull()

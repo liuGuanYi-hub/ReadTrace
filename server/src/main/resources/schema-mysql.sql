@@ -64,3 +64,16 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
     description VARCHAR(160) NOT NULL,
     applied_at_ms BIGINT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sync_snapshots (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    label VARCHAR(120) NOT NULL,
+    cursor_seq BIGINT NOT NULL,
+    record_count INT NOT NULL,
+    size_bytes INT NOT NULL,
+    snapshot_gz LONGBLOB NOT NULL,
+    created_at_ms BIGINT NOT NULL,
+    INDEX idx_snapshots_user_created (user_id, created_at_ms),
+    CONSTRAINT fk_snapshots_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
