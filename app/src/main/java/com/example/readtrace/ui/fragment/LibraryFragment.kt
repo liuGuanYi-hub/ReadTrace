@@ -1,10 +1,6 @@
 package com.example.readtrace.ui.fragment
 
-import android.app.Dialog
-import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -13,29 +9,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.HorizontalScrollView
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.readtrace.AddBookActivity
-import com.example.readtrace.BookDetailActivity
 import com.example.readtrace.R
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.data.UserPreferencesManager
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookStatus
 import com.example.readtrace.model.MediaType
-import com.example.readtrace.util.CoverImageHelper
-import com.example.readtrace.util.ElegantChoiceDialog
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.MotionTokens
 import com.example.readtrace.util.ViewAnimationHelper
-import com.example.readtrace.widget.MindprintRadarView
 import java.text.DecimalFormat
-import java.time.LocalDate
 import kotlin.math.roundToInt
 
 class LibraryFragment : Fragment() {
@@ -932,7 +921,7 @@ class LibraryFragment : Fragment() {
         var index = from
         var rowIndex = 0
         while (index + 1 < to) {
-            val row = createGridRow(ctx)
+            val row = LibraryCardBinder.createGridRow(ctx, ::dpToPx)
             row.addView(buildGridCard(books[index], isLeft = true))
             row.addView(buildGridCard(books[index + 1], isLeft = false))
             libraryBooksContainer.addView(row)
@@ -941,20 +930,11 @@ class LibraryFragment : Fragment() {
             index += 2
         }
         if (index < to) {
-            val row = createGridRow(ctx)
+            val row = LibraryCardBinder.createGridRow(ctx, ::dpToPx)
             row.addView(buildGridCard(books[index], isLeft = true))
             libraryBooksContainer.addView(row)
             if (rowIndex < 4) ViewAnimationHelper.staggerFadeIn(row, rowIndex)
         }
-    }
-
-    private fun createGridRow(ctx: Context): LinearLayout = LinearLayout(ctx).apply {
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dpToPx(8) }
-        orientation = LinearLayout.HORIZONTAL
-        weightSum = 2f
     }
 
     private fun buildGridCard(book: Book, isLeft: Boolean): View = createBookGridCard(book).apply {
@@ -1039,100 +1019,19 @@ class LibraryFragment : Fragment() {
         }
     }
 
-    private fun createBookCard(book: Book): View {
-        val swipeLayout = com.example.readtrace.widget.SwipeableActionLayout(requireContext()).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-        }
-        val card = LayoutInflater.from(requireContext()).inflate(R.layout.item_book_card, swipeLayout, false)
-        val coverImageView = card.findViewById<ImageView>(R.id.bookCardCoverImage)
-        CoverImageHelper.loadCover(coverImageView, book.coverUrl)
-
-        card.findViewById<TextView>(R.id.bookCardTitle).text = book.title
-        card.findViewById<TextView>(R.id.bookCardAuthor).text = book.author ?: getString(R.string.unknown_author)
-
-        val ratingLabel = book.rating?.let {
-            getString(R.string.rating_format, RATING_FORMAT.format(it))
-        } ?: getString(R.string.unrated)
-        card.findViewById<TextView>(R.id.bookCardMeta).visibility = View.GONE
-        card.findViewById<View>(R.id.bookCardSummaryRow).visibility = View.VISIBLE
-        card.findViewById<TextView>(R.id.bookCardMediaBadge).text = book.mediaType.emoji
-        val statusPill = card.findViewById<TextView>(R.id.bookCardStatusPill)
-        if (book.mediaType == MediaType.MUSIC) {
-            statusPill.visibility = View.GONE
-        } else {
-            statusPill.visibility = View.VISIBLE
-            statusPill.text = book.status.getDisplayName(book.mediaType)
-            statusPill.setOnClickListener {
-                showChangeStatusDialog(book)
-            }
-            ViewAnimationHelper.attachSpringTouch(statusPill, 0.92f)
-        }
-
-        card.findViewById<TextView>(R.id.bookCardRating).text = ratingLabel
-        card.findViewById<TextView>(R.id.bookCardCategory).apply {
-            val category = book.category?.trim()
-            if (category.isNullOrEmpty()) {
-                visibility = View.GONE
-            } else {
-                visibility = View.VISIBLE
-                text = category
-            }
-        }
-
-        card.findViewById<TextView>(R.id.bookCardTags).apply {
-            val displayTags = deduplicatedDisplayTags(book.category, book.tags)
-            if (displayTags.isEmpty()) {
-                visibility = View.GONE
-            } else {
-                visibility = View.VISIBLE
-                text = displayTags.joinToString(" · ")
-            }
-        }
-        card.findViewById<TextView>(R.id.bookCardComment).apply {
-            val comment = book.shortComment?.trim()
-            if (comment.isNullOrEmpty()) {
-                visibility = View.GONE
-            } else {
-                visibility = View.VISIBLE
-                text = comment
-            }
-        }
-        // P40-P3：多选模式下点击 = 勾选/取消；否则进入详情
-        card.setOnClickListener {
-            if (isSelectionMode) {
-                toggleBookSelection(book)
-            } else {
-                openDetailWithSharedCover(book, card.findViewById(R.id.bookCardCoverFrame))
-            }
-        }
-        // P40-P3：长按进入多选并勾选当前项。
-        // 原先长按是「更改状态」，移走后入口并未减少——状态胶囊（点击）与详情页都还能改状态。
-        card.setOnLongClickListener {
-            if (isSelectionMode) {
-                toggleBookSelection(book)
-            } else {
-                enterSelectionMode(book)
-            }
-            true
-        }
-        // P40-P3：把 bookId 挂在卡片上，多选态刷新时按 tag 反查勾选状态
-        card.tag = book.id
-        applyCardSelectionVisual(card, book.id in selectedBookIds)
-        ViewAnimationHelper.attachSpringTouch(card, 0.97f)
-        swipeLayout.addView(card)
-
-        swipeLayout.onSwipeRightTriggered = {
-            handleQuickMarkReading(book)
-        }
-        swipeLayout.onSwipeLeftTriggered = {
-            handleQuickTrash(book)
-        }
-
-        return swipeLayout
-    }
+    private fun createBookCard(book: Book): View = LibraryCardBinder.createBookCard(
+        context = requireContext(),
+        book = book,
+        ratingFormat = RATING_FORMAT,
+        isSelectionMode = { isSelectionMode },
+        selectedBookIds = selectedBookIds,
+        onOpenDetail = ::openDetailWithSharedCover,
+        onToggleSelection = ::toggleBookSelection,
+        onEnterSelection = ::enterSelectionMode,
+        onChangeStatus = ::showChangeStatusDialog,
+        onQuickMarkReading = ::handleQuickMarkReading,
+        onQuickTrash = ::handleQuickTrash,
+    )
 
     private fun handleQuickMarkReading(book: Book) {
         val oldStatus = book.status
@@ -1171,71 +1070,18 @@ class LibraryFragment : Fragment() {
         )
     }
 
-    private fun createBookGridCard(book: Book): View {
-        val card = LayoutInflater.from(requireContext()).inflate(R.layout.item_book_grid_card, null, false)
-        val coverImg = card.findViewById<ImageView>(R.id.bookGridCoverImage)
-        CoverImageHelper.loadCover(coverImg, book.coverUrl)
+    private fun createBookGridCard(book: Book): View = LibraryCardBinder.createBookGridCard(
+        context = requireContext(),
+        book = book,
+        ratingFormat = RATING_FORMAT,
+        isSelectionMode = { isSelectionMode },
+        selectedBookIds = selectedBookIds,
+        onOpenDetail = ::openDetailWithSharedCover,
+        onToggleSelection = ::toggleBookSelection,
+        onEnterSelection = ::enterSelectionMode,
+        onChangeStatus = ::showChangeStatusDialog,
+    )
 
-        card.findViewById<TextView>(R.id.bookGridMediaBadge).text = book.mediaType.emoji
-        val statusPill = card.findViewById<TextView>(R.id.bookGridStatusPill)
-        if (book.mediaType == MediaType.MUSIC) {
-            statusPill.visibility = View.GONE
-        } else {
-            statusPill.visibility = View.VISIBLE
-            statusPill.text = book.status.getDisplayName(book.mediaType)
-            statusPill.setOnClickListener {
-                showChangeStatusDialog(book)
-            }
-            ViewAnimationHelper.attachSpringTouch(statusPill, 0.92f)
-        }
-        card.findViewById<TextView>(R.id.bookGridTitle).text = book.title
-        card.findViewById<TextView>(R.id.bookGridAuthor).text = book.author ?: getString(R.string.unknown_author)
-
-        val ratingLabel = book.rating?.let {
-            getString(R.string.rating_format, RATING_FORMAT.format(it))
-        } ?: getString(R.string.unrated)
-        card.findViewById<TextView>(R.id.bookGridRating).text = ratingLabel
-
-        card.findViewById<TextView>(R.id.bookGridCategory).apply {
-            val category = book.category?.trim()
-            if (category.isNullOrEmpty()) {
-                visibility = View.GONE
-            } else {
-                visibility = View.VISIBLE
-                text = category
-            }
-        }
-
-        val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        card.layoutParams = params
-        // P40-P3：多选模式下点击 = 勾选/取消；否则进入详情
-        card.setOnClickListener {
-            if (isSelectionMode) {
-                toggleBookSelection(book)
-            } else {
-                openDetailWithSharedCover(book, card.findViewById(R.id.bookGridCoverFrame))
-            }
-        }
-        // P40-P3：长按进入多选并勾选当前项。
-        // 原先长按是「更改状态」，移走后入口并未减少——状态胶囊（点击）与详情页都还能改状态。
-        card.setOnLongClickListener {
-            if (isSelectionMode) {
-                toggleBookSelection(book)
-            } else {
-                enterSelectionMode(book)
-            }
-            true
-        }
-        // P40-P3：把 bookId 挂在卡片上，多选态刷新时按 tag 反查勾选状态
-        card.tag = book.id
-        applyCardSelectionVisual(card, book.id in selectedBookIds)
-        ViewAnimationHelper.attachSpringTouch(card, 0.96f)
-        return card
-    }
-
-    /**
-     * 🏷️ 高质感作品状态切换对话框：自适应 5 大媒介类型，磨砂暗夜和纸质感，支持即时撤销
-     */
     // ===== P40-P3：藏库多选与「心智雷达双作品叠合对比」=====
 
     private fun setupSelectionBar() {
@@ -1277,7 +1123,7 @@ class LibraryFragment : Fragment() {
         selectionBar.visibility = if (isSelectionMode) View.VISIBLE else View.GONE
         selectionCountText.text = if (isSelectionMode) "已选 ${selectedBookIds.size} 部" else ""
         updateSelectionBar()
-        refreshCardSelectionVisuals(libraryBooksContainer)
+        LibraryCardBinder.refreshCardSelectionVisuals(libraryBooksContainer, selectedBookIds)
     }
 
     /**
@@ -1319,238 +1165,39 @@ class LibraryFragment : Fragment() {
         )
     }
 
-    /**
-     * 按勾选状态刷新已构建卡片的视觉。
-     * 卡片以 `bookId` 作为 `tag`；网格模式下卡片嵌在 row 容器里，故需递归。
-     */
-    private fun refreshCardSelectionVisuals(container: ViewGroup) {
-        for (i in 0 until container.childCount) {
-            val child = container.getChildAt(i)
-            val id = child.tag as? Long
-            if (id != null) {
-                applyCardSelectionVisual(child, id in selectedBookIds)
-            } else if (child is ViewGroup) {
-                refreshCardSelectionVisuals(child)
-            }
-        }
-    }
-
-    /** 选中态：降透明度 + 轻微缩放。刻意不做描边，避免与已有的滑动菜单层叠冲突 */
-    private fun applyCardSelectionVisual(card: View, selected: Boolean) {
-        card.alpha = if (selected) 0.62f else 1f
-        card.scaleX = if (selected) 0.96f else 1f
-        card.scaleY = if (selected) 0.96f else 1f
-    }
-
-    /**
-     * P40-P3：弹出双作品心智雷达叠合对比。
-     *
-     * 复用 [com.example.readtrace.widget.MindprintRadarView.setComparison]——
-     * 该控件本就支持双组数据叠合（金曜金 = A、极光青 = B），此处只负责取数、
-     * 填充标题与六维差值解读。
-     *
-     * **对比结束后自动退出多选**：弹窗的意图已达成，停留在多选态反而多余。
-     */
     private fun showMindprintCompareDialog() {
         val ids = selectedBookIds.toList()
         if (ids.size != COMPARE_LIMIT) return
-
         val bookA = booksById[ids[0]] ?: return
         val bookB = booksById[ids[1]] ?: return
-
-        val mpA = databaseHelper.getMindprint(bookA.id)
-        val mpB = databaseHelper.getMindprint(bookB.id)
-
-        val view = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_mindprint_compare, null)
-
-        view.findViewById<com.example.readtrace.widget.MindprintRadarView>(R.id.compareRadar)
-            .setComparison(bookA.title, mpA, bookB.title, mpB, animate = true)
-
-        view.findViewById<TextView>(R.id.compareTitleA).text = "A《${bookA.title}》"
-        view.findViewById<TextView>(R.id.compareTitleB).text = "B《${bookB.title}》"
-
-        renderComparisonDiff(
-            view.findViewById(R.id.compareDiffContainer),
-            bookA.title to mpA,
-            bookB.title to mpB,
+        LibraryStatusAndCompareHelper.showMindprintCompareDialog(
+            context = requireContext(),
+            databaseHelper = databaseHelper,
+            bookA = bookA,
+            bookB = bookB,
+            onDismiss = ::exitSelectionMode,
         )
-
-        val dialog = android.app.Dialog(requireContext()).apply {
-            setContentView(view)
-            window?.setBackgroundDrawableResource(android.R.color.transparent)
-            window?.setLayout(
-                (resources.displayMetrics.widthPixels * 0.92f).toInt(),
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-        }
-        view.findViewById<TextView>(R.id.btnCompareClose).setOnClickListener { dialog.dismiss() }
-        dialog.setOnDismissListener { exitSelectionMode() }
-        dialog.show()
-    }
-
-    /**
-     * 六维差值解读：按**绝对差**倒序取前四条，标出谁更高。
-     * 只展示差异显著的维度——六个都列反而看不出重点。
-     */
-    private fun renderComparisonDiff(
-        container: LinearLayout,
-        a: Pair<String, com.example.readtrace.model.BookMindprint>,
-        b: Pair<String, com.example.readtrace.model.BookMindprint>,
-    ) {
-        container.removeAllViews()
-
-        val dims = listOf(
-            "思想深度" to (a.second.depthScore to b.second.depthScore),
-            "文笔意境" to (a.second.artistryScore to b.second.artistryScore),
-            "情感共鸣" to (a.second.emotionScore to b.second.emotionScore),
-            "逻辑构架" to (a.second.logicScore to b.second.logicScore),
-            "阅读阻力" to (a.second.difficultyScore to b.second.difficultyScore),
-            "心灵治愈" to (a.second.healingScore to b.second.healingScore),
-        ).sortedByDescending { kotlin.math.abs(it.second.first - it.second.second) }
-
-        val density = resources.displayMetrics.density
-        dims.take(4).forEach { (label, pair) ->
-            val (va, vb) = pair
-            val diff = va - vb
-            val row = TextView(requireContext()).apply {
-                text = buildString {
-                    append(label)
-                    append("   ")
-                    append("%.1f".format(va))
-                    append("  vs  ")
-                    append("%.1f".format(vb))
-                    append("      ")
-                    append(if (diff >= 0) "▲ A 高 %.1f".format(kotlin.math.abs(diff))
-                    else "▼ B 高 %.1f".format(kotlin.math.abs(diff)))
-                }
-                textSize = 12f
-                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(requireContext(), R.attr.rtInk))
-                setPadding(0, (5 * density).toInt(), 0, (5 * density).toInt())
-                alpha = 0.55f + (kotlin.math.abs(diff) / 10.0).coerceAtMost(1.0).toFloat() * 0.45f
-            }
-            container.addView(row)
-        }
     }
 
     private fun showChangeStatusDialog(book: Book) {
-        val statuses = STATUS_CHOICE_ORDER
-        val choices = buildStatusChoices(book.mediaType, statuses)
-        val selectedIndex = statuses.indexOf(book.status).takeIf { it >= 0 } ?: 0
-
-        ElegantChoiceDialog.show(
+        LibraryStatusAndCompareHelper.showChangeStatusDialog(
             activity = requireActivity(),
-            title = "更改作品状态 · 《${book.title}》",
-            choices = choices,
-            selectedIndex = selectedIndex,
-        ) { which ->
-            val newStatus = statuses.getOrNull(which) ?: return@show
-            if (newStatus == book.status) return@show
-
-            HapticFeedbackEngine.stampImpact(requireContext())
-
-            val now = LocalDate.now().toString()
-            val oldBook = book
-            val updated = applyStatusToBook(book, newStatus, now)
-
-            databaseHelper.updateBook(updated)
-            refreshLibrary(forceDbReload = true)
-
-            view?.findViewById<com.example.readtrace.widget.UndoCapsuleBar>(R.id.libraryUndoCapsule)
-                ?.showCapsule(
-                    message = "已将《${book.title}》标记为【${newStatus.getDisplayName(book.mediaType)}】",
-                    onUndo = {
-                        databaseHelper.updateBook(oldBook)
-                        refreshLibrary(forceDbReload = true)
-                    },
-                )
-        }
+            databaseHelper = databaseHelper,
+            book = book,
+            undoCapsuleProvider = { view?.findViewById(R.id.libraryUndoCapsule) },
+            onReloadLibrary = { refreshLibrary(forceDbReload = true) },
+        )
     }
 
     private fun showBatchChangeStatusDialog() {
-        val selectedBooks = resolveSelectedBooks()
-        if (selectedBooks.isEmpty()) return
-        val mediaType = resolveBatchMediaType(selectedBooks)
-        if (mediaType == null) {
-            Toast.makeText(requireContext(), "请选择同一类别的作品后再批量设状态", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val statuses = STATUS_CHOICE_ORDER
-        val choices = buildStatusChoices(mediaType, statuses)
-        val commonStatus = selectedBooks.map { it.status }.distinct().singleOrNull()
-        val selectedIndex = commonStatus?.let { statuses.indexOf(it).takeIf { idx -> idx >= 0 } }
-
-        ElegantChoiceDialog.show(
+        LibraryStatusAndCompareHelper.showBatchChangeStatusDialog(
             activity = requireActivity(),
-            title = "批量设为（${mediaType.displayName} · ${selectedBooks.size} 部）",
-            choices = choices,
-            selectedIndex = selectedIndex,
-        ) { which ->
-            val newStatus = statuses.getOrNull(which) ?: return@show
-            val statusLabel = newStatus.getDisplayName(mediaType)
-            val now = LocalDate.now().toString()
-            val changedOldBooks = selectedBooks.filter { it.status != newStatus }
-            if (changedOldBooks.isEmpty()) {
-                Toast.makeText(requireContext(), "所选作品已是【$statusLabel】", Toast.LENGTH_SHORT).show()
-                return@show
-            }
-            val updates = buildBatchStatusUpdates(selectedBooks, newStatus, now)
-
-            HapticFeedbackEngine.stampImpact(requireContext())
-            exitSelectionMode()
-
-            quickWriteExecutor.execute {
-                databaseHelper.updateBooksStatusBatch(updates)
-                view?.post { refreshLibrary(forceDbReload = true) }
-            }
-
-            view?.findViewById<com.example.readtrace.widget.UndoCapsuleBar>(R.id.libraryUndoCapsule)
-                ?.showCapsule(
-                    message = "已将 ${updates.size} 部${mediaType.displayName}设为【$statusLabel】",
-                    onUndo = {
-                        quickWriteExecutor.execute {
-                            databaseHelper.updateBooksStatusBatch(changedOldBooks)
-                            view?.post { refreshLibrary(forceDbReload = true) }
-                        }
-                    },
-                )
-        }
-    }
-
-    private fun buildStatusChoices(
-        mediaType: MediaType,
-        statuses: List<BookStatus>,
-    ): List<ElegantChoiceDialog.Choice> = statuses.map { status ->
-        val label = status.getDisplayName(mediaType)
-        val subtitle = when (status) {
-            BookStatus.READING -> when (mediaType) {
-                MediaType.ANIME -> "正在热烈追更中"
-                MediaType.MOVIE -> "正在品味播放中"
-                MediaType.GAME -> "正在探索攻关中"
-                MediaType.MUSIC -> "正在单曲循环中"
-                else -> "正在用心翻阅中"
-            }
-            BookStatus.FINISHED -> when (mediaType) {
-                MediaType.ANIME -> "已追完，全篇大圆满"
-                MediaType.MOVIE -> "已看完"
-                MediaType.GAME -> "已通关，征服全成就"
-                MediaType.MUSIC -> "已赏毕，余音绕梁"
-                else -> "已读毕，收获满篇心迹"
-            }
-            BookStatus.WISHLIST -> when (mediaType) {
-                MediaType.ANIME -> "加入待追番单，静候空闲"
-                MediaType.MOVIE -> "加入待看片单，安排观影"
-                MediaType.GAME -> "加入心愿单，择期开坑"
-                MediaType.MUSIC -> "收藏至待听，稍后品鉴"
-                else -> "加入书单待读，静待翻启"
-            }
-            BookStatus.PAUSED -> "暂时搁置，稍后再续"
-            BookStatus.DROPPED -> "暂不合心意，停止记录"
-        }
-        ElegantChoiceDialog.Choice(
-            label = label,
-            subtitle = subtitle,
+            databaseHelper = databaseHelper,
+            selectedBooks = resolveSelectedBooks(),
+            executeQuickWrite = { task -> quickWriteExecutor.execute(task) },
+            onExitSelection = ::exitSelectionMode,
+            undoCapsuleProvider = { view?.findViewById(R.id.libraryUndoCapsule) },
+            onReloadLibraryAsync = { view?.post { refreshLibrary(forceDbReload = true) } },
         )
     }
 
@@ -1608,14 +1255,6 @@ class LibraryFragment : Fragment() {
 
         // P40-P3：心智对比上限。雷达叠合在语义上只能比较两部作品，故硬约束为 2
         private const val COMPARE_LIMIT = 2
-
-        private val STATUS_CHOICE_ORDER = listOf(
-            BookStatus.WISHLIST,
-            BookStatus.READING,
-            BookStatus.FINISHED,
-            BookStatus.PAUSED,
-            BookStatus.DROPPED,
-        )
 
         private const val KEY_FILTER_DRAWER_EXPANDED = "library_filter_drawer_expanded"
 
