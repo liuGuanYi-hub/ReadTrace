@@ -104,7 +104,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        com.example.readtrace.ui.WhatsNewBottomSheet.showIfUpdated(this)
+        val waitingConsent = com.example.readtrace.ui.PrivacyConsentDialog.showIfNeeded(this) {
+            com.example.readtrace.sync.WebDavSyncEngine.performAutoSyncIfDue(this)
+            com.example.readtrace.work.ContentRefreshWorker.schedule(this)
+            com.example.readtrace.ui.WhatsNewBottomSheet.showIfUpdated(this)
+        }
+        if (!waitingConsent) {
+            com.example.readtrace.ui.WhatsNewBottomSheet.showIfUpdated(this)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

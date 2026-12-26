@@ -149,4 +149,28 @@
         android:textSize="14sp"
         android:textStyle="bold" />
 
+    <!-- 隐私政策入口与备案号占位 -->
+    <TextView
+        android:id="@+id/btnAboutPrivacy"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="4dp"
+        android:text="@string/about_privacy_entry"
+        android:textColor="?attr/rtAccentText"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/tvAboutFiling"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="2dp"
+        android:text="@string/about_filing_placeholder"
+        android:textColor="?attr/rtMuted"
+        android:textSize="11sp" />
+
 </LinearLayout>

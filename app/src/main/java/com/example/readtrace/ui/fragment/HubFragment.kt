@@ -753,6 +753,7 @@ class HubFragment : Fragment() {
      */
     private fun loadDailyQuoteAsync() {
         val ctx = context?.applicationContext ?: return
+        if (!com.example.readtrace.data.UserPreferencesManager.isPrivacyConsentAccepted(ctx)) return
         runOnIo({ fetchDailyQuote(ctx) }) { quote ->
             if (quote != null) {
                 dailyQuoteCache = quote

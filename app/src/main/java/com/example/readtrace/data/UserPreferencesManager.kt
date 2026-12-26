@@ -26,6 +26,7 @@ object UserPreferencesManager {
     private const val KEY_NIGHT_MODE = "night_mode"
     private const val KEY_THEME_STYLE = "theme_style_id"
     private const val KEY_LAST_SHOWN_VERSION = "key_last_shown_version"
+    private const val KEY_PRIVACY_CONSENT_ACCEPTED = "privacy_consent_accepted"
 
     // --- 🌗 夜间模式与全局主题风格 (readtrace_theme_prefs) ---
 
@@ -242,4 +243,19 @@ object UserPreferencesManager {
             .edit().putString(KEY_AI_MODEL, model.trim()).apply()
     }
 
+    // --- 隐私政策同意门控 (readtrace_prefs) ---
+
+    fun isPrivacyConsentAccepted(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_MAIN, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PRIVACY_CONSENT_ACCEPTED, false)
+
+    fun setPrivacyConsentAccepted(context: Context, accepted: Boolean) {
+        context.getSharedPreferences(PREFS_MAIN, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_PRIVACY_CONSENT_ACCEPTED, accepted)
+            .apply()
+    }
+
+    /** 纯判定：仅在用户明确同意隐私政策后才允许启动期自动联网 */
+    internal fun shouldAllowStartupNetwork(consentAccepted: Boolean): Boolean = consentAccepted
 }

@@ -46,6 +46,9 @@ class ContentRefreshWorker(
 
     override fun doWork(): Result {
         val ctx = applicationContext
+        if (!com.example.readtrace.data.UserPreferencesManager.isPrivacyConsentAccepted(ctx)) {
+            return Result.success()
+        }
         var ok = 0
 
         val paths = listOf(

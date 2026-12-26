@@ -82,9 +82,15 @@ object AboutAppBottomSheet {
         val btnChangelog = view.findViewById<View>(R.id.btnAboutChangelog)
         val btnWhatsNew = view.findViewById<View>(R.id.btnAboutWhatsNew)
         val btnDismiss = view.findViewById<View>(R.id.btnAboutDismiss)
+        val btnPrivacy = view.findViewById<View>(R.id.btnAboutPrivacy)
 
-        listOf(ivLogo, btnChangelog, btnWhatsNew, btnDismiss).forEach {
+        listOf(ivLogo, btnChangelog, btnWhatsNew, btnDismiss, btnPrivacy).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
+        }
+
+        btnPrivacy.setOnClickListener {
+            HapticFeedbackEngine.lightClick(context)
+            PrivacyConsentDialog.showReadOnly(context)
         }
 
         btnChangelog.setOnClickListener {

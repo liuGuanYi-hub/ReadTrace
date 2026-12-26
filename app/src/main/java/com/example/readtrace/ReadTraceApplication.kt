@@ -28,10 +28,13 @@ class ReadTraceApplication : Application() {
         // 避免主线程首帧后的首次查询触发首次开库长事务导致冷启动 ANR。
         // 走 single 队列而非 io：保证开库先于后续所有写库任务完成。
         AppExecutors.single.execute { BookDatabaseHelper.getInstance(this).writableDatabase }
-        com.example.readtrace.sync.WebDavSyncEngine.performAutoSyncIfDue(this)
-        // V1 每日节律：注册内容仓库的后台每日刷新。
-        // 幂等（ExistingPeriodicWorkPolicy.KEEP），进程反复重启也不会堆积任务。
-        com.example.readtrace.work.ContentRefreshWorker.schedule(this)
+        // 合规门控：仅在用户同意隐私政策后才启动自动同步与后台每日联网刷新
+        if (com.example.readtrace.data.UserPreferencesManager.isPrivacyConsentAccepted(this)) {
+            com.example.readtrace.sync.WebDavSyncEngine.performAutoSyncIfDue(this)
+            // V1 每日节律：注册内容仓库的后台每日刷新。
+            // 幂等（ExistingPeriodicWorkPolicy.KEEP），进程反复重启也不会堆积任务。
+            com.example.readtrace.work.ContentRefreshWorker.schedule(this)
+        }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
                 // 全局主题风格叠加必须在每个 Activity setContentView 之前完成

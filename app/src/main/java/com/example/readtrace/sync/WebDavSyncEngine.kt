@@ -84,6 +84,7 @@ object WebDavSyncEngine {
         // 原本在调用线程——即 Application.onCreate 的主线程——执行，
         // 现整体移入后台 executor，主线程只承担一次任务投递。
         executor.execute {
+            if (!UserPreferencesManager.isPrivacyConsentAccepted(appContext)) return@execute
             val config = loadConfig(appContext)
             if (!config.isConfigured || !UserPreferencesManager.isWebDavAutoSyncEnabled(appContext)) return@execute
 

@@ -13,6 +13,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -84,7 +85,7 @@ class AddBookActivity : AppCompatActivity() {
     private var currentCoverPath: String? = null
     private var initialCoverPath: String? = null
 
-    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
             val savedPath = CoverImageHelper.cropAndSaveCover(this, uri)
             if (savedPath != null) {
@@ -619,10 +620,10 @@ class AddBookActivity : AppCompatActivity() {
         updateStatusSelectionUI()
 
         coverPickerContainer.setOnClickListener {
-            pickImageLauncher.launch("image/*")
+            pickImageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         pickCoverButton.setOnClickListener {
-            pickImageLauncher.launch("image/*")
+            pickImageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         removeCoverButton.setOnClickListener {
             currentCoverPath = null

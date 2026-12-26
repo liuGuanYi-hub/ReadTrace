@@ -169,4 +169,14 @@
     <string name="widget_currently_reading_name">阅痕 · 在读作品进度</string>
     <string name="widget_currently_reading_desc">展示当前在读书目与进度条，支持一键直达作品详情</string>
     <string name="widget_radar_desc">六维心智雷达图</string>
+
+    <!-- 隐私政策与合规 -->
+    <string name="privacy_dialog_title">隐私政策与用户协议</string>
+    <string name="privacy_dialog_subtitle">欢迎使用阅痕 ReadTrace</string>
+    <string name="privacy_dialog_body">阅痕坚持离线优先原则，你的书影音游记录、笔记与六维评分默认仅保存在设备本地数据库。\n\n1. 在你点击「同意并继续」前，应用不会发起任何自动联网请求（含云端同步、每日一读与后台内容刷新）。\n2. 可选联网能力仅在你主动配置或触发时使用：WebDAV 同步、条目元数据检索、网易云试听及 AI 助手。\n3. 封面选图使用系统照片选择器，无需申请存储读取权限。\n4. 生物识别仅用于本机应用锁校验，应用不上传任何生物特征信息。</string>
+    <string name="privacy_dialog_agree">同意并继续</string>
+    <string name="privacy_dialog_decline">不同意并退出</string>
+    <string name="privacy_dialog_close">知道了</string>
+    <string name="about_privacy_entry">隐私政策与用户协议</string>
+    <string name="about_filing_placeholder">备案号：上架前补充</string>
 </resources>
