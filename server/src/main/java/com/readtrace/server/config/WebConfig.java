@@ -23,6 +23,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns(
                         "/sync/**",
                         "/share/**",
+                        "/ai/**",
                         "/auth/logout",
                         "/auth/account",
                         "/auth/me",

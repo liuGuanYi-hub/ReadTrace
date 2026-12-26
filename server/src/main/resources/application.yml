@@ -40,3 +40,9 @@ readtrace:
     default-pull-limit: 200
     max-pull-limit: 500
     max-payload-bytes: 262144
+  ai:
+    enabled: ${AI_PROXY_ENABLED:false}
+    api-base-url: ${AI_API_BASE_URL:https://api.b.ai/v1}
+    api-key: ${AI_API_KEY:}
+    default-model: ${AI_DEFAULT_MODEL:glm-5.3-flash}
+    hourly-limit: ${AI_PROXY_HOURLY_LIMIT:30}

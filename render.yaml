@@ -41,3 +41,14 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: http://localhost:5173,http://127.0.0.1:5173
+      # 五期可选：本人专属 AI 安全代理（默认关闭；如需开启将 AI_PROXY_ENABLED 改为 "true" 并在控制台填写 AI_API_KEY）
+      - key: AI_PROXY_ENABLED
+        value: "false"
+      - key: AI_API_BASE_URL
+        value: https://api.b.ai/v1
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_DEFAULT_MODEL
+        value: glm-5.3-flash
+      - key: AI_PROXY_HOURLY_LIMIT
+        value: "30"

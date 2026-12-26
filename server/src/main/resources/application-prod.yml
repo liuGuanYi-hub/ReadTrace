@@ -35,3 +35,10 @@ readtrace:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   sync:
     tombstone-retention-days: 30
+    max-snapshots-per-user: 10
+  ai:
+    enabled: ${AI_PROXY_ENABLED:false}
+    api-base-url: ${AI_API_BASE_URL:https://api.b.ai/v1}
+    api-key: ${AI_API_KEY:}
+    default-model: ${AI_DEFAULT_MODEL:glm-5.3-flash}
+    hourly-limit: ${AI_PROXY_HOURLY_LIMIT:30}
