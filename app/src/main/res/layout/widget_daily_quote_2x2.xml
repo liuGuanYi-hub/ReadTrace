@@ -105,10 +105,11 @@
             android:textStyle="bold"
             tools:text="⏱️ 今日专注 45 min" />
 
-        <View
+        <TextView
             android:layout_width="0dp"
             android:layout_height="1dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:importantForAccessibility="no" />
 
         <TextView
             android:layout_width="wrap_content"
