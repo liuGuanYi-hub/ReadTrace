@@ -83,14 +83,20 @@ object AboutAppBottomSheet {
         val btnWhatsNew = view.findViewById<View>(R.id.btnAboutWhatsNew)
         val btnDismiss = view.findViewById<View>(R.id.btnAboutDismiss)
         val btnPrivacy = view.findViewById<View>(R.id.btnAboutPrivacy)
+        val btnAccountData = view.findViewById<View>(R.id.btnAboutAccountData)
 
-        listOf(ivLogo, btnChangelog, btnWhatsNew, btnDismiss, btnPrivacy).forEach {
+        listOf(ivLogo, btnChangelog, btnWhatsNew, btnDismiss, btnPrivacy, btnAccountData).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
         }
 
         btnPrivacy.setOnClickListener {
             HapticFeedbackEngine.lightClick(context)
             PrivacyConsentDialog.showReadOnly(context)
+        }
+
+        btnAccountData.setOnClickListener {
+            HapticFeedbackEngine.lightClick(context)
+            showAccountDataGuide(context)
         }
 
         btnChangelog.setOnClickListener {
@@ -151,5 +157,24 @@ object AboutAppBottomSheet {
         }
 
         dialog.show()
+    }
+
+    /** 合规入口：区分「本地访客清空设备数据」与「云账号服务端注销（DELETE /auth/account）」 */
+    private fun showAccountDataGuide(context: Context) {
+        androidx.appcompat.app.AlertDialog.Builder(context)
+            .setTitle("账号与数据管理")
+            .setMessage(
+                "1. 本地访客模式（当前）：全部作品、笔记与偏好均仅保存在本机。前往「备份与迁移」可执行二次确认清空本地数据。\n\n" +
+                    "2. 云端账号模式（接入同步服务后生效）：支持通过账号注销接口彻底删除云端用户档案、登录会话、验证码与同步记录，不保留影子副本。\n\n" +
+                    "3. 隐私政策外链：上架前将在此处挂接公网 HTTPS 隐私政策与账号注销说明页。",
+            )
+            .setPositiveButton("前往备份与清空") { _, _ ->
+                context.startActivity(Intent(context, com.example.readtrace.BackupActivity::class.java))
+            }
+            .setNeutralButton("重阅隐私政策") { _, _ ->
+                PrivacyConsentDialog.showReadOnly(context)
+            }
+            .setNegativeButton("关闭", null)
+            .show()
     }
 }

@@ -46,6 +46,11 @@ class PublishExhibitionActivity : AppCompatActivity() {
         }
 
         databaseHelper = BookDatabaseHelper.getInstance(this)
+        if (!com.example.readtrace.config.FeatureFlags.isPublicCommunityEnabled(this)) {
+            Toast.makeText(this, "当前版本暂未开放公开发布功能", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
         bindViews()
         loadLocalBooks()
     }

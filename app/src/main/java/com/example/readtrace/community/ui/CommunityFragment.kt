@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.readtrace.R
 import com.example.readtrace.community.repository.CommunityRepository
+import com.example.readtrace.config.FeatureFlags
 import com.example.readtrace.ui.common.runOnIo
 
 /**
@@ -79,7 +80,11 @@ class CommunityFragment : Fragment() {
         view.findViewById<View>(R.id.communityRefreshBtn).setOnClickListener {
             refreshData(forceRefresh = true)
         }
-        view.findViewById<View>(R.id.publishFab).setOnClickListener {
+        val publishBtn = view.findViewById<View>(R.id.publishFab)
+        val publishVisible = FeatureFlags.isPublicCommunityEnabled(requireContext())
+        publishBtn.visibility = if (publishVisible) View.VISIBLE else View.GONE
+        publishBtn.setOnClickListener {
+            if (!FeatureFlags.isPublicCommunityEnabled(requireContext())) return@setOnClickListener
             startActivity(Intent(requireContext(), PublishExhibitionActivity::class.java))
         }
 

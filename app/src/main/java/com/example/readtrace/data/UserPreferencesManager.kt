@@ -258,4 +258,28 @@ object UserPreferencesManager {
 
     /** 纯判定：仅在用户明确同意隐私政策后才允许启动期自动联网 */
     internal fun shouldAllowStartupNetwork(consentAccepted: Boolean): Boolean = consentAccepted
+
+    // --- 特性开关偏好覆盖 (readtrace_prefs) ---
+
+    private const val KEY_PUBLIC_COMMUNITY_OVERRIDE = "feature_public_community_override"
+
+    /** 返回 null 表示未显式覆盖，沿用 BuildConfig.PUBLIC_COMMUNITY_ENABLED */
+    fun getPublicCommunityOverride(context: Context): Boolean? {
+        val prefs = context.getSharedPreferences(PREFS_MAIN, Context.MODE_PRIVATE)
+        return if (prefs.contains(KEY_PUBLIC_COMMUNITY_OVERRIDE)) {
+            prefs.getBoolean(KEY_PUBLIC_COMMUNITY_OVERRIDE, true)
+        } else {
+            null
+        }
+    }
+
+    fun setPublicCommunityOverride(context: Context, enabled: Boolean?) {
+        val editor = context.getSharedPreferences(PREFS_MAIN, Context.MODE_PRIVATE).edit()
+        if (enabled == null) {
+            editor.remove(KEY_PUBLIC_COMMUNITY_OVERRIDE)
+        } else {
+            editor.putBoolean(KEY_PUBLIC_COMMUNITY_OVERRIDE, enabled)
+        }
+        editor.apply()
+    }
 }

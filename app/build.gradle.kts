@@ -24,6 +24,10 @@ val aliyunSmsAccessKeySecret: String = (project.findProperty("ALIYUN_SMS_ACCESS_
 val aliyunSmsSignName: String = (project.findProperty("ALIYUN_SMS_SIGN_NAME") as String?).orEmpty()
 val aliyunSmsTemplateCode: String = (project.findProperty("ALIYUN_SMS_TEMPLATE_CODE") as String?).orEmpty()
 
+// 国内首版上架合规开关：置为 false 时隐藏广场公开发布入口，仅保留本地/精选浏览
+val publicCommunityEnabled: Boolean =
+    (project.findProperty("PUBLIC_COMMUNITY_ENABLED") as String?)?.toBooleanStrictOrNull() ?: true
+
 android {
     namespace = "com.example.readtrace"
     compileSdk = 37
@@ -46,6 +50,7 @@ android {
         buildConfigField("String", "ALIYUN_SMS_ACCESS_KEY_SECRET", "\"$aliyunSmsAccessKeySecret\"")
         buildConfigField("String", "ALIYUN_SMS_SIGN_NAME", "\"$aliyunSmsSignName\"")
         buildConfigField("String", "ALIYUN_SMS_TEMPLATE_CODE", "\"$aliyunSmsTemplateCode\"")
+        buildConfigField("boolean", "PUBLIC_COMMUNITY_ENABLED", publicCommunityEnabled.toString())
     }
 
     signingConfigs {

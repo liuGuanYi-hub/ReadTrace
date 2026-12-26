@@ -178,5 +178,6 @@
     <string name="privacy_dialog_decline">不同意并退出</string>
     <string name="privacy_dialog_close">知道了</string>
     <string name="about_privacy_entry">隐私政策与用户协议</string>
+    <string name="about_account_data_entry">账号与数据管理</string>
     <string name="about_filing_placeholder">备案号：上架前补充</string>
 </resources>
