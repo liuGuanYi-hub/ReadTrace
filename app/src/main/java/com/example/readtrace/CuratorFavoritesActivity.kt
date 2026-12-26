@@ -29,7 +29,9 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.dialog.WorkPickerDialog
 import com.example.readtrace.util.CoverImageHelper
+import com.example.readtrace.util.EditorialCoverJacketHelper
 import com.example.readtrace.util.HapticFeedbackEngine
+import com.example.readtrace.util.ThemeHelper
 import java.io.File
 import java.io.FileOutputStream
 
@@ -319,7 +321,22 @@ class CuratorFavoritesActivity : AppCompatActivity() {
             }
 
             holder.status.text = book.status.displayName
-            CoverImageHelper.loadCover(holder.cover, book.coverUrl)
+            val ctx = holder.itemView.context
+            val isDark = ThemeHelper.isDarkMode(ctx)
+            val cornerPx = 8f * ctx.resources.displayMetrics.density
+            val palette = EditorialCoverJacketHelper.paletteFor(position, isDark)
+            EditorialCoverJacketHelper.applyRoundedClip(holder.coverFrame, cornerPx)
+            holder.placeholder.background = EditorialCoverJacketHelper.makeJacketBackground(
+                palette, isDark, cornerPx, (0.6f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(1),
+            )
+            holder.placeholderTitle.text = book.title
+            holder.placeholderTitle.setTextColor(palette.inkColor)
+            holder.placeholderRule.setBackgroundColor(palette.inkColor)
+            holder.placeholderRule.alpha = 0.45f
+            holder.placeholderAuthor.text = book.author?.takeIf { it.isNotBlank() } ?: "最爱"
+            holder.placeholderAuthor.setTextColor(palette.inkColor)
+            holder.placeholderAuthor.alpha = 0.72f
+            CoverImageHelper.loadCover(holder.cover, book.coverUrl, placeholderView = holder.placeholder)
 
             holder.btnRemove.setOnClickListener {
                 onRemoveClicked(item)
@@ -335,7 +352,12 @@ class CuratorFavoritesActivity : AppCompatActivity() {
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val rankBadge: TextView = view.findViewById(R.id.favRankBadge)
             val btnRemove: TextView = view.findViewById(R.id.btnRemoveFavorite)
+            val coverFrame: View = view.findViewById(R.id.favCoverFrame)
             val cover: ImageView = view.findViewById(R.id.favCover)
+            val placeholder: View = view.findViewById(R.id.favCoverPlaceholder)
+            val placeholderTitle: TextView = view.findViewById(R.id.favPlaceholderTitle)
+            val placeholderRule: View = view.findViewById(R.id.favPlaceholderRule)
+            val placeholderAuthor: TextView = view.findViewById(R.id.favPlaceholderAuthor)
             val title: TextView = view.findViewById(R.id.favTitle)
             val author: TextView = view.findViewById(R.id.favAuthor)
             val rating: TextView = view.findViewById(R.id.favRating)

@@ -23,6 +23,7 @@ import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
+import com.example.readtrace.util.EditorialCoverJacketHelper
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.RecentCollectionHelper
 import com.example.readtrace.util.ThemeHelper
@@ -260,8 +261,12 @@ class RecentCollectionsActivity : AppCompatActivity() {
             view: View,
             private val onClick: (Book) -> Unit,
         ) : RecyclerView.ViewHolder(view) {
+            private val coverFrame: View = view.findViewById(R.id.recentCoverFrame)
             private val cover: ImageView = view.findViewById(R.id.recentCover)
-            private val placeholder: TextView = view.findViewById(R.id.recentCoverPlaceholder)
+            private val placeholder: View = view.findViewById(R.id.recentCoverPlaceholder)
+            private val placeholderTitle: TextView = view.findViewById(R.id.recentPlaceholderTitle)
+            private val placeholderRule: View = view.findViewById(R.id.recentPlaceholderRule)
+            private val placeholderAuthor: TextView = view.findViewById(R.id.recentPlaceholderAuthor)
             private val title: TextView = view.findViewById(R.id.recentTitle)
             private val addedBadge: TextView = view.findViewById(R.id.recentAddedBadge)
             private val meta: TextView = view.findViewById(R.id.recentMeta)
@@ -284,7 +289,21 @@ class RecentCollectionsActivity : AppCompatActivity() {
                     rating.visibility = View.GONE
                 }
 
-                placeholder.text = book.title.take(4)
+                val ctx = itemView.context
+                val isDark = ThemeHelper.isDarkMode(ctx)
+                val cornerPx = 7.5f * ctx.resources.displayMetrics.density
+                val palette = EditorialCoverJacketHelper.paletteFor(bindingAdapterPosition.coerceAtLeast(0), isDark)
+                EditorialCoverJacketHelper.applyRoundedClip(coverFrame, cornerPx)
+                placeholder.background = EditorialCoverJacketHelper.makeJacketBackground(
+                    palette, isDark, cornerPx, (0.6f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(1),
+                )
+                placeholderTitle.text = book.title
+                placeholderTitle.setTextColor(palette.inkColor)
+                placeholderRule.setBackgroundColor(palette.inkColor)
+                placeholderRule.alpha = 0.45f
+                placeholderAuthor.text = book.author?.takeIf { it.isNotBlank() } ?: "收录"
+                placeholderAuthor.setTextColor(palette.inkColor)
+                placeholderAuthor.alpha = 0.72f
                 CoverImageHelper.loadCover(cover, book.coverUrl, placeholder)
 
                 itemView.setOnClickListener { onClick(book) }

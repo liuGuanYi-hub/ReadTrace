@@ -54,14 +54,57 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <ImageView
-            android:id="@+id/favCover"
+        <FrameLayout
+            android:id="@+id/favCoverFrame"
             android:layout_width="60dp"
             android:layout_height="90dp"
-            android:background="@color/overlay_cover_tint"
-            android:contentDescription="@string/discover_cover_desc"
-            android:scaleType="centerCrop"
-            tools:src="@drawable/ic_launcher_foreground" />
+            android:elevation="1.5dp">
+
+            <LinearLayout
+                android:id="@+id/favCoverPlaceholder"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="5dp">
+
+                <TextView
+                    android:id="@+id/favPlaceholderTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="serif"
+                    android:gravity="center"
+                    android:maxLines="3"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/favPlaceholderRule"
+                    android:layout_width="12dp"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="3dp" />
+
+                <TextView
+                    android:id="@+id/favPlaceholderAuthor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textSize="8sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/favCover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/discover_cover_desc"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                tools:src="@drawable/ic_launcher_foreground" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
