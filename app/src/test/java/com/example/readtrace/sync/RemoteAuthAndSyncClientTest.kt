@@ -1,7 +1,9 @@
 package com.example.readtrace.sync
 
 import com.example.readtrace.auth.HttpRemoteAuthProvider
+import com.example.readtrace.auth.LocalOnlyRemoteAuthProvider
 import com.example.readtrace.auth.RemoteAuthProvider
+import com.example.readtrace.auth.RemoteAuthProviders
 import com.example.readtrace.model.AuthStatus
 import com.sun.net.httpserver.HttpServer
 import org.junit.After
@@ -112,5 +114,18 @@ class RemoteAuthAndSyncClientTest {
         assertFalse(pull.data.hasMore)
         assertEquals(10L, pull.data.nextCursor)
         assertEquals("b-1", pull.data.changes.first().record.syncId)
+    }
+
+    @Test
+    fun providersSwitchCleanlyBasedOnCloudBaseUrl() {
+        assertTrue(RemoteAuthProviders.resolve("") === LocalOnlyRemoteAuthProvider)
+        assertTrue(RemoteAuthProviders.resolve("   ") === LocalOnlyRemoteAuthProvider)
+        assertTrue(RemoteAuthProviders.resolve("ftp://bad.example") === LocalOnlyRemoteAuthProvider)
+        assertEquals(null, RemoteAuthProviders.syncClient(""))
+        assertFalse(RemoteAuthProviders.isCloudConfigured(""))
+
+        assertTrue(RemoteAuthProviders.resolve(baseUrl) is HttpRemoteAuthProvider)
+        assertTrue(RemoteAuthProviders.syncClient(baseUrl) != null)
+        assertTrue(RemoteAuthProviders.isCloudConfigured(baseUrl))
     }
 }

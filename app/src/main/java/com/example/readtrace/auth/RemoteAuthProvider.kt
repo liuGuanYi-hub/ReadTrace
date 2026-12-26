@@ -57,3 +57,36 @@ object LocalOnlyRemoteAuthProvider : RemoteAuthProvider {
     override fun deleteAccount(accessToken: String): RemoteAuthProvider.Result<Unit> =
         RemoteAuthProvider.Result.Failure("NOT_CONNECTED", "本地访客无云端账号，请在「备份与迁移」清空设备数据")
 }
+
+/**
+ * 端云鉴权与同步客户端统一装配入口。
+ *
+ * 默认读取 `BuildConfig.CLOUD_BASE_URL`（在未入库用户级 `gradle.properties` 或 `-PCLOUD_BASE_URL=...` 注入）：
+ * 留空时严格保持 [LocalOnlyRemoteAuthProvider] 离线游客体验，填写合法 `http(s)://` 地址后自动切换至
+ * [HttpRemoteAuthProvider] 与 [com.example.readtrace.sync.RemoteSyncClient]。
+ */
+object RemoteAuthProviders {
+
+    private fun normalizeBaseUrl(raw: String?): String? {
+        val trimmed = raw?.trim()?.trimEnd('/').orEmpty()
+        if (trimmed.isEmpty()) return null
+        return if (trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith("http://", ignoreCase = true)) {
+            trimmed
+        } else {
+            null
+        }
+    }
+
+    fun isCloudConfigured(baseUrl: String? = com.example.readtrace.BuildConfig.CLOUD_BASE_URL): Boolean =
+        normalizeBaseUrl(baseUrl) != null
+
+    fun resolve(baseUrl: String? = com.example.readtrace.BuildConfig.CLOUD_BASE_URL): RemoteAuthProvider {
+        val normalized = normalizeBaseUrl(baseUrl) ?: return LocalOnlyRemoteAuthProvider
+        return HttpRemoteAuthProvider(normalized)
+    }
+
+    fun syncClient(baseUrl: String? = com.example.readtrace.BuildConfig.CLOUD_BASE_URL): com.example.readtrace.sync.RemoteSyncClient? {
+        val normalized = normalizeBaseUrl(baseUrl) ?: return null
+        return com.example.readtrace.sync.RemoteSyncClient(normalized)
+    }
+}
