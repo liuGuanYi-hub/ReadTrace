@@ -4,6 +4,7 @@ import com.readtrace.server.auth.AuthContext;
 import com.readtrace.server.sync.SyncDtos.PullResponse;
 import com.readtrace.server.sync.SyncDtos.PushRequest;
 import com.readtrace.server.sync.SyncDtos.PushResponse;
+import com.readtrace.server.sync.SyncDtos.SyncStatsResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,5 +41,11 @@ public class SyncController {
     ) {
         AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
         return syncService.pull(ctx.userId(), cursor, limit);
+    }
+
+    @GetMapping("/stats")
+    public SyncStatsResponse stats(HttpServletRequest httpRequest) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        return syncService.stats(ctx.userId());
     }
 }

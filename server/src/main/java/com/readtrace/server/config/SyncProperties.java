@@ -8,8 +8,11 @@ import java.util.Set;
 public record SyncProperties(
         int maxPushBatch,
         int defaultPullLimit,
-        int maxPullLimit
+        int maxPullLimit,
+        int maxPayloadBytes
 ) {
+    public static final int DEFAULT_MAX_PAYLOAD_BYTES = 256 * 1024;
+
     /** 与 docs/增量同步与账号API契约.md 严格一致的 9 张同步表白名单 */
     public static final Set<String> ALLOWED_ENTITY_TYPES = Set.of(
             "books",
@@ -27,5 +30,6 @@ public record SyncProperties(
         if (maxPushBatch <= 0) maxPushBatch = 200;
         if (defaultPullLimit <= 0) defaultPullLimit = 200;
         if (maxPullLimit <= 0) maxPullLimit = 500;
+        if (maxPayloadBytes <= 0) maxPayloadBytes = DEFAULT_MAX_PAYLOAD_BYTES;
     }
 }

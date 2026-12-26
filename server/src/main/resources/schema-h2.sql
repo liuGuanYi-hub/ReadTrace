@@ -58,3 +58,9 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
     locked_until_ms BIGINT NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_auth_attempts_window ON auth_attempts (window_start_ms);
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version VARCHAR(32) NOT NULL PRIMARY KEY,
+    description VARCHAR(160) NOT NULL,
+    applied_at_ms BIGINT NOT NULL
+);

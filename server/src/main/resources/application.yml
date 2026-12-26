@@ -1,5 +1,9 @@
 server:
   port: ${PORT:${SERVER_PORT:8080}}
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+    min-response-size: 1024
 
 spring:
   application:
@@ -35,3 +39,4 @@ readtrace:
     max-push-batch: 200
     default-pull-limit: 200
     max-pull-limit: 500
+    max-payload-bytes: 262144

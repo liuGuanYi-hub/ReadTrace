@@ -8,6 +8,7 @@ import com.readtrace.server.auth.AuthDtos.UserInfo;
 import com.readtrace.server.common.ApiException;
 import com.readtrace.server.common.CryptoUtil;
 import com.readtrace.server.config.AuthProperties;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -608,10 +609,17 @@ public class AuthService {
                 attempts, windowStartMs, lockedUntilMs, key
         );
         if (updated == 0) {
-            jdbcTemplate.update(
-                    "INSERT INTO auth_attempts (attempt_key, attempts, window_start_ms, locked_until_ms) VALUES (?, ?, ?, ?)",
-                    key, attempts, windowStartMs, lockedUntilMs
-            );
+            try {
+                jdbcTemplate.update(
+                        "INSERT INTO auth_attempts (attempt_key, attempts, window_start_ms, locked_until_ms) VALUES (?, ?, ?, ?)",
+                        key, attempts, windowStartMs, lockedUntilMs
+                );
+            } catch (DuplicateKeyException ignored) {
+                jdbcTemplate.update(
+                        "UPDATE auth_attempts SET attempts = ?, window_start_ms = ?, locked_until_ms = ? WHERE attempt_key = ?",
+                        attempts, windowStartMs, lockedUntilMs, key
+                );
+            }
         }
     }
 

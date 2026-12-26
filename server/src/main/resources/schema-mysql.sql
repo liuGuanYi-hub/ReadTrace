@@ -58,3 +58,9 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
     locked_until_ms BIGINT NOT NULL DEFAULT 0,
     INDEX idx_auth_attempts_window (window_start_ms)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version VARCHAR(32) NOT NULL PRIMARY KEY,
+    description VARCHAR(160) NOT NULL,
+    applied_at_ms BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

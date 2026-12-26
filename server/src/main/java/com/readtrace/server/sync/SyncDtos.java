@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.Map;
 
 public final class SyncDtos {
 
@@ -51,5 +52,20 @@ public final class SyncDtos {
             List<SyncRecordDto> changes,
             long nextCursor,
             boolean hasMore
+    ) {}
+
+    public record EntityStatDto(
+            long activeCount,
+            long tombstoneCount,
+            long estimatedBytes
+    ) {}
+
+    public record SyncStatsResponse(
+            long cursor,
+            long totalRecords,
+            long activeRecords,
+            long tombstoneRecords,
+            long estimatedBytes,
+            Map<String, EntityStatDto> byEntity
     ) {}
 }

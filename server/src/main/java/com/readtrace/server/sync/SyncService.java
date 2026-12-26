@@ -4,19 +4,24 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.readtrace.server.common.ApiException;
 import com.readtrace.server.config.SyncProperties;
+import com.readtrace.server.sync.SyncDtos.EntityStatDto;
 import com.readtrace.server.sync.SyncDtos.PullResponse;
 import com.readtrace.server.sync.SyncDtos.PushChangeItem;
 import com.readtrace.server.sync.SyncDtos.PushConflictDto;
 import com.readtrace.server.sync.SyncDtos.PushRequest;
 import com.readtrace.server.sync.SyncDtos.PushResponse;
 import com.readtrace.server.sync.SyncDtos.SyncRecordDto;
+import com.readtrace.server.sync.SyncDtos.SyncStatsResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Service
@@ -70,6 +75,14 @@ public class SyncService {
             String syncId = change.syncId().trim();
             JsonNode payloadNode = change.payload() == null ? objectMapper.createObjectNode() : change.payload();
             String payloadJson = writeJson(payloadNode);
+            int payloadBytes = payloadJson.getBytes(StandardCharsets.UTF_8).length;
+            if (payloadBytes > syncProperties.maxPayloadBytes()) {
+                throw new ApiException(
+                        HttpStatus.PAYLOAD_TOO_LARGE,
+                        "PAYLOAD_TOO_LARGE",
+                        "单条记录 payload 超过上限（" + syncProperties.maxPayloadBytes() + " 字节）"
+                );
+            }
 
             List<SyncRecordDto> existingList = jdbcTemplate.query(
                     """
@@ -175,6 +188,49 @@ public class SyncService {
         List<SyncRecordDto> page = hasMore ? rows.subList(0, limit) : rows;
         long nextCursor = page.isEmpty() ? safeCursor : page.getLast().seq();
         return new PullResponse(page, nextCursor, hasMore);
+    }
+
+    @Transactional(readOnly = true)
+    public SyncStatsResponse stats(long userId) {
+        Long cursorObj = jdbcTemplate.queryForObject(
+                "SELECT sync_seq FROM users WHERE id = ?",
+                Long.class,
+                userId
+        );
+        long cursor = cursorObj == null ? 0L : cursorObj;
+        Map<String, EntityStatDto> byEntity = new LinkedHashMap<>();
+        long[] totals = new long[3];
+        jdbcTemplate.query(
+                """
+                SELECT entity_type,
+                       SUM(CASE WHEN deleted_at_ms IS NULL THEN 1 ELSE 0 END) AS active_count,
+                       SUM(CASE WHEN deleted_at_ms IS NOT NULL THEN 1 ELSE 0 END) AS tombstone_count,
+                       COALESCE(SUM(LENGTH(payload_json)), 0) AS est_bytes
+                FROM sync_records
+                WHERE user_id = ?
+                GROUP BY entity_type
+                ORDER BY entity_type ASC
+                """,
+                rs -> {
+                    String entityType = rs.getString("entity_type");
+                    long active = rs.getLong("active_count");
+                    long tomb = rs.getLong("tombstone_count");
+                    long bytes = rs.getLong("est_bytes");
+                    byEntity.put(entityType, new EntityStatDto(active, tomb, bytes));
+                    totals[0] += active;
+                    totals[1] += tomb;
+                    totals[2] += bytes;
+                },
+                userId
+        );
+        return new SyncStatsResponse(
+                cursor,
+                totals[0] + totals[1],
+                totals[0],
+                totals[1],
+                totals[2],
+                byEntity
+        );
     }
 
     private String writeJson(JsonNode node) {

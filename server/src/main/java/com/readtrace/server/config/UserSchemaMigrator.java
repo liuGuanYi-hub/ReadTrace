@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,7 @@ import java.util.Set;
  * 仅对缺失的可空列执行 ADD COLUMN，绝不删除或改写任何已有列与数据。
  */
 @Component
+@Order(10)
 public class UserSchemaMigrator implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(UserSchemaMigrator.class);
