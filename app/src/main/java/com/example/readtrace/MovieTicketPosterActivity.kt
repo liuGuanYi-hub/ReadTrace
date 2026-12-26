@@ -29,6 +29,7 @@ import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookMindprint
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.ui.bottomsheet.WorkPickerBottomSheet
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.GyroscopeParallaxHelper
@@ -41,7 +42,6 @@ import com.example.readtrace.widget.MovieTicketPosterView
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
-import java.util.concurrent.Executors
 
 /**
  * 复古电影票根（全面屏壁纸级沉浸展台 + 默认收起的主题/导出抽屉）。
@@ -59,7 +59,6 @@ class MovieTicketPosterActivity : AppCompatActivity() {
     private lateinit var ticketScrim: View
     private lateinit var ticketControlPanel: View
 
-    private val exportExecutor = Executors.newSingleThreadExecutor()
     private var movieId: Long = -1
     private var currentMovie: Book? = null
     private var currentMindprint: BookMindprint? = null
@@ -103,11 +102,6 @@ class MovieTicketPosterActivity : AppCompatActivity() {
                 }
             }
         })
-    }
-
-    override fun onDestroy() {
-        exportExecutor.shutdown()
-        super.onDestroy()
     }
 
     private fun initViews() {
@@ -313,24 +307,25 @@ class MovieTicketPosterActivity : AppCompatActivity() {
         if (exportInProgress) return
         exportInProgress = true
         val title = currentMovie?.title.orEmpty()
-        val bitmap = runCatching { movieTicketPosterView.create1080pPosterBitmap() }.getOrElse {
-            exportInProgress = false
-            Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
-            return
-        }
+        val snapshot = movieTicketPosterView.captureExportSnapshot()
         Toast.makeText(this, "正在生成 1080P 复古电影票根...", Toast.LENGTH_SHORT).show()
-        exportExecutor.execute {
-            val result = runCatching {
-                val cacheFile = File(cacheDir, "readtrace_ticket_${System.currentTimeMillis()}.png")
-                FileOutputStream(cacheFile).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        runOnIo(
+            work = {
+                runCatching {
+                    val bitmap = MovieTicketPosterView.renderExportBitmap(snapshot)
+                    try {
+                        val cacheFile = File(cacheDir, "readtrace_ticket_${System.currentTimeMillis()}.png")
+                        FileOutputStream(cacheFile).use { out ->
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        }
+                        cacheFile
+                    } finally {
+                        if (!bitmap.isRecycled) bitmap.recycle()
+                    }
                 }
-                cacheFile
-            }
-            if (!bitmap.isRecycled) bitmap.recycle()
-            runOnUiThread {
+            },
+            then = { result ->
                 exportInProgress = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { cacheFile ->
                     val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", cacheFile)
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -344,54 +339,56 @@ class MovieTicketPosterActivity : AppCompatActivity() {
                 }.onFailure {
                     Toast.makeText(this, "导出分享失败: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
+            },
+        )
     }
 
     private fun saveTicketToAlbum() {
         if (exportInProgress) return
         exportInProgress = true
-        val bitmap = runCatching { movieTicketPosterView.create1080pPosterBitmap() }.getOrElse {
-            exportInProgress = false
-            Toast.makeText(this, "保存相册失败: ${it.message}", Toast.LENGTH_SHORT).show()
-            return
-        }
-        exportExecutor.execute {
-            val result = runCatching {
-                val filename = "ReadTrace_Ticket_${System.currentTimeMillis()}.png"
-                var fos: OutputStream? = null
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val resolver = contentResolver
-                    val contentValues = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                        put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ReadTrace")
+        val snapshot = movieTicketPosterView.captureExportSnapshot()
+        Toast.makeText(this, "正在保存复古电影票根...", Toast.LENGTH_SHORT).show()
+        runOnIo(
+            work = {
+                runCatching {
+                    val bitmap = MovieTicketPosterView.renderExportBitmap(snapshot)
+                    try {
+                        val filename = "ReadTrace_Ticket_${System.currentTimeMillis()}.png"
+                        var fos: OutputStream? = null
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            val resolver = contentResolver
+                            val contentValues = ContentValues().apply {
+                                put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                                put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+                                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ReadTrace")
+                            }
+                            val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+                            if (imageUri != null) {
+                                fos = resolver.openOutputStream(imageUri)
+                            }
+                        } else {
+                            val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).toString() + "/ReadTrace"
+                            val file = File(imagesDir)
+                            if (!file.exists()) file.mkdirs()
+                            fos = FileOutputStream(File(imagesDir, filename))
+                        }
+                        fos?.use {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        } ?: error("无法打开相册写入流")
+                    } finally {
+                        if (!bitmap.isRecycled) bitmap.recycle()
                     }
-                    val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                    if (imageUri != null) {
-                        fos = resolver.openOutputStream(imageUri)
-                    }
-                } else {
-                    val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).toString() + "/ReadTrace"
-                    val file = File(imagesDir)
-                    if (!file.exists()) file.mkdirs()
-                    fos = FileOutputStream(File(imagesDir, filename))
                 }
-                fos?.use {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                } ?: error("无法打开相册写入流")
-            }
-            if (!bitmap.isRecycled) bitmap.recycle()
-            runOnUiThread {
+            },
+            then = { result ->
                 exportInProgress = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess {
                     Toast.makeText(this, "已成功保存电影票根至相册 (Pictures/ReadTrace)", Toast.LENGTH_LONG).show()
                 }.onFailure {
                     Toast.makeText(this, "保存相册失败: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
+            },
+        )
     }
 
     private fun dpToPx(dp: Float): Int = (dp * resources.displayMetrics.density + 0.5f).toInt()

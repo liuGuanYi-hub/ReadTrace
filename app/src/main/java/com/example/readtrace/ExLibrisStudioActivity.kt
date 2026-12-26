@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.ui.bottomsheet.WorkPickerBottomSheet
+import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.GyroscopeParallaxHelper
@@ -36,7 +37,6 @@ import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.ExLibrisStampView
 import java.io.File
 import java.io.FileOutputStream
-import java.util.concurrent.Executors
 
 /**
  * 典藏藏书票工坊（全面屏壁纸级沉浸展台 + 默认收起的版画/金句编辑抽屉）。
@@ -53,7 +53,6 @@ class ExLibrisStudioActivity : AppCompatActivity() {
     private lateinit var exLibrisScrim: View
     private lateinit var exLibrisControlPanel: View
 
-    private val exportExecutor = Executors.newSingleThreadExecutor()
     private var currentBook: Book? = null
     private var isPanelOpen: Boolean = false
     private var exportInProgress: Boolean = false
@@ -89,11 +88,6 @@ class ExLibrisStudioActivity : AppCompatActivity() {
                 }
             }
         })
-    }
-
-    override fun onDestroy() {
-        exportExecutor.shutdown()
-        super.onDestroy()
     }
 
     private fun setupGyroscope() {
@@ -281,24 +275,26 @@ class ExLibrisStudioActivity : AppCompatActivity() {
         if (exportInProgress) return
         exportInProgress = true
         SonicHapticMatrix.playWaxSealThud(this)
-        val bitmap = runCatching { exLibrisStampView.createHighResBitmap() }.getOrElse {
-            exportInProgress = false
-            Toast.makeText(this, "导出失败: ${it.message}", Toast.LENGTH_SHORT).show()
-            return
-        }
-        exportExecutor.execute {
-            val result = runCatching {
-                val cachePath = File(cacheDir, "posters").apply { mkdirs() }
-                val file = File(cachePath, "ex_libris_${System.currentTimeMillis()}.png")
-                FileOutputStream(file).use { stream ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+        val snapshot = exLibrisStampView.captureExportSnapshot()
+        Toast.makeText(this, "正在生成藏书票海报...", Toast.LENGTH_SHORT).show()
+        runOnIo(
+            work = {
+                runCatching {
+                    val bitmap = ExLibrisStampView.renderExportBitmap(snapshot)
+                    try {
+                        val cachePath = File(cacheDir, "posters").apply { mkdirs() }
+                        val file = File(cachePath, "ex_libris_${System.currentTimeMillis()}.png")
+                        FileOutputStream(file).use { stream ->
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                        }
+                        file
+                    } finally {
+                        if (!bitmap.isRecycled) bitmap.recycle()
+                    }
                 }
-                file
-            }
-            if (!bitmap.isRecycled) bitmap.recycle()
-            runOnUiThread {
+            },
+            then = { result ->
                 exportInProgress = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { file ->
                     val contentUri: Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -310,8 +306,8 @@ class ExLibrisStudioActivity : AppCompatActivity() {
                 }.onFailure {
                     Toast.makeText(this, "导出失败: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
+            },
+        )
     }
 
     private fun updateThemeButtonsUI() {
