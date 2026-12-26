@@ -1,10 +1,16 @@
 package com.example.readtrace.sync
 
+import com.example.readtrace.model.AudioTrackItem
 import com.example.readtrace.model.Book
+import com.example.readtrace.model.BookCharacter
+import com.example.readtrace.model.BookLocation
+import com.example.readtrace.model.BookMindprint
+import com.example.readtrace.model.BookOutline
 import com.example.readtrace.model.BookStatus
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.model.Note
 import com.example.readtrace.model.NoteType
+import com.example.readtrace.model.ReadingSession
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -16,14 +22,53 @@ import java.time.format.DateTimeFormatter
  * 纯 Kotlin 云端增量同步模型与合并规划原语（零 Android 依赖）。
  *
  * 在不修改生产 SQLite Schema（DATABASE_VERSION = 19）的前提下，通过独立 JSON 侧车文件
- * `cloud_sync_meta.json` 维护本地记录 ID ↔ 跨端 UUID `syncId`、`rev`、时间戳与墓碑。
- * 所有冲突裁决直接复用 [SyncRecordMerger]。
+ * `cloud_sync_meta.json`（v2，向下兼容 v1）维护全部 9 张表本地 ID ↔ 跨端 `syncId`、`rev`、
+ * 时间戳、墓碑及乱序到达子记录暂存队列。所有冲突裁决直接复用 [SyncRecordMerger]。
  */
 object CloudSyncModels {
 
     const val ENTITY_BOOKS = "books"
     const val ENTITY_NOTES = "notes"
+    const val ENTITY_READING_SESSIONS = "reading_sessions"
+    const val ENTITY_BOOK_CHARACTERS = "book_characters"
+    const val ENTITY_BOOK_OUTLINES = "book_outlines"
+    const val ENTITY_BOOK_LOCATIONS = "book_locations"
+    const val ENTITY_BOOK_MINDPRINTS = "book_mindprints"
+    const val ENTITY_AUDIO_TRACKS = "audio_tracks"
+    const val ENTITY_CURATOR_FAVORITES = "curator_favorites"
+
+    val CHILD_ENTITY_TYPES: List<String> = listOf(
+        ENTITY_NOTES,
+        ENTITY_READING_SESSIONS,
+        ENTITY_BOOK_CHARACTERS,
+        ENTITY_BOOK_OUTLINES,
+        ENTITY_BOOK_LOCATIONS,
+        ENTITY_BOOK_MINDPRINTS,
+        ENTITY_AUDIO_TRACKS,
+        ENTITY_CURATOR_FAVORITES,
+    )
+
+    val ALL_ENTITY_TYPES: List<String> = listOf(ENTITY_BOOKS) + CHILD_ENTITY_TYPES
     const val MAX_CONFLICT_RETRIES = 3
+
+    private const val MIN_BACKOFF_MS = 60_000L
+    private const val MAX_BACKOFF_MS = 15L * 60_000L
+
+    fun deterministicMindprintSyncId(bookSyncId: String): String =
+        clampSyncId("mp-$bookSyncId")
+
+    fun deterministicFavoriteSyncId(bookSyncId: String): String =
+        clampSyncId("fav-$bookSyncId")
+
+    private fun clampSyncId(raw: String): String =
+        if (raw.length <= 64) raw else "h-${stableHash(raw).take(40)}"
+
+    /** 自动后台拉取失败后的指数退避间隔（60s → 120s → 240s … 上限 15 分钟） */
+    fun computeBackoffMs(consecutiveFailures: Int): Long {
+        if (consecutiveFailures <= 0) return MIN_BACKOFF_MS
+        val shift = (consecutiveFailures - 1).coerceAtMost(6)
+        return (MIN_BACKOFF_MS shl shift).coerceAtMost(MAX_BACKOFF_MS)
+    }
 
     data class EntityMeta(
         val syncId: String,
@@ -38,6 +83,36 @@ object CloudSyncModels {
         val isTombstone: Boolean get() = deletedAtEpochMs != null
     }
 
+    data class OrphanRecord(
+        val entityType: String,
+        val syncId: String,
+        val rev: Long,
+        val updatedAtEpochMs: Long,
+        val deletedAtEpochMs: Long?,
+        val payloadJson: String,
+        val seq: Long,
+    ) {
+        fun toRemoteRecord(): RemoteSyncClient.RemoteRecord = RemoteSyncClient.RemoteRecord(
+            record = SyncRecordMerger.SyncRecord(
+                entityType = entityType,
+                syncId = syncId,
+                rev = rev,
+                updatedAtEpochMs = updatedAtEpochMs,
+                deletedAtEpochMs = deletedAtEpochMs,
+                payload = payloadJson,
+            ),
+            seq = seq,
+        )
+    }
+
+    data class FavoritePayload(
+        val bookSyncId: String,
+        val mediaType: MediaType,
+        val rankOrder: Int,
+        val customTagline: String?,
+        val createdAt: String,
+    )
+
     data class CloudSyncStore(
         var cursor: Long = 0L,
         val booksByLocalId: MutableMap<Long, EntityMeta> = linkedMapOf(),
@@ -46,20 +121,96 @@ object CloudSyncModels {
         val bookTombstones: MutableMap<String, EntityMeta> = linkedMapOf(),
         /** key = syncId */
         val noteTombstones: MutableMap<String, EntityMeta> = linkedMapOf(),
+        /** 其余 7 张表的本地主键 -> 同步元数据（mindprints/favorites 以 localBookId 为键） */
+        val extraMetasByLocalId: MutableMap<String, MutableMap<Long, EntityMeta>> = linkedMapOf(),
+        /** 其余 7 张表的墓碑表（entityType -> syncId -> EntityMeta） */
+        val extraTombstones: MutableMap<String, MutableMap<String, EntityMeta>> = linkedMapOf(),
+        /** 乱序先到达、父级 books 尚未落盘的子记录暂存队列（key = "entityType\u001fsyncId"） */
+        val orphanedChildren: MutableMap<String, OrphanRecord> = linkedMapOf(),
     ) {
+        fun metasFor(entityType: String): MutableMap<Long, EntityMeta> = when (entityType) {
+            ENTITY_BOOKS -> booksByLocalId
+            ENTITY_NOTES -> notesByLocalId
+            else -> extraMetasByLocalId.getOrPut(entityType) { linkedMapOf() }
+        }
+
+        fun tombstonesFor(entityType: String): MutableMap<String, EntityMeta> = when (entityType) {
+            ENTITY_BOOKS -> bookTombstones
+            ENTITY_NOTES -> noteTombstones
+            else -> extraTombstones.getOrPut(entityType) { linkedMapOf() }
+        }
+
         fun findBookLocalIdBySyncId(syncId: String): Long? =
             booksByLocalId.entries.firstOrNull { it.value.syncId == syncId }?.key
 
         fun findNoteLocalIdBySyncId(syncId: String): Long? =
             notesByLocalId.entries.firstOrNull { it.value.syncId == syncId }?.key
 
+        fun findLocalIdBySyncId(entityType: String, syncId: String): Long? =
+            metasFor(entityType).entries.firstOrNull { it.value.syncId == syncId }?.key
+
+        fun upsertOrphan(remote: RemoteSyncClient.RemoteRecord) {
+            val rec = remote.record
+            val key = "${rec.entityType}\u001f${rec.syncId}"
+            val existing = orphanedChildren[key]?.toRemoteRecord()?.record
+            val winner = SyncRecordMerger.merge(existing, rec)?.winner ?: rec
+            orphanedChildren[key] = OrphanRecord(
+                entityType = winner.entityType,
+                syncId = winner.syncId,
+                rev = winner.rev,
+                updatedAtEpochMs = winner.updatedAtEpochMs,
+                deletedAtEpochMs = winner.deletedAtEpochMs,
+                payloadJson = winner.payload,
+                seq = if (winner == rec) remote.seq else (orphanedChildren[key]?.seq ?: remote.seq),
+            )
+        }
+
+        fun removeOrphan(entityType: String, syncId: String) {
+            orphanedChildren.remove("$entityType\u001f$syncId")
+        }
+
         fun toJson(): String = JSONObject().apply {
-            put("version", 1)
+            put("version", 2)
             put("cursor", cursor)
             put("books", serializeMetaMap(booksByLocalId))
             put("notes", serializeMetaMap(notesByLocalId))
             put("bookTombstones", serializeTombstoneMap(bookTombstones))
             put("noteTombstones", serializeTombstoneMap(noteTombstones))
+            put(
+                "extras",
+                JSONObject().apply {
+                    extraMetasByLocalId.forEach { (et, map) ->
+                        if (map.isNotEmpty()) put(et, serializeMetaMap(map))
+                    }
+                },
+            )
+            put(
+                "extraTombstones",
+                JSONObject().apply {
+                    extraTombstones.forEach { (et, map) ->
+                        if (map.isNotEmpty()) put(et, serializeTombstoneMap(map))
+                    }
+                },
+            )
+            put(
+                "orphans",
+                JSONArray().apply {
+                    orphanedChildren.values.forEach { o ->
+                        put(
+                            JSONObject().apply {
+                                put("entityType", o.entityType)
+                                put("syncId", o.syncId)
+                                put("rev", o.rev)
+                                put("updatedAtEpochMs", o.updatedAtEpochMs)
+                                if (o.deletedAtEpochMs != null) put("deletedAtEpochMs", o.deletedAtEpochMs)
+                                else put("deletedAtEpochMs", JSONObject.NULL)
+                                put("payloadJson", o.payloadJson)
+                                put("seq", o.seq)
+                            },
+                        )
+                    }
+                },
+            )
         }.toString()
 
         private fun serializeMetaMap(map: Map<Long, EntityMeta>): JSONObject = JSONObject().apply {
@@ -99,6 +250,47 @@ object CloudSyncModels {
                     parseMetaMap(root.optJSONObject("notes"), store.notesByLocalId)
                     parseTombstoneMap(root.optJSONObject("bookTombstones"), store.bookTombstones)
                     parseTombstoneMap(root.optJSONObject("noteTombstones"), store.noteTombstones)
+
+                    root.optJSONObject("extras")?.let { extras ->
+                        val keys = extras.keys()
+                        while (keys.hasNext()) {
+                            val et = keys.next()
+                            val map = linkedMapOf<Long, EntityMeta>()
+                            parseMetaMap(extras.optJSONObject(et), map)
+                            if (map.isNotEmpty()) store.extraMetasByLocalId[et] = map
+                        }
+                    }
+                    root.optJSONObject("extraTombstones")?.let { extras ->
+                        val keys = extras.keys()
+                        while (keys.hasNext()) {
+                            val et = keys.next()
+                            val map = linkedMapOf<String, EntityMeta>()
+                            parseTombstoneMap(extras.optJSONObject(et), map)
+                            if (map.isNotEmpty()) store.extraTombstones[et] = map
+                        }
+                    }
+                    root.optJSONArray("orphans")?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            val o = arr.optJSONObject(i) ?: continue
+                            val et = o.optString("entityType").trim()
+                            val sid = o.optString("syncId").trim()
+                            if (et.isEmpty() || sid.isEmpty()) continue
+                            val del = if (o.has("deletedAtEpochMs") && !o.isNull("deletedAtEpochMs")) {
+                                o.optLong("deletedAtEpochMs")
+                            } else {
+                                null
+                            }
+                            store.orphanedChildren["$et\u001f$sid"] = OrphanRecord(
+                                entityType = et,
+                                syncId = sid,
+                                rev = o.optLong("rev", 0L),
+                                updatedAtEpochMs = o.optLong("updatedAtEpochMs", 0L),
+                                deletedAtEpochMs = del,
+                                payloadJson = o.optString("payloadJson", "{}"),
+                                seq = o.optLong("seq", 0L),
+                            )
+                        }
+                    }
                     store
                 }.getOrDefault(CloudSyncStore())
             }
@@ -175,6 +367,8 @@ object CloudSyncModels {
         }
     }
 
+    // --------------------------------------------------------- 9 张表 Payload 序列化
+
     fun bookPayloadJson(book: Book): String = JSONObject().apply {
         put("title", book.title.trim())
         putNullableString("author", book.author)
@@ -208,8 +402,79 @@ object CloudSyncModels {
         putNullableString("createdAt", note.createdAt.takeIf { it.isNotBlank() })
     }.toString()
 
+    fun readingSessionPayloadJson(session: ReadingSession, bookSyncId: String): String = JSONObject().apply {
+        put("bookSyncId", bookSyncId)
+        put("durationMinutes", session.durationMinutes)
+        putNullableString("pagesRead", session.pagesRead)
+        putNullableString("thought", session.thought)
+        putNullableString("createdAt", session.createdAt.takeIf { it.isNotBlank() })
+    }.toString()
+
+    fun characterPayloadJson(character: BookCharacter, bookSyncId: String): String = JSONObject().apply {
+        put("bookSyncId", bookSyncId)
+        put("name", character.name.trim())
+        putNullableString("roleTitle", character.roleTitle)
+        put("avatarEmoji", character.avatarEmoji)
+        putNullableString("description", character.description)
+        putNullableString("relationship", character.relationship)
+        putNullableString("createdAt", character.createdAt.takeIf { it.isNotBlank() })
+    }.toString()
+
+    fun outlinePayloadJson(outline: BookOutline, bookSyncId: String): String = JSONObject().apply {
+        put("bookSyncId", bookSyncId)
+        put("chapterOrder", outline.chapterOrder)
+        put("title", outline.title.trim())
+        put("summary", outline.summary.trim())
+        putNullableString("keyTakeaways", outline.keyTakeaways)
+        putNullableString("createdAt", outline.createdAt.takeIf { it.isNotBlank() })
+    }.toString()
+
+    fun locationPayloadJson(location: BookLocation, bookSyncId: String): String = JSONObject().apply {
+        put("bookSyncId", bookSyncId)
+        put("name", location.name.trim())
+        put("locationType", location.locationType.ifBlank { "现实都市" })
+        putNullableString("description", location.description)
+        putNullableString("significance", location.significance)
+        putNullableString("coordinates", location.coordinates)
+        putNullableString("createdAt", location.createdAt.takeIf { it.isNotBlank() })
+    }.toString()
+
+    fun mindprintPayloadJson(mp: BookMindprint, bookSyncId: String): String = JSONObject().apply {
+        put("bookSyncId", bookSyncId)
+        put("depthScore", mp.depthScore)
+        put("artistryScore", mp.artistryScore)
+        put("emotionScore", mp.emotionScore)
+        put("logicScore", mp.logicScore)
+        put("difficultyScore", mp.difficultyScore)
+        put("healingScore", mp.healingScore)
+    }.toString()
+
+    fun audioTrackPayloadJson(track: AudioTrackItem, bookSyncId: String): String = JSONObject().apply {
+        put("bookSyncId", bookSyncId)
+        put("trackOrder", track.trackOrder)
+        put("title", track.title.trim())
+        put("fileUri", track.fileUri)
+        put("durationMs", track.durationMs)
+    }.toString()
+
+    fun favoritePayloadJson(
+        bookSyncId: String,
+        mediaType: MediaType,
+        rankOrder: Int,
+        customTagline: String?,
+        createdAt: String,
+    ): String = JSONObject().apply {
+        put("bookSyncId", bookSyncId)
+        put("mediaType", mediaType.databaseValue)
+        put("rankOrder", rankOrder)
+        putNullableString("customTagline", customTagline)
+        putNullableString("createdAt", createdAt.takeIf { it.isNotBlank() })
+    }.toString()
+
+    // --------------------------------------------------------- 9 张表 Payload 反序列化
+
     fun bookFromPayload(payloadJson: String, updatedAtEpochMs: Long, existing: Book? = null): Book {
-        val obj = runCatching { JSONObject(payloadJson.ifBlank { "{}" }) }.getOrDefault(JSONObject())
+        val obj = parseObj(payloadJson)
         val tagsArr = obj.optJSONArray("tags")
         val tags = if (tagsArr != null) {
             buildList {
@@ -254,7 +519,7 @@ object CloudSyncModels {
     }
 
     fun noteFromPayload(payloadJson: String, localBookId: Long, updatedAtEpochMs: Long, existing: Note? = null): Note {
-        val obj = runCatching { JSONObject(payloadJson.ifBlank { "{}" }) }.getOrDefault(JSONObject())
+        val obj = parseObj(payloadJson)
         val isoTs = formatIso(updatedAtEpochMs)
         return Note(
             id = existing?.id ?: 0L,
@@ -271,8 +536,140 @@ object CloudSyncModels {
         )
     }
 
+    fun readingSessionFromPayload(
+        payloadJson: String,
+        localBookId: Long,
+        updatedAtEpochMs: Long,
+        existing: ReadingSession? = null,
+    ): ReadingSession {
+        val obj = parseObj(payloadJson)
+        val isoTs = formatIso(updatedAtEpochMs)
+        return ReadingSession(
+            id = existing?.id ?: 0L,
+            bookId = localBookId,
+            durationMinutes = obj.optInt("durationMinutes", existing?.durationMinutes ?: 0).coerceAtLeast(0),
+            pagesRead = obj.optNullableString("pagesRead") ?: existing?.pagesRead,
+            thought = obj.optNullableString("thought") ?: existing?.thought,
+            createdAt = obj.optNullableString("createdAt") ?: existing?.createdAt.orEmpty().ifBlank { isoTs },
+            isDeleted = false,
+        )
+    }
+
+    fun characterFromPayload(
+        payloadJson: String,
+        localBookId: Long,
+        updatedAtEpochMs: Long,
+        existing: BookCharacter? = null,
+    ): BookCharacter {
+        val obj = parseObj(payloadJson)
+        val isoTs = formatIso(updatedAtEpochMs)
+        val name = obj.optString("name", existing?.name.orEmpty()).trim()
+        return BookCharacter(
+            id = existing?.id ?: 0L,
+            bookId = localBookId,
+            name = name,
+            roleTitle = obj.optNullableString("roleTitle") ?: existing?.roleTitle,
+            avatarEmoji = obj.optString("avatarEmoji", existing?.avatarEmoji.orEmpty()).ifBlank { name.take(1).ifEmpty { "·" } },
+            description = obj.optNullableString("description") ?: existing?.description,
+            relationship = obj.optNullableString("relationship") ?: existing?.relationship,
+            createdAt = obj.optNullableString("createdAt") ?: existing?.createdAt.orEmpty().ifBlank { isoTs },
+            isDeleted = false,
+        )
+    }
+
+    fun outlineFromPayload(
+        payloadJson: String,
+        localBookId: Long,
+        updatedAtEpochMs: Long,
+        existing: BookOutline? = null,
+    ): BookOutline {
+        val obj = parseObj(payloadJson)
+        val isoTs = formatIso(updatedAtEpochMs)
+        return BookOutline(
+            id = existing?.id ?: 0L,
+            bookId = localBookId,
+            chapterOrder = obj.optInt("chapterOrder", existing?.chapterOrder ?: 1),
+            title = obj.optString("title", existing?.title.orEmpty()).trim(),
+            summary = obj.optString("summary", existing?.summary.orEmpty()).trim(),
+            keyTakeaways = obj.optNullableString("keyTakeaways") ?: existing?.keyTakeaways,
+            createdAt = obj.optNullableString("createdAt") ?: existing?.createdAt.orEmpty().ifBlank { isoTs },
+            isDeleted = false,
+        )
+    }
+
+    fun locationFromPayload(
+        payloadJson: String,
+        localBookId: Long,
+        updatedAtEpochMs: Long,
+        existing: BookLocation? = null,
+    ): BookLocation {
+        val obj = parseObj(payloadJson)
+        val isoTs = formatIso(updatedAtEpochMs)
+        return BookLocation(
+            id = existing?.id ?: 0L,
+            bookId = localBookId,
+            name = obj.optString("name", existing?.name.orEmpty()).trim(),
+            locationType = obj.optNullableString("locationType") ?: existing?.locationType ?: "现实都市",
+            description = obj.optNullableString("description") ?: existing?.description,
+            significance = obj.optNullableString("significance") ?: existing?.significance,
+            coordinates = obj.optNullableString("coordinates") ?: existing?.coordinates,
+            createdAt = obj.optNullableString("createdAt") ?: existing?.createdAt.orEmpty().ifBlank { isoTs },
+            isDeleted = false,
+        )
+    }
+
+    fun mindprintFromPayload(
+        payloadJson: String,
+        localBookId: Long,
+        updatedAtEpochMs: Long,
+        existing: BookMindprint? = null,
+    ): BookMindprint {
+        val obj = parseObj(payloadJson)
+        return BookMindprint(
+            id = existing?.id ?: 0L,
+            bookId = localBookId,
+            depthScore = obj.optDouble("depthScore", existing?.depthScore ?: 8.0).coerceIn(0.0, 10.0),
+            artistryScore = obj.optDouble("artistryScore", existing?.artistryScore ?: 8.0).coerceIn(0.0, 10.0),
+            emotionScore = obj.optDouble("emotionScore", existing?.emotionScore ?: 8.0).coerceIn(0.0, 10.0),
+            logicScore = obj.optDouble("logicScore", existing?.logicScore ?: 8.0).coerceIn(0.0, 10.0),
+            difficultyScore = obj.optDouble("difficultyScore", existing?.difficultyScore ?: 5.0).coerceIn(0.0, 10.0),
+            healingScore = obj.optDouble("healingScore", existing?.healingScore ?: 8.0).coerceIn(0.0, 10.0),
+            updatedAt = formatIso(updatedAtEpochMs),
+        )
+    }
+
+    fun audioTrackFromPayload(
+        payloadJson: String,
+        localBookId: Long,
+        existing: AudioTrackItem? = null,
+    ): AudioTrackItem {
+        val obj = parseObj(payloadJson)
+        return AudioTrackItem(
+            id = existing?.id ?: 0L,
+            bookId = localBookId,
+            trackOrder = obj.optInt("trackOrder", existing?.trackOrder ?: 1),
+            title = obj.optString("title", existing?.title.orEmpty()).trim(),
+            fileUri = obj.optString("fileUri", existing?.fileUri.orEmpty()),
+            durationMs = obj.optLong("durationMs", existing?.durationMs ?: 0L).coerceAtLeast(0L),
+        )
+    }
+
+    fun favoriteFromPayload(
+        payloadJson: String,
+        updatedAtEpochMs: Long,
+    ): FavoritePayload {
+        val obj = parseObj(payloadJson)
+        return FavoritePayload(
+            bookSyncId = obj.optString("bookSyncId").trim(),
+            mediaType = obj.optNullableString("mediaType")?.let { MediaType.fromDatabaseValue(it) } ?: MediaType.BOOK,
+            rankOrder = obj.optInt("rankOrder", 0),
+            customTagline = obj.optNullableString("customTagline"),
+            createdAt = obj.optNullableString("createdAt") ?: formatIso(updatedAtEpochMs),
+        )
+    }
+
     fun extractBookSyncId(payloadJson: String): String =
-        runCatching { JSONObject(payloadJson.ifBlank { "{}" }).optString("bookSyncId").trim() }.getOrDefault("")
+        parseObj(payloadJson).optString("bookSyncId").trim()
 
     fun stableHash(raw: String): String {
         val md = MessageDigest.getInstance("SHA-256")
@@ -293,6 +690,9 @@ object CloudSyncModels {
     fun formatIso(epochMs: Long): String =
         OffsetDateTime.ofInstant(Instant.ofEpochMilli(epochMs), OffsetDateTime.now().offset)
             .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+
+    private fun parseObj(raw: String): JSONObject =
+        runCatching { JSONObject(raw.ifBlank { "{}" }) }.getOrDefault(JSONObject())
 
     private fun JSONObject.putNullableString(key: String, value: String?) {
         if (value == null) put(key, JSONObject.NULL) else put(key, value)

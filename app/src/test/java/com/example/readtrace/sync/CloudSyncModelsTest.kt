@@ -1,10 +1,16 @@
 package com.example.readtrace.sync
 
+import com.example.readtrace.model.AudioTrackItem
 import com.example.readtrace.model.Book
+import com.example.readtrace.model.BookCharacter
+import com.example.readtrace.model.BookLocation
+import com.example.readtrace.model.BookMindprint
+import com.example.readtrace.model.BookOutline
 import com.example.readtrace.model.BookStatus
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.model.Note
 import com.example.readtrace.model.NoteType
+import com.example.readtrace.model.ReadingSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -97,5 +103,87 @@ class CloudSyncModelsTest {
 
         val res3 = CloudSyncModels.reconcileConflict(localNewer, remoteTombstoneSameTs, retryCount = 3)
         assertTrue(res3 is CloudSyncModels.ConflictResolution.AcceptRemote)
+    }
+
+    @Test
+    fun allSevenExtendedEntityPayloadsRoundTripCleanly() {
+        val ts = 1_766_717_000_000L
+        val rs = ReadingSession(id = 1, bookId = 42, durationMinutes = 45, pagesRead = "12-60", thought = "震撼", createdAt = "2026-12-26T11:00:00+08:00")
+        val rsJson = CloudSyncModels.readingSessionPayloadJson(rs, "b-42")
+        val rsBack = CloudSyncModels.readingSessionFromPayload(rsJson, 42, ts)
+        assertEquals(45, rsBack.durationMinutes)
+        assertEquals("12-60", rsBack.pagesRead)
+        assertEquals("b-42", CloudSyncModels.extractBookSyncId(rsJson))
+
+        val ch = BookCharacter(id = 2, bookId = 42, name = "叶文洁", roleTitle = "学者", avatarEmoji = "叶", description = "红岸", relationship = "主线")
+        val chBack = CloudSyncModels.characterFromPayload(CloudSyncModels.characterPayloadJson(ch, "b-42"), 42, ts)
+        assertEquals("叶文洁", chBack.name)
+        assertEquals("学者", chBack.roleTitle)
+
+        val ol = BookOutline(id = 3, bookId = 42, chapterOrder = 2, title = "红岸之二", summary = "发射信号", keyTakeaways = "文明试探")
+        val olBack = CloudSyncModels.outlineFromPayload(CloudSyncModels.outlinePayloadJson(ol, "b-42"), 42, ts)
+        assertEquals(2, olBack.chapterOrder)
+        assertEquals("红岸之二", olBack.title)
+
+        val loc = BookLocation(id = 4, bookId = 42, name = "红岸基地", locationType = "科幻地标", significance = "转折点", coordinates = "48,125")
+        val locBack = CloudSyncModels.locationFromPayload(CloudSyncModels.locationPayloadJson(loc, "b-42"), 42, ts)
+        assertEquals("红岸基地", locBack.name)
+        assertEquals("48,125", locBack.coordinates)
+
+        val mp = BookMindprint(id = 5, bookId = 42, depthScore = 9.5, artistryScore = 8.4, emotionScore = 8.8, logicScore = 9.7, difficultyScore = 6.5, healingScore = 5.2)
+        val mpBack = CloudSyncModels.mindprintFromPayload(CloudSyncModels.mindprintPayloadJson(mp, "b-42"), 42, ts)
+        assertEquals(9.5, mpBack.depthScore, 0.001)
+        assertEquals(9.7, mpBack.logicScore, 0.001)
+        assertEquals("mp-b-42", CloudSyncModels.deterministicMindprintSyncId("b-42"))
+
+        val track = AudioTrackItem(id = 6, bookId = 42, trackOrder = 3, title = "Theme", fileUri = "content://a/3", durationMs = 195_000L)
+        val trBack = CloudSyncModels.audioTrackFromPayload(CloudSyncModels.audioTrackPayloadJson(track, "b-42"), 42)
+        assertEquals("Theme", trBack.title)
+        assertEquals(195_000L, trBack.durationMs)
+
+        val favJson = CloudSyncModels.favoritePayloadJson("b-42", MediaType.BOOK, 1, "年度必读", "2026-12-26T12:00:00+08:00")
+        val favBack = CloudSyncModels.favoriteFromPayload(favJson, ts)
+        assertEquals(1, favBack.rankOrder)
+        assertEquals("年度必读", favBack.customTagline)
+        assertEquals("fav-b-42", CloudSyncModels.deterministicFavoriteSyncId("b-42"))
+    }
+
+    @Test
+    fun storeV2PreservesOrphansExtrasAndReadsLegacyV1() {
+        val v1Json = """{"version":1,"cursor":12,"books":{"1":{"syncId":"b-1","rev":2,"updatedAtEpochMs":1000}},"notes":{},"bookTombstones":{},"noteTombstones":{}}"""
+        val migrated = CloudSyncModels.CloudSyncStore.fromJson(v1Json)
+        assertEquals(12L, migrated.cursor)
+        assertEquals(1L, migrated.findBookLocalIdBySyncId("b-1"))
+
+        val olderOrphan = RemoteSyncClient.RemoteRecord(
+            SyncRecordMerger.SyncRecord(CloudSyncModels.ENTITY_NOTES, "n-orphan", rev = 1, updatedAtEpochMs = 1000, payload = """{"bookSyncId":"b-future","content":"旧"}"""),
+            seq = 10L,
+        )
+        val newerOrphan = RemoteSyncClient.RemoteRecord(
+            SyncRecordMerger.SyncRecord(CloudSyncModels.ENTITY_NOTES, "n-orphan", rev = 2, updatedAtEpochMs = 2000, payload = """{"bookSyncId":"b-future","content":"新"}"""),
+            seq = 11L,
+        )
+        migrated.upsertOrphan(olderOrphan)
+        migrated.upsertOrphan(newerOrphan)
+        migrated.metasFor(CloudSyncModels.ENTITY_BOOK_MINDPRINTS)[1L] = CloudSyncModels.EntityMeta("mp-b-1", rev = 1L, updatedAtEpochMs = 1500L)
+
+        val roundTrip = CloudSyncModels.CloudSyncStore.fromJson(migrated.toJson())
+        assertEquals(1, roundTrip.orphanedChildren.size)
+        val orphan = roundTrip.orphanedChildren.values.first()
+        assertEquals(2L, orphan.rev)
+        assertTrue(orphan.payloadJson.contains("新"))
+        assertEquals(1L, roundTrip.findLocalIdBySyncId(CloudSyncModels.ENTITY_BOOK_MINDPRINTS, "mp-b-1"))
+
+        roundTrip.removeOrphan(CloudSyncModels.ENTITY_NOTES, "n-orphan")
+        assertTrue(roundTrip.orphanedChildren.isEmpty())
+    }
+
+    @Test
+    fun backoffGrowsExponentiallyAndCapsAtFifteenMinutes() {
+        assertEquals(60_000L, CloudSyncModels.computeBackoffMs(0))
+        assertEquals(60_000L, CloudSyncModels.computeBackoffMs(1))
+        assertEquals(120_000L, CloudSyncModels.computeBackoffMs(2))
+        assertEquals(240_000L, CloudSyncModels.computeBackoffMs(3))
+        assertEquals(900_000L, CloudSyncModels.computeBackoffMs(10))
     }
 }

@@ -1,16 +1,25 @@
 package com.example.readtrace.sync
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.RemoteAuthProviders
 import com.example.readtrace.data.BookDao
 import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.data.MindprintDao
 import com.example.readtrace.data.NoteDao
 import com.example.readtrace.data.UserPreferencesManager
 import com.example.readtrace.sync.CloudSyncModels.CloudSyncStore
 import com.example.readtrace.sync.CloudSyncModels.ConflictResolution
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_AUDIO_TRACKS
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOKS
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_CHARACTERS
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_LOCATIONS
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_MINDPRINTS
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_OUTLINES
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_CURATOR_FAVORITES
 import com.example.readtrace.sync.CloudSyncModels.ENTITY_NOTES
+import com.example.readtrace.sync.CloudSyncModels.ENTITY_READING_SESSIONS
 import com.example.readtrace.sync.CloudSyncModels.EntityMeta
 import com.example.readtrace.util.AppExecutors
 import com.example.readtrace.util.BackupHelper
@@ -20,11 +29,12 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * 路线 2 · Android 账号化增量同步引擎（零生产 SQLite Schema 改动）。
+ * 路线 2 · Android 账号化增量同步引擎（全量 9 张表，零生产 SQLite Schema 改动）。
  *
  * 对接 `server/` Spring Boot 3 后端的 `/sync/pull` 与 `/sync/push` 接口：
- * 1. 先 `pull` 云端游标后的变更（先合并 `books` 再合并 `notes`），复用 [SyncRecordMerger] LWW + 墓碑优先；
- * 2. 扫描本地 `books` 与 `notes`（及归档墓碑），通过侧车文件 `cloud_sync_meta.json` 计算差量；
+ * 1. 先 `pull` 云端游标后的变更（先合并 `books`，再重放乱序暂存的孤儿记录与其余 8 张子表），
+ *    统一复用 [SyncRecordMerger] LWW + 墓碑优先；
+ * 2. 扫描本地全部 9 张表（含墓碑），通过侧车文件 `cloud_sync_meta.json`（v2）计算差量；
  * 3. 分批（≤ 200 条）`push`，遇 `401` 自动轮转刷新一次令牌，遇 `REV_MISMATCH` 合并后有界重试。
  */
 object CloudSyncEngine {
@@ -38,9 +48,11 @@ object CloudSyncEngine {
     @Volatile
     private var lastForegroundPullAtMs: Long = 0L
 
+    @Volatile
+    private var consecutiveAutoFailures: Int = 0
+
     private const val META_FILE_NAME = "cloud_sync_meta.json"
     private const val DEBOUNCE_DELAY_MS = 2_500L
-    private const val FOREGROUND_PULL_INTERVAL_MS = 60_000L
     private const val MAX_PUSH_BATCH = 200
     private const val PULL_LIMIT = 200
 
@@ -63,6 +75,7 @@ object CloudSyncEngine {
                     SyncResult(false, 0, 0, CloudAuthManager.lastCursor(appContext), msg)
                 }
             }
+            if (result.success) consecutiveAutoFailures = 0
             AppExecutors.onMain { onComplete(result) }
         }
     }
@@ -70,12 +83,15 @@ object CloudSyncEngine {
     fun pullIfForegroundDue(context: Context) {
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
-        if (now - lastForegroundPullAtMs < FOREGROUND_PULL_INTERVAL_MS) return
+        val intervalMs = CloudSyncModels.computeBackoffMs(consecutiveAutoFailures)
+        if (now - lastForegroundPullAtMs < intervalMs) return
         lastForegroundPullAtMs = now
         AppExecutors.io.execute {
             if (!isAutoSyncAllowed(appContext)) return@execute
             synchronized(syncLock) {
-                runCatching { doSync(appContext) }
+                val res = runCatching { doSync(appContext) }.getOrNull()
+                if (res?.success == true) consecutiveAutoFailures = 0
+                else consecutiveAutoFailures = (consecutiveAutoFailures + 1).coerceAtMost(6)
             }
         }
     }
@@ -90,7 +106,9 @@ object CloudSyncEngine {
                     AppExecutors.io.execute {
                         if (!isAutoSyncAllowed(appContext)) return@execute
                         synchronized(syncLock) {
-                            runCatching { doSync(appContext) }
+                            val res = runCatching { doSync(appContext) }.getOrNull()
+                            if (res?.success == true) consecutiveAutoFailures = 0
+                            else consecutiveAutoFailures = (consecutiveAutoFailures + 1).coerceAtMost(6)
                         }
                     }
                 },
@@ -102,31 +120,21 @@ object CloudSyncEngine {
 
     fun notifyLocalDataChanged(context: Context) = scheduleDebouncedPush(context)
 
-    fun notifyBookDeleted(context: Context, bookId: Long) {
-        val appContext = context.applicationContext
-        if (!CloudAuthManager.isLoggedIn(appContext)) return
-        val now = System.currentTimeMillis()
-        AppExecutors.io.execute {
-            updateStore(appContext) { store ->
-                val meta = store.booksByLocalId.remove(bookId) ?: return@updateStore
-                store.bookTombstones[meta.syncId] = meta.copy(
-                    updatedAtEpochMs = now,
-                    deletedAtEpochMs = now,
-                    pending = true,
-                )
-            }
-        }
-        scheduleDebouncedPush(appContext)
-    }
+    fun notifyBookDeleted(context: Context, bookId: Long) =
+        notifyEntityDeleted(context, ENTITY_BOOKS, bookId)
 
-    fun notifyNoteDeleted(context: Context, noteId: Long) {
+    fun notifyNoteDeleted(context: Context, noteId: Long) =
+        notifyEntityDeleted(context, ENTITY_NOTES, noteId)
+
+    /** 通用墓碑标记（mindprints/favorites 传入对应 localBookId，其余子表传自身 SQLite 主键） */
+    fun notifyEntityDeleted(context: Context, entityType: String, localId: Long) {
         val appContext = context.applicationContext
         if (!CloudAuthManager.isLoggedIn(appContext)) return
         val now = System.currentTimeMillis()
         AppExecutors.io.execute {
             updateStore(appContext) { store ->
-                val meta = store.notesByLocalId.remove(noteId) ?: return@updateStore
-                store.noteTombstones[meta.syncId] = meta.copy(
+                val meta = store.metasFor(entityType).remove(localId) ?: return@updateStore
+                store.tombstonesFor(entityType)[meta.syncId] = meta.copy(
                     updatedAtEpochMs = now,
                     deletedAtEpochMs = now,
                     pending = true,
@@ -138,6 +146,8 @@ object CloudSyncEngine {
 
     fun clearSyncState(context: Context) {
         cancelPendingDebounce()
+        consecutiveAutoFailures = 0
+        lastForegroundPullAtMs = 0L
         synchronized(metaLock) {
             runCatching { metaFile(context.applicationContext).delete() }
         }
@@ -188,7 +198,7 @@ object CloudSyncEngine {
         val nowMs = System.currentTimeMillis()
         var dbChanged = false
 
-        // 1. 先拉取云端增量变更（遇 401 自动刷新一次）
+        // 1. 拉取云端增量变更（遇 401 自动刷新一次）
         val pulledRecords = mutableListOf<RemoteSyncClient.RemoteRecord>()
         var hasMore = true
         while (hasMore) {
@@ -213,14 +223,15 @@ object CloudSyncEngine {
             }
         }
 
-        // 先合并 books 再合并 notes，确保 notes 能正确解析父级 bookSyncId -> localBookId
+        // 先合并根节点 books，再重放历史乱序孤儿记录 + 本次拉取的 8 张子表
         val pulledBooks = pulledRecords.filter { it.record.entityType == ENTITY_BOOKS }
-        val pulledNotes = pulledRecords.filter { it.record.entityType == ENTITY_NOTES }
+        if (applyRemoteBooks(db, store, pulledBooks)) dbChanged = true
 
-        if (applyRemoteBooks(db, store, pulledBooks, nowMs)) dbChanged = true
-        if (applyRemoteNotes(db, store, pulledNotes, nowMs)) dbChanged = true
+        val pendingOrphans = store.orphanedChildren.values.map { it.toRemoteRecord() }
+        val pulledChildren = pulledRecords.filter { it.record.entityType in CloudSyncModels.CHILD_ENTITY_TYPES }
+        if (applyRemoteChildren(db, store, pendingOrphans + pulledChildren)) dbChanged = true
 
-        // 2. 扫描本地数据与墓碑生成待推队列
+        // 2. 扫描本地全部 9 张表与墓碑生成待推队列
         val pendingChanges = collectLocalPendingChanges(db, store, nowMs)
 
         // 3. 分批推送并处理并发冲突（REV_MISMATCH）
@@ -246,12 +257,12 @@ object CloudSyncEngine {
                             val sr = conflict.serverRecord
                             val local = sentMap["${sr.record.entityType}\u001f${sr.record.syncId}"]
                             if (local == null) {
-                                if (applySingleRemote(db, store, sr, nowMs)) dbChanged = true
+                                if (applySingleRemote(db, store, sr)) dbChanged = true
                             } else {
                                 when (val resolution = CloudSyncModels.reconcileConflict(local, sr, retryRound)) {
                                     is ConflictResolution.RetryLocal -> nextRetryQueue.add(resolution.updatedChange)
                                     is ConflictResolution.AcceptRemote -> {
-                                        if (applySingleRemote(db, store, resolution.serverRecord, nowMs)) {
+                                        if (applySingleRemote(db, store, resolution.serverRecord)) {
                                             dbChanged = true
                                         }
                                     }
@@ -279,7 +290,8 @@ object CloudSyncEngine {
         saveStore(context, store)
         if (dbChanged) dbHelper.invalidateBookCacheForSync()
 
-        val summary = "同步完成 · 拉取 ${pulledRecords.size} / 上传 $pushedCount · 游标 #${store.cursor}"
+        val orphanSuffix = if (store.orphanedChildren.isNotEmpty()) " · 待关联 ${store.orphanedChildren.size}" else ""
+        val summary = "同步完成 · 拉取 ${pulledRecords.size} / 上传 $pushedCount · 游标 #${store.cursor}$orphanSuffix"
         CloudAuthManager.updateSyncStats(context, store.cursor, summary, null)
         return SyncResult(true, pulledRecords.size, pushedCount, store.cursor, summary)
     }
@@ -297,16 +309,19 @@ object CloudSyncEngine {
         return first
     }
 
+    // --------------------------------------------------------- 远端拉取应用
+
     private fun applyRemoteBooks(
-        db: android.database.sqlite.SQLiteDatabase,
+        db: SQLiteDatabase,
         store: CloudSyncStore,
         records: List<RemoteSyncClient.RemoteRecord>,
-        nowMs: Long,
     ): Boolean {
         if (records.isEmpty()) return false
         var changed = false
         val localBooks = BookDao.getBooks(db)
-        val localBySemantic = localBooks.associateBy { WebDavSyncCoordinator.bookSemanticKey(it.title, it.author) }.toMutableMap()
+        val localBySemantic = localBooks
+            .associateBy { WebDavSyncCoordinator.bookSemanticKey(it.title, it.author) }
+            .toMutableMap()
 
         records.forEach { remote ->
             val rec = remote.record
@@ -315,16 +330,7 @@ object CloudSyncEngine {
                 ?: store.bookTombstones[rec.syncId]
 
             if (rec.isTombstone) {
-                val localRec = existingMeta?.let {
-                    SyncRecordMerger.SyncRecord(
-                        entityType = ENTITY_BOOKS,
-                        syncId = it.syncId,
-                        rev = it.rev,
-                        updatedAtEpochMs = it.updatedAtEpochMs,
-                        deletedAtEpochMs = it.deletedAtEpochMs,
-                        payload = "{}",
-                    )
-                }
+                val localRec = existingMeta?.toSyncRecord(ENTITY_BOOKS)
                 val winner = SyncRecordMerger.merge(localRec, rec)?.winner
                 if (winner == rec || localRec == null) {
                     if (existingLocalId != null) {
@@ -348,14 +354,7 @@ object CloudSyncEngine {
 
             if (matchedLocal == null) {
                 val localTomb = store.bookTombstones[rec.syncId]
-                if (localTomb != null) {
-                    val localTombRec = SyncRecordMerger.SyncRecord(
-                        ENTITY_BOOKS, rec.syncId, localTomb.rev, localTomb.updatedAtEpochMs, localTomb.deletedAtEpochMs, "{}",
-                    )
-                    if (SyncRecordMerger.merge(localTombRec, rec)?.outcome == SyncRecordMerger.MergeOutcome.KEEP_LOCAL) {
-                        return@forEach
-                    }
-                }
+                if (localTomb != null && isLocalTombstoneNewer(localTomb, rec)) return@forEach
                 val newId = BookDao.insertBook(db, incomingBook)
                 val hash = CloudSyncModels.stableHash(CloudSyncModels.bookPayloadJson(incomingBook.copy(id = newId)))
                 store.booksByLocalId[newId] = EntityMeta(
@@ -366,7 +365,8 @@ object CloudSyncEngine {
                     pending = false,
                 )
                 store.bookTombstones.remove(rec.syncId)
-                localBySemantic[WebDavSyncCoordinator.bookSemanticKey(incomingBook.title, incomingBook.author)] = incomingBook.copy(id = newId)
+                localBySemantic[WebDavSyncCoordinator.bookSemanticKey(incomingBook.title, incomingBook.author)] =
+                    incomingBook.copy(id = newId)
                 changed = true
             } else {
                 val localMeta = store.booksByLocalId[matchedLocal.id]
@@ -375,21 +375,8 @@ object CloudSyncEngine {
                     localMeta?.updatedAtEpochMs ?: 0L,
                     CloudSyncModels.parseEpochMs(matchedLocal.updatedAt, 0L),
                 )
-                val localRec = SyncRecordMerger.SyncRecord(
-                    ENTITY_BOOKS,
-                    localMeta?.syncId ?: rec.syncId,
-                    localMeta?.rev ?: 0L,
-                    localTs,
-                    null,
-                    localPayload,
-                )
-                // 语义匹配（首次绑定）时若 syncId 不同，仍以云端 syncId 为权威键
-                val merged = if (localRec.syncId == rec.syncId) {
-                    SyncRecordMerger.merge(localRec, rec)
-                } else {
-                    SyncRecordMerger.merge(localRec.copy(syncId = rec.syncId), rec)
-                }
-                if (merged?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
+                val localRec = SyncRecordMerger.SyncRecord(ENTITY_BOOKS, rec.syncId, localMeta?.rev ?: 0L, localTs, null, localPayload)
+                if (SyncRecordMerger.merge(localRec, rec)?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
                     val updated = CloudSyncModels.bookFromPayload(rec.payload, rec.updatedAtEpochMs, existing = matchedLocal)
                     BookDao.updateBook(db, updated)
                     val hash = CloudSyncModels.stableHash(CloudSyncModels.bookPayloadJson(updated))
@@ -403,7 +390,6 @@ object CloudSyncEngine {
                     store.bookTombstones.remove(rec.syncId)
                     changed = true
                 } else {
-                    // 本地胜或平局：绑定云端 syncId 与最新 rev，保持待推标记以便把本地较新修改推回云端
                     val needsPush = CloudSyncModels.stableHash(localPayload) != CloudSyncModels.stableHash(
                         CloudSyncModels.bookPayloadJson(CloudSyncModels.bookFromPayload(rec.payload, rec.updatedAtEpochMs, matchedLocal)),
                     )
@@ -420,148 +406,438 @@ object CloudSyncEngine {
         return changed
     }
 
-    private fun applyRemoteNotes(
-        db: android.database.sqlite.SQLiteDatabase,
+    private fun applyRemoteChildren(
+        db: SQLiteDatabase,
         store: CloudSyncStore,
         records: List<RemoteSyncClient.RemoteRecord>,
-        nowMs: Long,
     ): Boolean {
         if (records.isEmpty()) return false
         var changed = false
-        val notesByBookCache = mutableMapOf<Long, List<com.example.readtrace.model.Note>>()
-
         records.forEach { remote ->
-            val rec = remote.record
-            val existingLocalId = store.findNoteLocalIdBySyncId(rec.syncId)
-            val existingMeta = existingLocalId?.let { store.notesByLocalId[it] }
-                ?: store.noteTombstones[rec.syncId]
-
-            if (rec.isTombstone) {
-                val localRec = existingMeta?.let {
-                    SyncRecordMerger.SyncRecord(
-                        entityType = ENTITY_NOTES,
-                        syncId = it.syncId,
-                        rev = it.rev,
-                        updatedAtEpochMs = it.updatedAtEpochMs,
-                        deletedAtEpochMs = it.deletedAtEpochMs,
-                        payload = "{}",
-                    )
-                }
-                val winner = SyncRecordMerger.merge(localRec, rec)?.winner
-                if (winner == rec || localRec == null) {
-                    if (existingLocalId != null) {
-                        if (NoteDao.archiveNote(db, existingLocalId)) changed = true
-                        store.notesByLocalId.remove(existingLocalId)
-                    }
-                    store.noteTombstones[rec.syncId] = EntityMeta(
-                        syncId = rec.syncId,
-                        rev = rec.rev,
-                        updatedAtEpochMs = rec.updatedAtEpochMs,
-                        deletedAtEpochMs = rec.deletedAtEpochMs,
-                        pending = false,
-                        bookSyncId = existingMeta?.bookSyncId.orEmpty(),
-                    )
-                }
-                return@forEach
-            }
-
-            val bookSyncId = CloudSyncModels.extractBookSyncId(rec.payload)
-            val localBookId = store.findBookLocalIdBySyncId(bookSyncId) ?: return@forEach
-            val bookNotes = notesByBookCache.getOrPut(localBookId) { NoteDao.getNotes(db, localBookId) }
-            val incomingNote = CloudSyncModels.noteFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs)
-            if (incomingNote.content.isBlank()) return@forEach
-
-            val normContent = BackupHelper.normalizeContentKey(incomingNote.content)
-            val matchedLocal = existingLocalId?.let { id -> NoteDao.getNote(db, id) }
-                ?: bookNotes.firstOrNull { BackupHelper.normalizeContentKey(it.content) == normContent }
-
-            if (matchedLocal == null) {
-                val newId = NoteDao.insertNote(db, incomingNote)
-                val hash = CloudSyncModels.stableHash(CloudSyncModels.notePayloadJson(incomingNote.copy(id = newId), bookSyncId))
-                store.notesByLocalId[newId] = EntityMeta(
-                    syncId = rec.syncId,
-                    rev = rec.rev,
-                    updatedAtEpochMs = rec.updatedAtEpochMs,
-                    lastSyncedHash = hash,
-                    pending = false,
-                    localBookId = localBookId,
-                    bookSyncId = bookSyncId,
-                )
-                store.noteTombstones.remove(rec.syncId)
-                notesByBookCache[localBookId] = bookNotes + incomingNote.copy(id = newId)
-                changed = true
-            } else {
-                val localMeta = store.notesByLocalId[matchedLocal.id]
-                val localPayload = CloudSyncModels.notePayloadJson(matchedLocal, bookSyncId)
-                val localTs = maxOf(
-                    localMeta?.updatedAtEpochMs ?: 0L,
-                    CloudSyncModels.parseEpochMs(matchedLocal.updatedAt, 0L),
-                )
-                val localRec = SyncRecordMerger.SyncRecord(ENTITY_NOTES, rec.syncId, localMeta?.rev ?: 0L, localTs, null, localPayload)
-                val merged = SyncRecordMerger.merge(localRec, rec)
-                if (merged?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
-                    val updated = CloudSyncModels.noteFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs, existing = matchedLocal)
-                    NoteDao.updateNote(db, updated)
-                    val hash = CloudSyncModels.stableHash(CloudSyncModels.notePayloadJson(updated, bookSyncId))
-                    store.notesByLocalId[matchedLocal.id] = EntityMeta(
-                        syncId = rec.syncId,
-                        rev = rec.rev,
-                        updatedAtEpochMs = rec.updatedAtEpochMs,
-                        lastSyncedHash = hash,
-                        pending = false,
-                        localBookId = localBookId,
-                        bookSyncId = bookSyncId,
-                    )
-                    store.noteTombstones.remove(rec.syncId)
-                    changed = true
-                } else {
-                    store.notesByLocalId[matchedLocal.id] = EntityMeta(
-                        syncId = rec.syncId,
-                        rev = rec.rev,
-                        updatedAtEpochMs = localTs,
-                        lastSyncedHash = localMeta?.lastSyncedHash.orEmpty(),
-                        pending = localMeta?.pending == true,
-                        localBookId = localBookId,
-                        bookSyncId = bookSyncId,
-                    )
-                }
-            }
+            if (applySingleChild(db, store, remote)) changed = true
         }
         return changed
     }
 
     private fun applySingleRemote(
-        db: android.database.sqlite.SQLiteDatabase,
+        db: SQLiteDatabase,
         store: CloudSyncStore,
         remote: RemoteSyncClient.RemoteRecord,
-        nowMs: Long,
     ): Boolean = when (remote.record.entityType) {
-        ENTITY_BOOKS -> applyRemoteBooks(db, store, listOf(remote), nowMs)
-        ENTITY_NOTES -> applyRemoteNotes(db, store, listOf(remote), nowMs)
+        ENTITY_BOOKS -> applyRemoteBooks(db, store, listOf(remote))
+        in CloudSyncModels.CHILD_ENTITY_TYPES -> applySingleChild(db, store, remote)
         else -> false
     }
 
+    private fun applySingleChild(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+    ): Boolean {
+        val rec = remote.record
+        val et = rec.entityType
+        val metas = store.metasFor(et)
+        val tombs = store.tombstonesFor(et)
+        val existingLocalId = store.findLocalIdBySyncId(et, rec.syncId)
+        val existingMeta = existingLocalId?.let { metas[it] } ?: tombs[rec.syncId]
+
+        if (rec.isTombstone) {
+            val localRec = existingMeta?.toSyncRecord(et)
+            val winner = SyncRecordMerger.merge(localRec, rec)?.winner
+            var changed = false
+            if (winner == rec || localRec == null) {
+                if (existingLocalId != null) {
+                    changed = deleteLocalChild(db, et, existingLocalId)
+                    metas.remove(existingLocalId)
+                }
+                tombs[rec.syncId] = EntityMeta(
+                    syncId = rec.syncId,
+                    rev = rec.rev,
+                    updatedAtEpochMs = rec.updatedAtEpochMs,
+                    deletedAtEpochMs = rec.deletedAtEpochMs,
+                    pending = false,
+                    bookSyncId = existingMeta?.bookSyncId.orEmpty(),
+                )
+                store.removeOrphan(et, rec.syncId)
+            }
+            return changed
+        }
+
+        val bookSyncId = CloudSyncModels.extractBookSyncId(rec.payload)
+        val localBookId = store.findBookLocalIdBySyncId(bookSyncId)
+        if (localBookId == null) {
+            // 父作品尚未到达：暂存入孤儿队列，待后续 sync 补齐后自动重放，避免丢记录
+            if (bookSyncId.isNotEmpty()) store.upsertOrphan(remote)
+            return false
+        }
+        store.removeOrphan(et, rec.syncId)
+
+        val localTomb = tombs[rec.syncId]
+        if (localTomb != null && isLocalTombstoneNewer(localTomb, rec)) return false
+
+        return when (et) {
+            ENTITY_NOTES -> applyRemoteNote(db, store, remote, localBookId, bookSyncId, existingLocalId)
+            ENTITY_READING_SESSIONS -> applyRemoteReadingSession(db, store, remote, localBookId, bookSyncId, existingLocalId)
+            ENTITY_BOOK_CHARACTERS -> applyRemoteCharacter(db, store, remote, localBookId, bookSyncId, existingLocalId)
+            ENTITY_BOOK_OUTLINES -> applyRemoteOutline(db, store, remote, localBookId, bookSyncId, existingLocalId)
+            ENTITY_BOOK_LOCATIONS -> applyRemoteLocation(db, store, remote, localBookId, bookSyncId, existingLocalId)
+            ENTITY_BOOK_MINDPRINTS -> applyRemoteMindprint(db, store, remote, localBookId, bookSyncId)
+            ENTITY_AUDIO_TRACKS -> applyRemoteAudioTrack(db, store, remote, localBookId, bookSyncId, existingLocalId)
+            ENTITY_CURATOR_FAVORITES -> applyRemoteFavorite(db, store, remote, localBookId, bookSyncId)
+            else -> false
+        }
+    }
+
+    private fun deleteLocalChild(db: SQLiteDatabase, entityType: String, localId: Long): Boolean = when (entityType) {
+        ENTITY_NOTES -> NoteDao.archiveNote(db, localId)
+        ENTITY_READING_SESSIONS -> BookDao.deleteReadingSession(db, localId)
+        ENTITY_BOOK_CHARACTERS -> BookDao.deleteCharacter(db, localId)
+        ENTITY_BOOK_OUTLINES -> BookDao.deleteOutline(db, localId)
+        ENTITY_BOOK_LOCATIONS -> BookDao.deleteLocation(db, localId)
+        ENTITY_AUDIO_TRACKS -> {
+            BookDao.deleteAudioTrack(db, localId)
+            true
+        }
+        ENTITY_CURATOR_FAVORITES -> BookDao.removeFavoriteByBookId(db, localId)
+        // mindprint 无软删表列，收到墓碑仅移除映射即可
+        ENTITY_BOOK_MINDPRINTS -> false
+        else -> false
+    }
+
+    private fun applyRemoteNote(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+        existingLocalId: Long?,
+    ): Boolean {
+        val rec = remote.record
+        val incoming = CloudSyncModels.noteFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs)
+        if (incoming.content.isBlank()) return false
+        val normContent = BackupHelper.normalizeContentKey(incoming.content)
+        val matched = existingLocalId?.let { NoteDao.getNote(db, it) }
+            ?: NoteDao.getNotes(db, localBookId).firstOrNull { BackupHelper.normalizeContentKey(it.content) == normContent }
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_NOTES,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = matched?.id,
+            matchedTs = matched?.let { CloudSyncModels.parseEpochMs(it.updatedAt, 0L) } ?: 0L,
+            matchedPayload = matched?.let { CloudSyncModels.notePayloadJson(it, bookSyncId) },
+            insert = { NoteDao.insertNote(db, incoming) to CloudSyncModels.notePayloadJson(incoming, bookSyncId) },
+            update = {
+                val updated = CloudSyncModels.noteFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs, existing = matched)
+                NoteDao.updateNote(db, updated)
+                CloudSyncModels.notePayloadJson(updated, bookSyncId)
+            },
+        )
+    }
+
+    private fun applyRemoteReadingSession(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+        existingLocalId: Long?,
+    ): Boolean {
+        val rec = remote.record
+        val incoming = CloudSyncModels.readingSessionFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs)
+        val matched = existingLocalId?.let { BookDao.getReadingSession(db, it) }
+            ?: BookDao.getReadingSessions(db, localBookId).firstOrNull {
+                it.durationMinutes == incoming.durationMinutes &&
+                    it.createdAt == incoming.createdAt &&
+                    it.thought.orEmpty() == incoming.thought.orEmpty()
+            }
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_READING_SESSIONS,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = matched?.id,
+            matchedTs = matched?.let { CloudSyncModels.parseEpochMs(it.createdAt, 0L) } ?: 0L,
+            matchedPayload = matched?.let { CloudSyncModels.readingSessionPayloadJson(it, bookSyncId) },
+            insert = { BookDao.insertReadingSession(db, incoming) to CloudSyncModels.readingSessionPayloadJson(incoming, bookSyncId) },
+            update = {
+                val updated = CloudSyncModels.readingSessionFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs, existing = matched)
+                BookDao.updateReadingSession(db, updated)
+                CloudSyncModels.readingSessionPayloadJson(updated, bookSyncId)
+            },
+        )
+    }
+
+    private fun applyRemoteCharacter(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+        existingLocalId: Long?,
+    ): Boolean {
+        val rec = remote.record
+        val incoming = CloudSyncModels.characterFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs)
+        if (incoming.name.isBlank()) return false
+        val matched = existingLocalId?.let { BookDao.getCharacter(db, it) }
+            ?: BookDao.getCharacters(db, localBookId).firstOrNull { it.name.trim().equals(incoming.name, ignoreCase = true) }
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_BOOK_CHARACTERS,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = matched?.id,
+            matchedTs = matched?.let { CloudSyncModels.parseEpochMs(it.createdAt, 0L) } ?: 0L,
+            matchedPayload = matched?.let { CloudSyncModels.characterPayloadJson(it, bookSyncId) },
+            insert = { BookDao.insertCharacter(db, incoming) to CloudSyncModels.characterPayloadJson(incoming, bookSyncId) },
+            update = {
+                val updated = CloudSyncModels.characterFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs, existing = matched)
+                BookDao.updateCharacter(db, updated)
+                CloudSyncModels.characterPayloadJson(updated, bookSyncId)
+            },
+        )
+    }
+
+    private fun applyRemoteOutline(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+        existingLocalId: Long?,
+    ): Boolean {
+        val rec = remote.record
+        val incoming = CloudSyncModels.outlineFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs)
+        if (incoming.title.isBlank()) return false
+        val matched = existingLocalId?.let { BookDao.getOutline(db, it) }
+            ?: BookDao.getOutlines(db, localBookId).firstOrNull {
+                it.chapterOrder == incoming.chapterOrder && it.title.trim().equals(incoming.title, ignoreCase = true)
+            }
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_BOOK_OUTLINES,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = matched?.id,
+            matchedTs = matched?.let { CloudSyncModels.parseEpochMs(it.createdAt, 0L) } ?: 0L,
+            matchedPayload = matched?.let { CloudSyncModels.outlinePayloadJson(it, bookSyncId) },
+            insert = { BookDao.insertOutline(db, incoming) to CloudSyncModels.outlinePayloadJson(incoming, bookSyncId) },
+            update = {
+                val updated = CloudSyncModels.outlineFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs, existing = matched)
+                BookDao.updateOutline(db, updated)
+                CloudSyncModels.outlinePayloadJson(updated, bookSyncId)
+            },
+        )
+    }
+
+    private fun applyRemoteLocation(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+        existingLocalId: Long?,
+    ): Boolean {
+        val rec = remote.record
+        val incoming = CloudSyncModels.locationFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs)
+        if (incoming.name.isBlank()) return false
+        val matched = existingLocalId?.let { BookDao.getLocation(db, it) }
+            ?: BookDao.getLocations(db, localBookId).firstOrNull { it.name.trim().equals(incoming.name, ignoreCase = true) }
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_BOOK_LOCATIONS,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = matched?.id,
+            matchedTs = matched?.let { CloudSyncModels.parseEpochMs(it.createdAt, 0L) } ?: 0L,
+            matchedPayload = matched?.let { CloudSyncModels.locationPayloadJson(it, bookSyncId) },
+            insert = { BookDao.insertLocation(db, incoming) to CloudSyncModels.locationPayloadJson(incoming, bookSyncId) },
+            update = {
+                val updated = CloudSyncModels.locationFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs, existing = matched)
+                BookDao.updateLocation(db, updated)
+                CloudSyncModels.locationPayloadJson(updated, bookSyncId)
+            },
+        )
+    }
+
+    private fun applyRemoteMindprint(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+    ): Boolean {
+        val rec = remote.record
+        val existing = MindprintDao.getAllMindprints(db)[localBookId]
+        val incoming = CloudSyncModels.mindprintFromPayload(rec.payload, localBookId, rec.updatedAtEpochMs, existing)
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_BOOK_MINDPRINTS,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = existing?.bookId,
+            matchedTs = existing?.let { CloudSyncModels.parseEpochMs(it.updatedAt, 0L) } ?: 0L,
+            matchedPayload = existing?.let { CloudSyncModels.mindprintPayloadJson(it, bookSyncId) },
+            insert = {
+                MindprintDao.saveMindprint(db, incoming, preserveUpdatedAt = true)
+                localBookId to CloudSyncModels.mindprintPayloadJson(incoming, bookSyncId)
+            },
+            update = {
+                MindprintDao.saveMindprint(db, incoming, preserveUpdatedAt = true)
+                CloudSyncModels.mindprintPayloadJson(incoming, bookSyncId)
+            },
+        )
+    }
+
+    private fun applyRemoteAudioTrack(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+        existingLocalId: Long?,
+    ): Boolean {
+        val rec = remote.record
+        val incoming = CloudSyncModels.audioTrackFromPayload(rec.payload, localBookId)
+        if (incoming.title.isBlank()) return false
+        val matched = existingLocalId?.let { BookDao.getAudioTrack(db, it) }
+            ?: BookDao.getAudioTracks(db, localBookId).firstOrNull {
+                it.trackOrder == incoming.trackOrder && it.title.trim().equals(incoming.title, ignoreCase = true)
+            }
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_AUDIO_TRACKS,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = matched?.id,
+            matchedTs = 0L,
+            matchedPayload = matched?.let { CloudSyncModels.audioTrackPayloadJson(it, bookSyncId) },
+            insert = { BookDao.insertAudioTrack(db, incoming) to CloudSyncModels.audioTrackPayloadJson(incoming, bookSyncId) },
+            update = {
+                val updated = CloudSyncModels.audioTrackFromPayload(rec.payload, localBookId, existing = matched)
+                BookDao.updateAudioTrack(db, updated)
+                CloudSyncModels.audioTrackPayloadJson(updated, bookSyncId)
+            },
+        )
+    }
+
+    private fun applyRemoteFavorite(
+        db: SQLiteDatabase,
+        store: CloudSyncStore,
+        remote: RemoteSyncClient.RemoteRecord,
+        localBookId: Long,
+        bookSyncId: String,
+    ): Boolean {
+        val rec = remote.record
+        val incoming = CloudSyncModels.favoriteFromPayload(rec.payload, rec.updatedAtEpochMs)
+        val existing = BookDao.getAllFavoritesLite(db).firstOrNull { it.bookId == localBookId }
+        val canonicalPayload = CloudSyncModels.favoritePayloadJson(
+            bookSyncId, incoming.mediaType, incoming.rankOrder, incoming.customTagline, incoming.createdAt,
+        )
+        return mergeChildRecord(
+            store = store,
+            entityType = ENTITY_CURATOR_FAVORITES,
+            rec = rec,
+            localBookId = localBookId,
+            bookSyncId = bookSyncId,
+            matchedId = existing?.bookId,
+            matchedTs = existing?.let { CloudSyncModels.parseEpochMs(it.createdAt, 0L) } ?: 0L,
+            matchedPayload = existing?.let {
+                CloudSyncModels.favoritePayloadJson(bookSyncId, it.mediaType, it.rankOrder, it.customTagline, it.createdAt)
+            },
+            insert = {
+                BookDao.upsertFavoriteByBookId(
+                    db, localBookId, incoming.mediaType, incoming.rankOrder, incoming.customTagline, incoming.createdAt,
+                )
+                localBookId to canonicalPayload
+            },
+            update = {
+                BookDao.upsertFavoriteByBookId(
+                    db, localBookId, incoming.mediaType, incoming.rankOrder, incoming.customTagline, incoming.createdAt,
+                )
+                canonicalPayload
+            },
+        )
+    }
+
+    private fun mergeChildRecord(
+        store: CloudSyncStore,
+        entityType: String,
+        rec: SyncRecordMerger.SyncRecord<String>,
+        localBookId: Long,
+        bookSyncId: String,
+        matchedId: Long?,
+        matchedTs: Long,
+        matchedPayload: String?,
+        insert: () -> Pair<Long, String>,
+        update: () -> String,
+    ): Boolean {
+        val metas = store.metasFor(entityType)
+        val tombs = store.tombstonesFor(entityType)
+        if (matchedId == null) {
+            val (newId, payload) = insert()
+            metas[newId] = EntityMeta(
+                syncId = rec.syncId,
+                rev = rec.rev,
+                updatedAtEpochMs = rec.updatedAtEpochMs,
+                lastSyncedHash = CloudSyncModels.stableHash(payload),
+                pending = false,
+                localBookId = localBookId,
+                bookSyncId = bookSyncId,
+            )
+            tombs.remove(rec.syncId)
+            return true
+        }
+        val localMeta = metas[matchedId]
+        val localTs = maxOf(localMeta?.updatedAtEpochMs ?: 0L, matchedTs)
+        val localRec = SyncRecordMerger.SyncRecord(entityType, rec.syncId, localMeta?.rev ?: 0L, localTs, null, matchedPayload.orEmpty())
+        return if (SyncRecordMerger.merge(localRec, rec)?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
+            val payload = update()
+            metas[matchedId] = EntityMeta(
+                syncId = rec.syncId,
+                rev = rec.rev,
+                updatedAtEpochMs = rec.updatedAtEpochMs,
+                lastSyncedHash = CloudSyncModels.stableHash(payload),
+                pending = false,
+                localBookId = localBookId,
+                bookSyncId = bookSyncId,
+            )
+            tombs.remove(rec.syncId)
+            true
+        } else {
+            metas[matchedId] = EntityMeta(
+                syncId = rec.syncId,
+                rev = rec.rev,
+                updatedAtEpochMs = localTs,
+                lastSyncedHash = localMeta?.lastSyncedHash.orEmpty(),
+                pending = localMeta?.pending == true,
+                localBookId = localBookId,
+                bookSyncId = bookSyncId,
+            )
+            false
+        }
+    }
+
+    // --------------------------------------------------------- 本地变更扫描与推送
+
     private fun collectLocalPendingChanges(
-        db: android.database.sqlite.SQLiteDatabase,
+        db: SQLiteDatabase,
         store: CloudSyncStore,
         nowMs: Long,
     ): List<RemoteSyncClient.PushChange> {
         val changes = mutableListOf<RemoteSyncClient.PushChange>()
 
-        // Books
+        // 1. Books
         val liveBooks = BookDao.getBooks(db)
         val liveBookIds = liveBooks.map { it.id }.toSet()
-
-        // Track deletions for books that vanished outside explicit hooks (e.g., hard delete / trash)
-        val missingBookIds = store.booksByLocalId.keys.filter { it !in liveBookIds }
-        missingBookIds.forEach { localId ->
-            val meta = store.booksByLocalId.remove(localId) ?: return@forEach
-            store.bookTombstones[meta.syncId] = meta.copy(
-                updatedAtEpochMs = nowMs,
-                deletedAtEpochMs = nowMs,
-                pending = true,
-            )
-        }
+        markMissingAsTombstones(store, ENTITY_BOOKS, liveBookIds, nowMs)
 
         liveBooks.forEach { book ->
             val payload = CloudSyncModels.bookPayloadJson(book)
@@ -578,63 +854,150 @@ object CloudSyncEngine {
                 changes.add(RemoteSyncClient.PushChange(ENTITY_BOOKS, existing.syncId, existing.rev, ts, null, payload))
             }
         }
+        appendPendingTombstones(store, ENTITY_BOOKS, nowMs, changes)
 
-        store.bookTombstones.values.filter { it.pending }.forEach { tomb ->
-            val deletedAt = tomb.deletedAtEpochMs ?: nowMs
-            changes.add(RemoteSyncClient.PushChange(ENTITY_BOOKS, tomb.syncId, tomb.rev, maxOf(tomb.updatedAtEpochMs, deletedAt), deletedAt, "{}"))
-        }
+        // 2. 8 张子表（仅扫描父作品已分配 syncId 的记录）
+        val liveNotes = mutableSetOf<Long>()
+        val liveSessions = mutableSetOf<Long>()
+        val liveChars = mutableSetOf<Long>()
+        val liveOutlines = mutableSetOf<Long>()
+        val liveLocs = mutableSetOf<Long>()
+        val liveTracks = mutableSetOf<Long>()
+        val allMindprints = MindprintDao.getAllMindprints(db)
+        val liveMindprints = mutableSetOf<Long>()
+        val allFavorites = BookDao.getAllFavoritesLite(db).associateBy { it.bookId }
+        val liveFavorites = mutableSetOf<Long>()
 
-        // Notes (only for books that have a known syncId)
-        val liveNoteIds = mutableSetOf<Long>()
         liveBooks.forEach { book ->
-            val bookMeta = store.booksByLocalId[book.id] ?: return@forEach
-            val notes = NoteDao.getNotes(db, book.id)
-            notes.forEach { note ->
-                liveNoteIds.add(note.id)
-                val payload = CloudSyncModels.notePayloadJson(note, bookMeta.syncId)
-                val hash = CloudSyncModels.stableHash(payload)
-                val existing = store.notesByLocalId[note.id]
-                if (existing == null) {
-                    val syncId = UUID.randomUUID().toString()
-                    val ts = CloudSyncModels.parseEpochMs(note.updatedAt, nowMs)
-                    store.notesByLocalId[note.id] = EntityMeta(
-                        syncId = syncId,
-                        rev = 0L,
-                        updatedAtEpochMs = ts,
-                        pending = true,
-                        localBookId = book.id,
-                        bookSyncId = bookMeta.syncId,
-                    )
-                    changes.add(RemoteSyncClient.PushChange(ENTITY_NOTES, syncId, 0L, ts, null, payload))
-                } else if (existing.pending || existing.lastSyncedHash != hash) {
-                    val ts = maxOf(existing.updatedAtEpochMs + 1L, CloudSyncModels.parseEpochMs(note.updatedAt, nowMs))
-                    store.notesByLocalId[note.id] = existing.copy(
-                        updatedAtEpochMs = ts,
-                        pending = true,
-                        localBookId = book.id,
-                        bookSyncId = bookMeta.syncId,
-                    )
-                    changes.add(RemoteSyncClient.PushChange(ENTITY_NOTES, existing.syncId, existing.rev, ts, null, payload))
-                }
+            val bookSyncId = store.booksByLocalId[book.id]?.syncId ?: return@forEach
+
+            NoteDao.getNotes(db, book.id).forEach { note ->
+                liveNotes.add(note.id)
+                enqueueChild(store, ENTITY_NOTES, note.id, book.id, bookSyncId, CloudSyncModels.notePayloadJson(note, bookSyncId), CloudSyncModels.parseEpochMs(note.updatedAt, nowMs), nowMs, changes)
+            }
+            BookDao.getReadingSessions(db, book.id).forEach { rs ->
+                liveSessions.add(rs.id)
+                enqueueChild(store, ENTITY_READING_SESSIONS, rs.id, book.id, bookSyncId, CloudSyncModels.readingSessionPayloadJson(rs, bookSyncId), CloudSyncModels.parseEpochMs(rs.createdAt, nowMs), nowMs, changes)
+            }
+            BookDao.getCharacters(db, book.id).forEach { ch ->
+                liveChars.add(ch.id)
+                enqueueChild(store, ENTITY_BOOK_CHARACTERS, ch.id, book.id, bookSyncId, CloudSyncModels.characterPayloadJson(ch, bookSyncId), CloudSyncModels.parseEpochMs(ch.createdAt, nowMs), nowMs, changes)
+            }
+            BookDao.getOutlines(db, book.id).forEach { ol ->
+                liveOutlines.add(ol.id)
+                enqueueChild(store, ENTITY_BOOK_OUTLINES, ol.id, book.id, bookSyncId, CloudSyncModels.outlinePayloadJson(ol, bookSyncId), CloudSyncModels.parseEpochMs(ol.createdAt, nowMs), nowMs, changes)
+            }
+            BookDao.getLocations(db, book.id).forEach { loc ->
+                liveLocs.add(loc.id)
+                enqueueChild(store, ENTITY_BOOK_LOCATIONS, loc.id, book.id, bookSyncId, CloudSyncModels.locationPayloadJson(loc, bookSyncId), CloudSyncModels.parseEpochMs(loc.createdAt, nowMs), nowMs, changes)
+            }
+            BookDao.getAudioTracks(db, book.id).forEach { tr ->
+                liveTracks.add(tr.id)
+                enqueueChild(store, ENTITY_AUDIO_TRACKS, tr.id, book.id, bookSyncId, CloudSyncModels.audioTrackPayloadJson(tr, bookSyncId), nowMs, nowMs, changes)
+            }
+            allMindprints[book.id]?.let { mp ->
+                liveMindprints.add(book.id)
+                enqueueChild(
+                    store, ENTITY_BOOK_MINDPRINTS, book.id, book.id, bookSyncId,
+                    CloudSyncModels.mindprintPayloadJson(mp, bookSyncId),
+                    CloudSyncModels.parseEpochMs(mp.updatedAt, nowMs), nowMs, changes,
+                    fixedSyncId = CloudSyncModels.deterministicMindprintSyncId(bookSyncId),
+                )
+            }
+            allFavorites[book.id]?.let { fav ->
+                liveFavorites.add(book.id)
+                enqueueChild(
+                    store, ENTITY_CURATOR_FAVORITES, book.id, book.id, bookSyncId,
+                    CloudSyncModels.favoritePayloadJson(bookSyncId, fav.mediaType, fav.rankOrder, fav.customTagline, fav.createdAt),
+                    CloudSyncModels.parseEpochMs(fav.createdAt, nowMs), nowMs, changes,
+                    fixedSyncId = CloudSyncModels.deterministicFavoriteSyncId(bookSyncId),
+                )
             }
         }
 
-        val missingNoteIds = store.notesByLocalId.keys.filter { it !in liveNoteIds }
-        missingNoteIds.forEach { localId ->
-            val meta = store.notesByLocalId.remove(localId) ?: return@forEach
-            store.noteTombstones[meta.syncId] = meta.copy(
+        val liveSets = mapOf(
+            ENTITY_NOTES to liveNotes,
+            ENTITY_READING_SESSIONS to liveSessions,
+            ENTITY_BOOK_CHARACTERS to liveChars,
+            ENTITY_BOOK_OUTLINES to liveOutlines,
+            ENTITY_BOOK_LOCATIONS to liveLocs,
+            ENTITY_AUDIO_TRACKS to liveTracks,
+            ENTITY_BOOK_MINDPRINTS to liveMindprints,
+            ENTITY_CURATOR_FAVORITES to liveFavorites,
+        )
+        CloudSyncModels.CHILD_ENTITY_TYPES.forEach { et ->
+            markMissingAsTombstones(store, et, liveSets[et].orEmpty(), nowMs)
+            appendPendingTombstones(store, et, nowMs, changes)
+        }
+
+        return changes
+    }
+
+    private fun enqueueChild(
+        store: CloudSyncStore,
+        entityType: String,
+        localId: Long,
+        localBookId: Long,
+        bookSyncId: String,
+        payload: String,
+        itemTs: Long,
+        nowMs: Long,
+        changes: MutableList<RemoteSyncClient.PushChange>,
+        fixedSyncId: String? = null,
+    ) {
+        val metas = store.metasFor(entityType)
+        val hash = CloudSyncModels.stableHash(payload)
+        val existing = metas[localId]
+        if (existing == null) {
+            val syncId = fixedSyncId ?: UUID.randomUUID().toString()
+            val ts = if (itemTs > 0L) itemTs else nowMs
+            metas[localId] = EntityMeta(syncId, 0L, ts, null, "", pending = true, localBookId = localBookId, bookSyncId = bookSyncId)
+            changes.add(RemoteSyncClient.PushChange(entityType, syncId, 0L, ts, null, payload))
+        } else if (existing.pending || existing.lastSyncedHash != hash) {
+            val ts = maxOf(existing.updatedAtEpochMs + 1L, itemTs)
+            metas[localId] = existing.copy(updatedAtEpochMs = ts, pending = true, localBookId = localBookId, bookSyncId = bookSyncId)
+            changes.add(RemoteSyncClient.PushChange(entityType, existing.syncId, existing.rev, ts, null, payload))
+        }
+    }
+
+    private fun markMissingAsTombstones(
+        store: CloudSyncStore,
+        entityType: String,
+        liveIds: Set<Long>,
+        nowMs: Long,
+    ) {
+        val metas = store.metasFor(entityType)
+        val tombs = store.tombstonesFor(entityType)
+        val missingIds = metas.keys.filter { it !in liveIds }
+        missingIds.forEach { localId ->
+            val meta = metas.remove(localId) ?: return@forEach
+            tombs[meta.syncId] = meta.copy(
                 updatedAtEpochMs = nowMs,
                 deletedAtEpochMs = nowMs,
                 pending = true,
             )
         }
+    }
 
-        store.noteTombstones.values.filter { it.pending }.forEach { tomb ->
+    private fun appendPendingTombstones(
+        store: CloudSyncStore,
+        entityType: String,
+        nowMs: Long,
+        changes: MutableList<RemoteSyncClient.PushChange>,
+    ) {
+        store.tombstonesFor(entityType).values.filter { it.pending }.forEach { tomb ->
             val deletedAt = tomb.deletedAtEpochMs ?: nowMs
-            changes.add(RemoteSyncClient.PushChange(ENTITY_NOTES, tomb.syncId, tomb.rev, maxOf(tomb.updatedAtEpochMs, deletedAt), deletedAt, "{}"))
+            changes.add(
+                RemoteSyncClient.PushChange(
+                    entityType,
+                    tomb.syncId,
+                    tomb.rev,
+                    maxOf(tomb.updatedAtEpochMs, deletedAt),
+                    deletedAt,
+                    "{}",
+                ),
+            )
         }
-
-        return changes
     }
 
     private fun markAccepted(
@@ -644,48 +1007,35 @@ object CloudSyncEngine {
     ) {
         val rec = accepted.record
         val canonicalPayload = sentPayloadJson ?: rec.payload
-        if (rec.entityType == ENTITY_BOOKS) {
-            if (rec.isTombstone) {
-                store.bookTombstones[rec.syncId] = EntityMeta(
-                    syncId = rec.syncId,
-                    rev = rec.rev,
-                    updatedAtEpochMs = rec.updatedAtEpochMs,
-                    deletedAtEpochMs = rec.deletedAtEpochMs,
-                    pending = false,
-                )
-            } else {
-                val localId = store.findBookLocalIdBySyncId(rec.syncId) ?: return
-                val prev = store.booksByLocalId[localId] ?: return
-                store.booksByLocalId[localId] = prev.copy(
-                    rev = rec.rev,
-                    updatedAtEpochMs = rec.updatedAtEpochMs,
-                    deletedAtEpochMs = null,
-                    lastSyncedHash = CloudSyncModels.stableHash(canonicalPayload),
-                    pending = false,
-                )
-            }
-        } else if (rec.entityType == ENTITY_NOTES) {
-            if (rec.isTombstone) {
-                val prev = store.noteTombstones[rec.syncId]
-                store.noteTombstones[rec.syncId] = EntityMeta(
-                    syncId = rec.syncId,
-                    rev = rec.rev,
-                    updatedAtEpochMs = rec.updatedAtEpochMs,
-                    deletedAtEpochMs = rec.deletedAtEpochMs,
-                    pending = false,
-                    bookSyncId = prev?.bookSyncId.orEmpty(),
-                )
-            } else {
-                val localId = store.findNoteLocalIdBySyncId(rec.syncId) ?: return
-                val prev = store.notesByLocalId[localId] ?: return
-                store.notesByLocalId[localId] = prev.copy(
-                    rev = rec.rev,
-                    updatedAtEpochMs = rec.updatedAtEpochMs,
-                    deletedAtEpochMs = null,
-                    lastSyncedHash = CloudSyncModels.stableHash(canonicalPayload),
-                    pending = false,
-                )
-            }
+        val metas = store.metasFor(rec.entityType)
+        val tombs = store.tombstonesFor(rec.entityType)
+        if (rec.isTombstone) {
+            val prev = tombs[rec.syncId]
+            tombs[rec.syncId] = EntityMeta(
+                syncId = rec.syncId,
+                rev = rec.rev,
+                updatedAtEpochMs = rec.updatedAtEpochMs,
+                deletedAtEpochMs = rec.deletedAtEpochMs,
+                pending = false,
+                bookSyncId = prev?.bookSyncId.orEmpty(),
+            )
+        } else {
+            val localId = store.findLocalIdBySyncId(rec.entityType, rec.syncId) ?: return
+            val prev = metas[localId] ?: return
+            metas[localId] = prev.copy(
+                rev = rec.rev,
+                updatedAtEpochMs = rec.updatedAtEpochMs,
+                deletedAtEpochMs = null,
+                lastSyncedHash = CloudSyncModels.stableHash(canonicalPayload),
+                pending = false,
+            )
         }
     }
+
+    private fun EntityMeta.toSyncRecord(entityType: String): SyncRecordMerger.SyncRecord<String> =
+        SyncRecordMerger.SyncRecord(entityType, syncId, rev, updatedAtEpochMs, deletedAtEpochMs, "{}")
+
+    private fun isLocalTombstoneNewer(localTomb: EntityMeta, remote: SyncRecordMerger.SyncRecord<String>): Boolean =
+        SyncRecordMerger.merge(localTomb.toSyncRecord(remote.entityType), remote)?.outcome ==
+            SyncRecordMerger.MergeOutcome.KEEP_LOCAL
 }

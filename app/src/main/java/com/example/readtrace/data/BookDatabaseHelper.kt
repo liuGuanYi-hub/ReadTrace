@@ -190,7 +190,11 @@ class BookDatabaseHelper private constructor(val context: Context) :
         BookDao.deleteAudioTrack(writableDatabase, trackId).also {
             invalidateBookCache()
             com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
-            com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            com.example.readtrace.sync.CloudSyncEngine.notifyEntityDeleted(
+                context,
+                com.example.readtrace.sync.CloudSyncModels.ENTITY_AUDIO_TRACKS,
+                trackId,
+            )
         }
 
     fun restoreBook(bookId: Long): Boolean =
@@ -231,7 +235,9 @@ class BookDatabaseHelper private constructor(val context: Context) :
     // ---------------------------------------------------------------- 阅读时长/人物/大纲/地点 委托
 
     fun insertReadingSession(session: ReadingSession): Long =
-        BookDao.insertReadingSession(writableDatabase, session)
+        BookDao.insertReadingSession(writableDatabase, session).also {
+            if (it > 0) com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun getReadingSessions(bookId: Long): List<ReadingSession> =
         BookDao.getReadingSessions(readableDatabase, bookId)
@@ -240,31 +246,61 @@ class BookDatabaseHelper private constructor(val context: Context) :
         BookDao.getAllReadingSessions(readableDatabase)
 
     fun insertCharacter(character: BookCharacter): Long =
-        BookDao.insertCharacter(writableDatabase, character)
+        BookDao.insertCharacter(writableDatabase, character).also {
+            if (it > 0) com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun getCharacters(bookId: Long): List<BookCharacter> =
         BookDao.getCharacters(readableDatabase, bookId)
 
     fun deleteCharacter(characterId: Long): Boolean =
-        BookDao.deleteCharacter(writableDatabase, characterId)
+        BookDao.deleteCharacter(writableDatabase, characterId).also { ok ->
+            if (ok) {
+                com.example.readtrace.sync.CloudSyncEngine.notifyEntityDeleted(
+                    context,
+                    com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_CHARACTERS,
+                    characterId,
+                )
+            }
+        }
 
     fun insertOutline(outline: BookOutline): Long =
-        BookDao.insertOutline(writableDatabase, outline)
+        BookDao.insertOutline(writableDatabase, outline).also {
+            if (it > 0) com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun getOutlines(bookId: Long): List<BookOutline> =
         BookDao.getOutlines(readableDatabase, bookId)
 
     fun deleteOutline(outlineId: Long): Boolean =
-        BookDao.deleteOutline(writableDatabase, outlineId)
+        BookDao.deleteOutline(writableDatabase, outlineId).also { ok ->
+            if (ok) {
+                com.example.readtrace.sync.CloudSyncEngine.notifyEntityDeleted(
+                    context,
+                    com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_OUTLINES,
+                    outlineId,
+                )
+            }
+        }
 
     fun insertLocation(location: BookLocation): Long =
-        BookDao.insertLocation(writableDatabase, location)
+        BookDao.insertLocation(writableDatabase, location).also {
+            if (it > 0) com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun getLocations(bookId: Long): List<BookLocation> =
         BookDao.getLocations(readableDatabase, bookId)
 
     fun deleteLocation(locationId: Long): Boolean =
-        BookDao.deleteLocation(writableDatabase, locationId)
+        BookDao.deleteLocation(writableDatabase, locationId).also { ok ->
+            if (ok) {
+                com.example.readtrace.sync.CloudSyncEngine.notifyEntityDeleted(
+                    context,
+                    com.example.readtrace.sync.CloudSyncModels.ENTITY_BOOK_LOCATIONS,
+                    locationId,
+                )
+            }
+        }
 
     fun getCachedBooks(): List<Book> {
         bookListCache?.let { return it }
@@ -460,7 +496,9 @@ class BookDatabaseHelper private constructor(val context: Context) :
                 put(COLUMN_FAVORITE_CUSTOM_TAGLINE, tagline)
                 put(COLUMN_CREATED_AT, currentTimestamp())
             }
-            db.insertWithOnConflict(TABLE_FAVORITES, null, cv, SQLiteDatabase.CONFLICT_REPLACE) > 0
+            val ok = db.insertWithOnConflict(TABLE_FAVORITES, null, cv, SQLiteDatabase.CONFLICT_REPLACE) > 0
+            if (ok) com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            ok
         } catch (e: Exception) {
             android.util.Log.w("BookDatabaseHelper", "添加收藏失败: bookId=$bookId", e)
             false
@@ -469,7 +507,15 @@ class BookDatabaseHelper private constructor(val context: Context) :
 
     fun removeFavorite(bookId: Long): Boolean {
         return try {
-            writableDatabase.delete(TABLE_FAVORITES, "$COLUMN_FAVORITE_BOOK_ID = ?", arrayOf(bookId.toString())) > 0
+            val ok = writableDatabase.delete(TABLE_FAVORITES, "$COLUMN_FAVORITE_BOOK_ID = ?", arrayOf(bookId.toString())) > 0
+            if (ok) {
+                com.example.readtrace.sync.CloudSyncEngine.notifyEntityDeleted(
+                    context,
+                    com.example.readtrace.sync.CloudSyncModels.ENTITY_CURATOR_FAVORITES,
+                    bookId,
+                )
+            }
+            ok
         } catch (e: Exception) {
             android.util.Log.w("BookDatabaseHelper", "移除收藏失败: bookId=$bookId", e)
             false
@@ -498,7 +544,9 @@ class BookDatabaseHelper private constructor(val context: Context) :
             val cv = ContentValues().apply {
                 put(COLUMN_FAVORITE_CUSTOM_TAGLINE, tagline)
             }
-            writableDatabase.update(TABLE_FAVORITES, cv, "$COLUMN_FAVORITE_BOOK_ID = ?", arrayOf(bookId.toString())) > 0
+            val ok = writableDatabase.update(TABLE_FAVORITES, cv, "$COLUMN_FAVORITE_BOOK_ID = ?", arrayOf(bookId.toString())) > 0
+            if (ok) com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            ok
         } catch (e: Exception) {
             false
         }
@@ -509,7 +557,9 @@ class BookDatabaseHelper private constructor(val context: Context) :
             val cv = ContentValues().apply {
                 put(COLUMN_FAVORITE_RANK_ORDER, newRank)
             }
-            writableDatabase.update(TABLE_FAVORITES, cv, "$COLUMN_FAVORITE_BOOK_ID = ?", arrayOf(bookId.toString())) > 0
+            val ok = writableDatabase.update(TABLE_FAVORITES, cv, "$COLUMN_FAVORITE_BOOK_ID = ?", arrayOf(bookId.toString())) > 0
+            if (ok) com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            ok
         } catch (e: Exception) {
             false
         }

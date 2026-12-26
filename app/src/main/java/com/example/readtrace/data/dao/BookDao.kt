@@ -404,6 +404,109 @@ object BookDao {
         db.delete(TABLE_AUDIO_TRACKS, "$COLUMN_ID = ?", arrayOf(trackId.toString()))
     }
 
+    fun getAudioTrack(db: SQLiteDatabase, trackId: Long): com.example.readtrace.model.AudioTrackItem? =
+        db.query(
+            TABLE_AUDIO_TRACKS,
+            null,
+            "$COLUMN_ID = ?",
+            arrayOf(trackId.toString()),
+            null, null, null, "1",
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                val uri = cursor.getString(4) ?: return@use null
+                com.example.readtrace.model.AudioTrackItem(
+                    id = cursor.getLong(0),
+                    bookId = cursor.getLong(1),
+                    trackOrder = cursor.getInt(2),
+                    title = cursor.getString(3) ?: "未命名曲目",
+                    fileUri = uri,
+                    durationMs = cursor.getLong(5),
+                )
+            } else null
+        }
+
+    fun updateAudioTrack(db: SQLiteDatabase, track: com.example.readtrace.model.AudioTrackItem): Boolean =
+        db.update(
+            TABLE_AUDIO_TRACKS,
+            ContentValues().apply {
+                put(COLUMN_AUDIO_ORDER, track.trackOrder)
+                put(COLUMN_AUDIO_TITLE, track.title)
+                put(COLUMN_AUDIO_URI, track.fileUri)
+                put(COLUMN_AUDIO_DURATION, track.durationMs)
+            },
+            "$COLUMN_ID = ?",
+            arrayOf(track.id.toString()),
+        ) > 0
+
+    data class FavoriteRecord(
+        val id: Long,
+        val bookId: Long,
+        val mediaType: MediaType,
+        val rankOrder: Int,
+        val customTagline: String?,
+        val createdAt: String,
+    )
+
+    fun getAllFavoritesLite(db: SQLiteDatabase): List<FavoriteRecord> =
+        runCatching {
+            db.query(
+                BookDatabaseHelper.TABLE_FAVORITES,
+                arrayOf(
+                    COLUMN_ID,
+                    BookDatabaseHelper.COLUMN_FAVORITE_BOOK_ID,
+                    BookDatabaseHelper.COLUMN_FAVORITE_MEDIA_TYPE,
+                    BookDatabaseHelper.COLUMN_FAVORITE_RANK_ORDER,
+                    BookDatabaseHelper.COLUMN_FAVORITE_CUSTOM_TAGLINE,
+                    COLUMN_CREATED_AT,
+                ),
+                null, null, null, null,
+                "${BookDatabaseHelper.COLUMN_FAVORITE_RANK_ORDER} ASC, $COLUMN_ID ASC",
+            ).use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add(
+                            FavoriteRecord(
+                                id = c.getLong(0),
+                                bookId = c.getLong(1),
+                                mediaType = MediaType.fromDatabaseValue(c.getString(2)),
+                                rankOrder = c.getInt(3),
+                                customTagline = if (c.isNull(4)) null else c.getString(4),
+                                createdAt = if (c.isNull(5)) "" else c.getString(5),
+                            ),
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+
+    fun upsertFavoriteByBookId(
+        db: SQLiteDatabase,
+        bookId: Long,
+        mediaType: MediaType,
+        rankOrder: Int,
+        customTagline: String?,
+        createdAt: String,
+    ): Long = db.insertWithOnConflict(
+        BookDatabaseHelper.TABLE_FAVORITES,
+        null,
+        ContentValues().apply {
+            put(BookDatabaseHelper.COLUMN_FAVORITE_BOOK_ID, bookId)
+            put(BookDatabaseHelper.COLUMN_FAVORITE_MEDIA_TYPE, mediaType.databaseValue)
+            put(BookDatabaseHelper.COLUMN_FAVORITE_RANK_ORDER, rankOrder)
+            if (customTagline.isNullOrBlank()) putNull(BookDatabaseHelper.COLUMN_FAVORITE_CUSTOM_TAGLINE)
+            else put(BookDatabaseHelper.COLUMN_FAVORITE_CUSTOM_TAGLINE, customTagline.trim())
+            put(COLUMN_CREATED_AT, createdAt.ifBlank { currentTimestamp() })
+        },
+        SQLiteDatabase.CONFLICT_REPLACE,
+    )
+
+    fun removeFavoriteByBookId(db: SQLiteDatabase, bookId: Long): Boolean =
+        db.delete(
+            BookDatabaseHelper.TABLE_FAVORITES,
+            "${BookDatabaseHelper.COLUMN_FAVORITE_BOOK_ID} = ?",
+            arrayOf(bookId.toString()),
+        ) > 0
+
     fun deleteAudioTracksOfBook(db: SQLiteDatabase, bookId: Long) {
         db.delete(TABLE_AUDIO_TRACKS, "$COLUMN_AUDIO_BOOK_ID = ?", arrayOf(bookId.toString()))
     }
@@ -795,6 +898,24 @@ object BookDao {
         ) > 0
     }
 
+    fun getReadingSession(db: SQLiteDatabase, sessionId: Long): ReadingSession? =
+        db.query(TABLE_READING_SESSIONS, null, "$COLUMN_ID = ?", arrayOf(sessionId.toString()), null, null, null, "1")
+            .use { if (it.moveToFirst()) it.toReadingSession() else null }
+
+    fun updateReadingSession(db: SQLiteDatabase, session: ReadingSession): Boolean =
+        db.update(
+            TABLE_READING_SESSIONS,
+            ContentValues().apply {
+                put(COLUMN_DURATION_MINUTES, session.durationMinutes)
+                putNullable(COLUMN_PAGES_READ, session.pagesRead)
+                putNullable(COLUMN_THOUGHT, session.thought)
+                put(COLUMN_IS_DELETED, 0)
+                putNull(COLUMN_DELETED_AT)
+            },
+            "$COLUMN_ID = ?",
+            arrayOf(session.id.toString()),
+        ) > 0
+
     // --- 👥 人物角色谱 (Book Characters) ---
 
     fun insertCharacter(db: SQLiteDatabase, character: BookCharacter): Long {
@@ -842,6 +963,26 @@ object BookDao {
         ) > 0
     }
 
+    fun getCharacter(db: SQLiteDatabase, characterId: Long): BookCharacter? =
+        db.query(TABLE_BOOK_CHARACTERS, null, "$COLUMN_ID = ?", arrayOf(characterId.toString()), null, null, null, "1")
+            .use { if (it.moveToFirst()) it.toBookCharacter() else null }
+
+    fun updateCharacter(db: SQLiteDatabase, character: BookCharacter): Boolean =
+        db.update(
+            TABLE_BOOK_CHARACTERS,
+            ContentValues().apply {
+                put(COLUMN_NAME, character.name.trim())
+                putNullable(COLUMN_ROLE_TITLE, character.roleTitle)
+                put(COLUMN_AVATAR_EMOJI, character.avatarEmoji.ifBlank { character.name.trim().take(1).ifEmpty { "·" } })
+                putNullable(COLUMN_DESCRIPTION, character.description)
+                putNullable(COLUMN_RELATIONSHIP, character.relationship)
+                put(COLUMN_IS_DELETED, 0)
+                putNull(COLUMN_DELETED_AT)
+            },
+            "$COLUMN_ID = ?",
+            arrayOf(character.id.toString()),
+        ) > 0
+
     // --- 🗺️ 章节大纲与脑图 (Book Outlines) ---
 
     fun insertOutline(db: SQLiteDatabase, outline: BookOutline): Long {
@@ -887,6 +1028,25 @@ object BookDao {
             arrayOf(outlineId.toString()),
         ) > 0
     }
+
+    fun getOutline(db: SQLiteDatabase, outlineId: Long): BookOutline? =
+        db.query(TABLE_BOOK_OUTLINES, null, "$COLUMN_ID = ?", arrayOf(outlineId.toString()), null, null, null, "1")
+            .use { if (it.moveToFirst()) it.toBookOutline() else null }
+
+    fun updateOutline(db: SQLiteDatabase, outline: BookOutline): Boolean =
+        db.update(
+            TABLE_BOOK_OUTLINES,
+            ContentValues().apply {
+                put(COLUMN_CHAPTER_ORDER, outline.chapterOrder)
+                put(COLUMN_TITLE, outline.title.trim())
+                put(COLUMN_SUMMARY, outline.summary.trim())
+                putNullable(COLUMN_KEY_TAKEAWAYS, outline.keyTakeaways)
+                put(COLUMN_IS_DELETED, 0)
+                putNull(COLUMN_DELETED_AT)
+            },
+            "$COLUMN_ID = ?",
+            arrayOf(outline.id.toString()),
+        ) > 0
 
     // --- 🗺️ 空间地标与叙事足迹 (Book Locations) ---
 
@@ -934,6 +1094,26 @@ object BookDao {
             arrayOf(locationId.toString()),
         ) > 0
     }
+
+    fun getLocation(db: SQLiteDatabase, locationId: Long): BookLocation? =
+        db.query(TABLE_BOOK_LOCATIONS, null, "$COLUMN_ID = ?", arrayOf(locationId.toString()), null, null, null, "1")
+            .use { if (it.moveToFirst()) it.toBookLocation() else null }
+
+    fun updateLocation(db: SQLiteDatabase, location: BookLocation): Boolean =
+        db.update(
+            TABLE_BOOK_LOCATIONS,
+            ContentValues().apply {
+                put(COLUMN_NAME, location.name.trim())
+                put(COLUMN_LOCATION_TYPE, location.locationType.ifBlank { "现实都市" })
+                putNullable(COLUMN_DESCRIPTION, location.description)
+                putNullable(COLUMN_SIGNIFICANCE, location.significance)
+                putNullable(COLUMN_COORDINATES, location.coordinates)
+                put(COLUMN_IS_DELETED, 0)
+                putNull(COLUMN_DELETED_AT)
+            },
+            "$COLUMN_ID = ?",
+            arrayOf(location.id.toString()),
+        ) > 0
 
     // --- 🕸️ 六维心智评分雷达 (Book Mindprints) ---
 
