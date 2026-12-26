@@ -9,9 +9,10 @@
     android:fillViewport="true"
     android:overScrollMode="never"
     android:paddingStart="18dp"
-    android:paddingTop="20dp"
+    android:paddingTop="14dp"
     android:paddingEnd="18dp"
-    android:paddingBottom="28dp">
+    android:paddingBottom="32dp"
+    android:scrollbars="none">
 
     <LinearLayout
         android:id="@+id/profileContent"
@@ -19,14 +20,232 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- 顶部策展人通行卡与档案面板 -->
+        <!-- 顶部标题：直接落在画布上，去除了多余的外层白盒套娃 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:paddingBottom="14dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans"
+                android:letterSpacing="-0.02"
+                android:text="个人档案"
+                android:textColor="?attr/rtInk"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnProfileAuthAction"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_primary_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="15dp"
+                android:paddingEnd="15dp"
+                android:text="登录账号"
+                android:textColor="?attr/rtPrimaryBtnText"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 身份通行卡：直接呼吸在温纸/曜炭画布上 -->
+        <com.example.readtrace.widget.CuratorPassCardView
+            android:id="@+id/profileCuratorPassCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- 核心数据概览 + 云端同步操作条（合一轻卡片） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_card_clean"
-            android:elevation="6dp"
+            android:elevation="0.5dp"
+            android:orientation="vertical">
+
+            <!-- 3 栏核心数字：一眼扫清全站规模 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="16dp"
+                android:paddingBottom="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/profileSummaryText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="0"
+                        android:textColor="?attr/rtInk"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        tools:text="218" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="全部藏品"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="28dp"
+                    android:background="?attr/rtDivider" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStatAnalyzedCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="0"
+                        android:textColor="?attr/rtInk"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        tools:text="152" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="心智建档"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="28dp"
+                    android:background="?attr/rtDivider" />
+
+                <LinearLayout
+                    android:id="@+id/statBadgeCell"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStatBadgeCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="0/0"
+                        android:textColor="?attr/rtInk"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        tools:text="10/10" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="成就解锁"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 云同步状态行 -->
+            <LinearLayout
+                android:id="@+id/btnProfileSyncVault"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="14dp">
+
+                <View
+                    android:id="@+id/vProfileSyncDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp" />
+
+                <TextView
+                    android:id="@+id/tvProfileSyncStatusText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="未开启云同步 · 登录邮箱同步"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:id="@+id/btnProfileSyncNow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="去开启"
+                    android:textColor="?attr/rtAccentText"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="2dp"
+                    android:alpha="0.72"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="?attr/rtAccentText" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 年度偏好画像：左图右数紧凑双栏（消除大白边与小字） -->
+        <LinearLayout
+            android:id="@+id/annualPersonaPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card_clean"
+            android:elevation="0.5dp"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="18dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="18dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -38,99 +257,25 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="sans"
-                    android:text="个人档案"
-                    android:textColor="?attr/rtInk"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                    android:letterSpacing="0.02"
+                    android:text="年度偏好画像"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp" />
 
                 <TextView
-                    android:id="@+id/btnProfileAuthAction"
-                    android:layout_width="wrap_content"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_primary_button"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="登录账号"
-                    android:textColor="?attr/rtPrimaryBtnText"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/profileSummaryText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:fontFamily="sans"
-                android:lineSpacingExtra="3dp"
-                android:text="共 0 部藏品"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp" />
-
-            <!-- 全息策展人通行卡 -->
-            <com.example.readtrace.widget.CuratorPassCardView
-                android:id="@+id/profileCuratorPassCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp" />
-
-            <!-- 云端保险库增量同步操作条 -->
-            <LinearLayout
-                android:id="@+id/btnProfileSyncVault"
-                android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_segmented_container"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp">
-
-                <TextView
-                    android:id="@+id/tvProfileSyncStatusText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="本地数据 · 未配置云同步"
-                    android:textColor="?attr/rtInk"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/btnProfileSyncNow"
+                    android:id="@+id/tvPersonaCountPill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="立即同步"
-                    android:textColor="?attr/rtAccent"
+                    android:background="@drawable/bg_profile_icon_badge"
+                    android:fontFeatureSettings="tnum"
+                    android:paddingStart="9dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="9dp"
+                    android:paddingBottom="3dp"
+                    android:textColor="?attr/rtMuted"
                     android:textSize="12sp"
-                    android:textStyle="bold" />
+                    tools:text="152 部" />
             </LinearLayout>
-        </LinearLayout>
-
-        <!-- 年度心智画像卡片 -->
-        <LinearLayout
-            android:id="@+id/annualPersonaPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card_clean"
-            android:elevation="6dp"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:text="年度偏好画像"
-                android:textColor="?attr/rtInk"
-                android:textSize="16.5sp"
-                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/annualPersonaBadge"
@@ -138,472 +283,677 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:fontFamily="sans"
-                android:textColor="?attr/rtAccent"
-                android:textSize="16sp"
+                android:letterSpacing="-0.01"
+                android:textColor="?attr/rtInk"
+                android:textSize="22sp"
                 android:textStyle="bold"
-                tools:text="深邃博学者" />
+                tools:text="文学审美型" />
 
             <TextView
                 android:id="@+id/annualPersonaDesc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans"
+                android:lineSpacingExtra="2dp"
                 android:textColor="?attr/rtMuted"
-                android:textSize="13sp"
-                tools:text="对复杂人性与宏大哲学叙事展现出极高心智共鸣" />
-
-            <com.example.readtrace.widget.MindprintRadarView
-                android:id="@+id/annualMindprintRadar"
-                android:layout_width="match_parent"
-                android:layout_height="212dp"
-                android:layout_marginTop="10dp" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/ReadTraceFieldLabel"
-            android:layout_marginTop="20dp"
-            android:text="收藏与回顾"
-            android:textSize="16.5sp" />
-
-        <!-- 近期收藏 -->
-        <LinearLayout
-            android:id="@+id/profileRecentPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawableStart="@drawable/ic_clock_line"
-                android:drawablePadding="6dp"
-                android:fontFamily="sans"
-                android:text="近期收藏"
-                android:textColor="?attr/rtInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:text="按添加时间倒序分组，快速回看最近收录的书籍、番剧、影视、游戏与音乐"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- 我的最爱 (P28) -->
-        <LinearLayout
-            android:id="@+id/profileFavoritesPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:drawableStart="@drawable/ic_heart_outline"
-                android:drawablePadding="6dp"
-                android:text="我的最爱"
-                android:textColor="?attr/rtInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:text="书籍、番剧、电影、游戏、音乐五大分类心选收藏，支持金标排位与一键导出长图"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- 策展人年度精神年鉴 (P12) -->
-        <LinearLayout
-            android:id="@+id/profileChroniclePanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:text="年度回顾"
-                android:textColor="?attr/rtInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:text="年度足迹、偏好雷达与摘录，支持导出长图"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- 成就勋章大厅 -->
-        <LinearLayout
-            android:id="@+id/profileBadgePanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:text="成就勋章"
-                android:textColor="?attr/rtInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/profileBadgeSummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp"
-                tools:text="已解锁 12/18 枚专属荣誉勋章" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/ReadTraceFieldLabel"
-            android:layout_marginTop="20dp"
-            android:text="系统管理与备份恢复"
-            android:textSize="16.5sp" />
-
-        <!-- 全局主题风格切换（1 / 2 / 3 / 4） -->
-        <LinearLayout
-            android:id="@+id/profileThemeStylePanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card_clean"
-            android:elevation="4dp"
-            android:orientation="vertical"
-            android:padding="16dp">
+                android:textSize="13.5sp"
+                tools:text="偏好文字韵律、诗性意境与细腻质感的作品。" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
+                <com.example.readtrace.widget.MindprintRadarView
+                    android:id="@+id/annualMindprintRadar"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="sans"
-                    android:text="界面主题风格"
-                    android:textColor="?attr/rtInk"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvCurrentThemeStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans"
-                    android:textColor="?attr/rtAccentText"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold"
-                    tools:text="1 · 素墨温纸" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/themeStyleOptionsRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal" />
-        </LinearLayout>
-
-        <!-- 安静模式：一行文字 + 一个开关，不做卡片、不做说明弹窗 -->
-        <LinearLayout
-            android:id="@+id/profileQuietModePanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card_clean"
-            android:elevation="4dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans"
-                    android:text="安静模式"
-                    android:textColor="?attr/rtInk"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFamily="sans"
-                    android:text="关闭震动、拟音与常驻流动动画，版面保持静止"
-                    android:textColor="?attr/rtMuted"
-                    android:textSize="12.5sp" />
-            </LinearLayout>
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchQuietMode"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:minWidth="48dp"
-                android:minHeight="32dp"
-                android:thumb="@drawable/bg_switch_thumb"
-                app:showText="false"
-                app:switchMinWidth="48dp"
-                app:thumbTint="@null"
-                app:track="@drawable/bg_switch_track"
-                app:trackTint="@null" />
-        </LinearLayout>
-
-        <!-- 备份与恢复 -->
-        <LinearLayout
-            android:id="@+id/profileBackupPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:text="数据备份与多格式导出"
-                android:textColor="?attr/rtInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:text="支持 JSON 完整备份、Obsidian Markdown 文集与 CSV 数据表格导出"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- 回收站 -->
-        <LinearLayout
-            android:id="@+id/profileTrashPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:text="回收站与归档恢复"
-                android:textColor="?attr/rtInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:text="查看已软删除的作品，支持一键还原或彻底清空"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- 版本演进纪要与更新日志 -->
-        <LinearLayout
-            android:id="@+id/profileChangelogPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="sans"
-                    android:text="版本更新"
-                    android:textColor="?attr/rtInk"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/profileChangelogVersionBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_status_pill"
-                    android:paddingStart="6dp"
-                    android:paddingTop="2dp"
-                    android:paddingEnd="6dp"
-                    android:paddingBottom="2dp"
-                    android:text="v4.3.0"
-                    android:textColor="?attr/rtAccent"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="sans"
-                android:text="查看历史版本更新记录"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- 关于阅痕与品牌卡片 -->
-        <LinearLayout
-            android:id="@+id/profileVersionPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="20dp"
-            android:background="@drawable/bg_card_clean"
-            android:clickable="true"
-            android:focusable="true"
-            android:elevation="4dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <!-- 应用超清品牌 Logo -->
-            <ImageView
-                android:id="@+id/ivProfileAppLogo"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:contentDescription="@string/app_name"
-                android:elevation="2dp"
-                android:src="@mipmap/ic_launcher" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                    android:layout_height="176dp"
+                    android:layout_weight="1.06" />
 
                 <LinearLayout
+                    android:id="@+id/layoutPersonaMetrics"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="0.94"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 分组 1：收藏与回顾（Apple Inset Grouped 单卡发丝线列表） -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.02"
+            android:text="收藏与回顾"
+            android:textColor="?attr/rtMuted"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_clean"
+            android:elevation="0.5dp"
+            android:orientation="vertical">
+
+            <!-- 近期收藏 -->
+            <LinearLayout
+                android:id="@+id/profileRecentPanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_profile_icon_badge">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_clock_line"
+                        app:tint="?attr/rtInk" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="近期收藏"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
+
+                <TextView
                     android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="最近收录"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="60dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 我的最爱 -->
+            <LinearLayout
+                android:id="@+id/profileFavoritesPanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_profile_icon_badge">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_heart_outline"
+                        app:tint="?attr/rtInk" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="我的最爱"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="心选排位"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="60dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 年度回顾 -->
+            <LinearLayout
+                android:id="@+id/profileChroniclePanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_profile_icon_badge">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_tab_memoir"
+                        app:tint="?attr/rtInk" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="年度回顾"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="年鉴与长图"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="60dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 成就勋章 -->
+            <LinearLayout
+                android:id="@+id/profileBadgePanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_profile_icon_badge">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_award_line"
+                        app:tint="?attr/rtInk" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="成就勋章"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/profileBadgeSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp"
+                    tools:text="10 / 10" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 分组 2：外观与偏好 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.02"
+            android:text="外观与偏好"
+            android:textColor="?attr/rtMuted"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_clean"
+            android:elevation="0.5dp"
+            android:orientation="vertical">
+
+            <!-- 主题色板（精致圆点胶囊） -->
+            <LinearLayout
+                android:id="@+id/profileThemeStylePanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans"
-                        android:text="@string/app_name"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="界面主题"
                         android:textColor="?attr/rtInk"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textSize="15.5sp" />
 
                     <TextView
-                        android:id="@+id/profileVersionBadge"
+                        android:id="@+id/tvCurrentThemeStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_status_chip_selected"
-                        android:paddingStart="8dp"
-                        android:paddingTop="2dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="2dp"
-                        android:textColor="?attr/rtAccentText"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        tools:text="v1.0.11" />
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="13sp"
+                        tools:text="1 · 素墨温纸" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/profileVersionText"
+                <LinearLayout
+                    android:id="@+id/themeStyleOptionsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:fontFamily="sans"
-                    android:textColor="?attr/rtMuted"
-                    android:textSize="12sp"
-                    tools:text="安静记录每一部作品留下的心智印记" />
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="16dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 安静模式 -->
+            <LinearLayout
+                android:id="@+id/profileQuietModePanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="62dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="10dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="安静模式"
+                        android:textColor="?attr/rtInk"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="关闭震动、拟音与常驻流动动画"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchQuietMode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:minWidth="48dp"
+                    android:minHeight="32dp"
+                    android:thumb="@drawable/bg_switch_thumb"
+                    app:showText="false"
+                    app:switchMinWidth="48dp"
+                    app:thumbTint="@null"
+                    app:track="@drawable/bg_switch_track"
+                    app:trackTint="@null" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 分组 3：数据与关于 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.02"
+            android:text="数据与关于"
+            android:textColor="?attr/rtMuted"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_card_clean"
+            android:elevation="0.5dp"
+            android:orientation="vertical">
+
+            <!-- 备份与导出 -->
+            <LinearLayout
+                android:id="@+id/profileBackupPanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_profile_icon_badge">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_archive_line"
+                        app:tint="?attr/rtInk" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="备份与导出"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFamily="sans"
-                    android:text="关于阅痕"
-                    android:textColor="?attr/rtAccent"
-                    android:textSize="11.5sp" />
+                    android:text="JSON · MD · CSV"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="12.5sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
             </LinearLayout>
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="60dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 回收站 -->
+            <LinearLayout
+                android:id="@+id/profileTrashPanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_profile_icon_badge">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_trash_line"
+                        app:tint="?attr/rtInk" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="回收站"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="归档恢复"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="60dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 版本更新 -->
+            <LinearLayout
+                android:id="@+id/profileChangelogPanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_profile_icon_badge">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_refresh_line"
+                        app:tint="?attr/rtInk" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="版本更新"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/profileChangelogVersionBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp"
+                    tools:text="v1.0.16" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.7dp"
+                android:layout_marginStart="60dp"
+                android:background="?attr/rtDivider" />
+
+            <!-- 关于阅痕 -->
+            <LinearLayout
+                android:id="@+id/profileVersionPanel"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <ImageView
+                    android:id="@+id/ivProfileAppLogo"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:contentDescription="@string/app_name"
+                    android:src="@mipmap/ic_launcher" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="关于阅痕"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/profileVersionText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="本地优先"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.55"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
         </LinearLayout>
+
+        <!-- 极简底部落款 -->
+        <TextView
+            android:id="@+id/profileVersionBadge"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="10dp"
+            android:alpha="0.72"
+            android:gravity="center"
+            android:letterSpacing="0.04"
+            android:textColor="?attr/rtMuted"
+            android:textSize="11.5sp"
+            tools:text="阅痕 ReadTrace v1.0.16" />
 
     </LinearLayout>
 </ScrollView>

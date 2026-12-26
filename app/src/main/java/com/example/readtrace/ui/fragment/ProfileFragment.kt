@@ -1,22 +1,39 @@
 package com.example.readtrace.ui.fragment
 
 import android.content.Intent
+import android.graphics.Outline
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import com.example.readtrace.BackupActivity
 import com.example.readtrace.BadgesActivity
 import com.example.readtrace.R
 import com.example.readtrace.TrashActivity
 import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.model.BookMindprint
 import com.example.readtrace.ui.common.runOnSerial
+import com.example.readtrace.util.AppThemeStyle
 import com.example.readtrace.util.MilestoneBadgeHelper
 import com.example.readtrace.util.QuietMode
+import com.example.readtrace.util.ThemeHelper
+import com.example.readtrace.util.ThemeTransitionPlayer
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.MindprintRadarView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ProfileFragment : Fragment() {
 
@@ -26,14 +43,21 @@ class ProfileFragment : Fragment() {
     private lateinit var profileCuratorPassCard: com.example.readtrace.widget.CuratorPassCardView
     private lateinit var btnProfileAuthAction: TextView
     private lateinit var btnProfileSyncVault: View
+    private lateinit var vProfileSyncDot: View
     private lateinit var tvProfileSyncStatusText: TextView
     private lateinit var btnProfileSyncNow: TextView
 
     private lateinit var profileSummaryText: TextView
+    private lateinit var tvStatAnalyzedCount: TextView
+    private lateinit var tvStatBadgeCount: TextView
+    private lateinit var statBadgeCell: View
+
     private lateinit var annualPersonaPanel: View
+    private lateinit var tvPersonaCountPill: TextView
     private lateinit var annualPersonaBadge: TextView
     private lateinit var annualPersonaDesc: TextView
     private lateinit var annualMindprintRadar: MindprintRadarView
+    private lateinit var layoutPersonaMetrics: LinearLayout
 
     private lateinit var profileBadgePanel: View
     private lateinit var profileBadgeSummary: TextView
@@ -90,16 +114,27 @@ class ProfileFragment : Fragment() {
             work = {
                 val allBooks = databaseHelper.getCachedBooks()
                 val persona = databaseHelper.getAnnualMindprintPersona()
-                allBooks to persona
+                val badges = MilestoneBadgeHelper.calculateBadges(databaseHelper)
+                Triple(allBooks, persona, badges)
             },
-            then = { (allBooks, persona) ->
-                renderProfileData(allBooks, persona)
+            then = { (allBooks, persona, badges) ->
+                renderProfileData(allBooks, persona, badges)
             },
         )
     }
 
-    private fun renderProfileData(allBooks: List<com.example.readtrace.model.Book>, persona: com.example.readtrace.model.ReadingPersona?) {
-        profileSummaryText.text = "共 ${allBooks.size} 部藏品"
+    private fun renderProfileData(
+        allBooks: List<com.example.readtrace.model.Book>,
+        persona: com.example.readtrace.model.ReadingPersona?,
+        badges: List<com.example.readtrace.model.MilestoneBadge>,
+    ) {
+        val ctx = context ?: return
+        val unlockedCount = badges.count { it.isUnlocked }
+
+        profileSummaryText.text = allBooks.size.toString()
+        tvStatAnalyzedCount.text = (persona?.finishedBooksCount ?: 0).toString()
+        tvStatBadgeCount.text = "$unlockedCount/${badges.size}"
+        profileBadgeSummary.text = "$unlockedCount / ${badges.size}"
 
         // 渲染策展人通行卡与认证状态
         val account = accountManager.currentAccount ?: com.example.readtrace.model.CuratorAccount()
@@ -107,93 +142,211 @@ class ProfileFragment : Fragment() {
         profileCuratorPassCard.bind(account, authStatus)
 
         btnProfileAuthAction.text = if (authStatus == com.example.readtrace.model.AuthStatus.AUTHENTICATED) {
-            "账号设置"
+            "账号"
         } else {
             "登录账号"
         }
 
-        val ctx = context ?: return@renderProfileData
+        val isDark = ThemeHelper.isDarkMode(ctx)
         val cloudLoggedIn = com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)
-        if (cloudLoggedIn) {
-            val cloudErr = com.example.readtrace.auth.CloudAuthManager.lastSyncError(ctx)
-            val cloudSyncAt = com.example.readtrace.auth.CloudAuthManager.lastSyncAt(ctx)
-            val cursor = com.example.readtrace.auth.CloudAuthManager.lastCursor(ctx)
-            tvProfileSyncStatusText.text = when {
-                !cloudErr.isNullOrBlank() -> "云端同步异常 · 点按重试"
-                cloudSyncAt > 0L -> {
-                    val dateStr = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(cloudSyncAt))
-                    "云端同步 · $dateStr · #$cursor"
+        val dotColor: Int
+        when {
+            cloudLoggedIn -> {
+                val cloudErr = com.example.readtrace.auth.CloudAuthManager.lastSyncError(ctx)
+                val cloudSyncAt = com.example.readtrace.auth.CloudAuthManager.lastSyncAt(ctx)
+                val cursor = com.example.readtrace.auth.CloudAuthManager.lastCursor(ctx)
+                when {
+                    !cloudErr.isNullOrBlank() -> {
+                        dotColor = ContextCompat.getColor(ctx, R.color.readtrace_danger)
+                        tvProfileSyncStatusText.text = "云端同步异常 · 点按重试"
+                    }
+                    cloudSyncAt > 0L -> {
+                        dotColor = if (isDark) 0xFF63B3A3.toInt() else 0xFF2E6A5E.toInt()
+                        val dateStr = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(cloudSyncAt))
+                        tvProfileSyncStatusText.text = "已同步 · $dateStr · #$cursor"
+                    }
+                    else -> {
+                        dotColor = if (isDark) 0xFFD4A054.toInt() else 0xFFC0862E.toInt()
+                        tvProfileSyncStatusText.text = "云端已登录 · 点按首次同步"
+                    }
                 }
-                else -> "云端已登录 · 点按首次同步"
+                btnProfileSyncNow.text = "同步"
             }
-            btnProfileSyncNow.text = "同步"
-        } else if (account.lastSyncTime > 0L) {
-            val dateStr = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(account.lastSyncTime))
-            tvProfileSyncStatusText.text = "WebDAV 同步 · $dateStr"
-            btnProfileSyncNow.text = "立即同步"
-        } else {
-            tvProfileSyncStatusText.text = "未开启云同步 · 点按登录邮箱同步"
-            btnProfileSyncNow.text = "去开启"
+            account.lastSyncTime > 0L -> {
+                dotColor = if (isDark) 0xFF63B3A3.toInt() else 0xFF2E6A5E.toInt()
+                val dateStr = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(account.lastSyncTime))
+                tvProfileSyncStatusText.text = "WebDAV · $dateStr"
+                btnProfileSyncNow.text = "立即同步"
+            }
+            else -> {
+                dotColor = ThemeHelper.resolveColor(ctx, R.attr.rtMuted)
+                tvProfileSyncStatusText.text = "未开启云同步 · 登录邮箱同步"
+                btnProfileSyncNow.text = "去开启"
+            }
+        }
+        vProfileSyncDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(dotColor)
         }
 
         if (persona != null) {
             annualPersonaPanel.visibility = View.VISIBLE
+            tvPersonaCountPill.text = "${persona.finishedBooksCount} 部"
             annualPersonaBadge.text = persona.personaTitle
-            annualPersonaDesc.text = "${persona.personaDesc}（已统计 ${persona.finishedBooksCount} 部作品）"
+            annualPersonaDesc.text = persona.personaDesc
+            annualMindprintRadar.showVertexScores = false
             annualMindprintRadar.setMindprint(persona.avgMindprint, animate = false)
+            renderPersonaMetricBars(persona.avgMindprint)
         } else {
             annualPersonaPanel.visibility = View.GONE
         }
+    }
 
-        val badges = MilestoneBadgeHelper.calculateBadges(databaseHelper)
-        val unlockedCount = badges.count { it.isUnlocked }
-        profileBadgeSummary.text = "已解锁 $unlockedCount / ${badges.size} 枚成就"
+    /** 右侧六维指标栏：按分数突出最强两项，以 Apple Health 级细进度条提升可读性与层级 */
+    private fun renderPersonaMetricBars(mindprint: BookMindprint) {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        fun dp(v: Float): Int = (v * density).toInt()
+
+        val inkColor = ThemeHelper.resolveColor(ctx, R.attr.rtInk)
+        val mutedColor = ThemeHelper.resolveColor(ctx, R.attr.rtMuted)
+        val accentText = ThemeHelper.resolveColor(ctx, R.attr.rtAccentText)
+        val trackColor = ColorUtils.setAlphaComponent(inkColor, if (ThemeHelper.isDarkMode(ctx)) 0x1F else 0x12)
+        val secondaryBarColor = ColorUtils.setAlphaComponent(inkColor, if (ThemeHelper.isDarkMode(ctx)) 0x62 else 0x4D)
+
+        val entries = listOf(
+            "思想" to mindprint.depthScore.coerceIn(0.0, 10.0),
+            "文笔" to mindprint.artistryScore.coerceIn(0.0, 10.0),
+            "情感" to mindprint.emotionScore.coerceIn(0.0, 10.0),
+            "逻辑" to mindprint.logicScore.coerceIn(0.0, 10.0),
+            "门槛" to mindprint.difficultyScore.coerceIn(0.0, 10.0),
+            "治愈" to mindprint.healingScore.coerceIn(0.0, 10.0),
+        )
+        val topThreshold = entries.map { it.second }.sortedDescending().getOrElse(1) { 10.0 }
+
+        layoutPersonaMetrics.removeAllViews()
+        entries.forEachIndexed { idx, (label, score) ->
+            val isTop = score >= topThreshold && score > 0.0
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    if (idx > 0) topMargin = dp(8f)
+                }
+            }
+
+            val topLine = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            topLine.addView(
+                TextView(ctx).apply {
+                    text = label
+                    textSize = 12.5f
+                    setTextColor(if (isTop) inkColor else mutedColor)
+                    typeface = if (isTop) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                },
+            )
+            topLine.addView(
+                TextView(ctx).apply {
+                    text = String.format(Locale.getDefault(), "%.1f", score)
+                    textSize = 13.5f
+                    fontFeatureSettings = "tnum"
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(if (isTop) accentText else inkColor)
+                },
+            )
+            row.addView(topLine)
+
+            val fraction = (score / 10.0).toFloat().coerceIn(0.05f, 1f)
+            val track = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                weightSum = 1f
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(3.5f),
+                ).apply {
+                    topMargin = dp(3.5f)
+                }
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(4f).toFloat()
+                    setColor(trackColor)
+                }
+            }
+            val barFill = View(ctx).apply {
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(4f).toFloat()
+                    setColor(if (isTop) accentText else secondaryBarColor)
+                }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, fraction)
+            }
+            val barSpacer = View(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, (1f - fraction).coerceAtLeast(0f))
+            }
+            track.addView(barFill)
+            track.addView(barSpacer)
+            row.addView(track)
+            layoutPersonaMetrics.addView(row)
+        }
     }
 
     private fun initViews(view: View) {
         profileCuratorPassCard = view.findViewById(R.id.profileCuratorPassCard)
         btnProfileAuthAction = view.findViewById(R.id.btnProfileAuthAction)
         btnProfileSyncVault = view.findViewById(R.id.btnProfileSyncVault)
+        vProfileSyncDot = view.findViewById(R.id.vProfileSyncDot)
         tvProfileSyncStatusText = view.findViewById(R.id.tvProfileSyncStatusText)
         btnProfileSyncNow = view.findViewById(R.id.btnProfileSyncNow)
 
         profileSummaryText = view.findViewById(R.id.profileSummaryText)
+        tvStatAnalyzedCount = view.findViewById(R.id.tvStatAnalyzedCount)
+        tvStatBadgeCount = view.findViewById(R.id.tvStatBadgeCount)
+        statBadgeCell = view.findViewById(R.id.statBadgeCell)
+
         annualPersonaPanel = view.findViewById(R.id.annualPersonaPanel)
+        tvPersonaCountPill = view.findViewById(R.id.tvPersonaCountPill)
         annualPersonaBadge = view.findViewById(R.id.annualPersonaBadge)
         annualPersonaDesc = view.findViewById(R.id.annualPersonaDesc)
         annualMindprintRadar = view.findViewById(R.id.annualMindprintRadar)
+        layoutPersonaMetrics = view.findViewById(R.id.layoutPersonaMetrics)
 
         profileBadgePanel = view.findViewById(R.id.profileBadgePanel)
         profileBadgeSummary = view.findViewById(R.id.profileBadgeSummary)
         profileBackupPanel = view.findViewById(R.id.profileBackupPanel)
         profileTrashPanel = view.findViewById(R.id.profileTrashPanel)
-        val profileChangelogPanel = view.findViewById<View>(R.id.profileChangelogPanel)
-        profileChangelogPanel?.setOnClickListener {
-            startActivity(com.example.readtrace.ChangelogActivity.createIntent(requireContext()))
-        }
-        bindVersionInfo(view)
 
-        listOfNotNull(btnProfileAuthAction, btnProfileSyncVault).forEach {
-            ViewAnimationHelper.attachSpringTouch(it)
+        view.findViewById<ImageView>(R.id.ivProfileAppLogo)?.apply {
+            val radiusPx = 8f * resources.displayMetrics.density
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
+                }
+            }
+            clipToOutline = true
         }
+
+        bindVersionInfo(view)
+        ViewAnimationHelper.attachSpringTouch(btnProfileAuthAction)
     }
 
-    /** v4.2.15：版本信息展示（PackageManager 读取，不依赖 BuildConfig） */
     private fun bindVersionInfo(view: View) {
         val versionText = view.findViewById<TextView>(R.id.profileVersionText)
-        // 版本演进纪要入口徽章：动态读真实 versionName，XML 里的占位文本不作真值
         val versionBadge = view.findViewById<TextView>(R.id.profileChangelogVersionBadge)
-        val aboutBadge = view.findViewById<TextView>(R.id.profileVersionBadge)
+        val footerText = view.findViewById<TextView>(R.id.profileVersionBadge)
         runCatching {
             val info = requireContext().packageManager
                 .getPackageInfo(requireContext().packageName, 0)
-            Triple("阅痕 ReadTrace v${info.versionName} · 本地存储", "v${info.versionName}", "v${info.versionName}")
-        }.onSuccess { (text, badge, abBadge) ->
-            versionText.text = text
-            versionBadge?.text = badge
-            aboutBadge?.text = abBadge
+            info.versionName.orEmpty()
+        }.onSuccess { ver ->
+            versionBadge?.text = if (ver.isNotBlank()) "v$ver" else ""
+            versionText?.text = "本地优先"
+            footerText?.text = if (ver.isNotBlank()) "阅痕 ReadTrace v$ver" else "阅痕 ReadTrace"
         }.onFailure {
-            versionText.text = "阅痕 ReadTrace · 本地存储"
+            versionText?.text = "本地优先"
+            footerText?.text = "阅痕 ReadTrace"
         }
     }
 
@@ -216,7 +369,7 @@ class ProfileFragment : Fragment() {
         btnProfileSyncVault.setOnClickListener {
             val ctx = requireContext()
             if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)) {
-                btnProfileSyncNow.text = "同步中..."
+                btnProfileSyncNow.text = "同步中…"
                 com.example.readtrace.sync.CloudSyncEngine.performSync(ctx) { result ->
                     if (isAdded) {
                         btnProfileSyncNow.text = "同步"
@@ -231,7 +384,7 @@ class ProfileFragment : Fragment() {
                 startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
                 return@setOnClickListener
             }
-            btnProfileSyncNow.text = "同步中..."
+            btnProfileSyncNow.text = "同步中…"
             com.example.readtrace.sync.WebDavSyncEngine.performSync(ctx) { result ->
                 if (isAdded) {
                     btnProfileSyncNow.text = "立即同步"
@@ -252,20 +405,20 @@ class ProfileFragment : Fragment() {
             true
         }
 
-        // 近期收藏入口
-        val profileRecentPanel = view?.findViewById<View>(R.id.profileRecentPanel)
-        profileRecentPanel?.setOnClickListener {
+        statBadgeCell.setOnClickListener {
+            startActivity(BadgesActivity.createIntent(requireContext()))
+        }
+
+        view?.findViewById<View>(R.id.profileRecentPanel)?.setOnClickListener {
             com.example.readtrace.util.HapticFeedbackEngine.lightClick(requireContext())
             startActivity(com.example.readtrace.RecentCollectionsActivity.createIntent(requireContext()))
         }
 
-        // P28 我的最爱跨媒介心选展厅
         view?.findViewById<View>(R.id.profileFavoritesPanel)?.setOnClickListener {
             com.example.readtrace.util.HapticFeedbackEngine.lightClick(requireContext())
             startActivity(com.example.readtrace.CuratorFavoritesActivity.createIntent(requireContext()))
         }
 
-        // P12 策展人年度精神年鉴入口
         view?.findViewById<View>(R.id.profileChroniclePanel)?.setOnClickListener {
             startActivity(Intent(requireContext(), com.example.readtrace.AnnualChronicleStudioActivity::class.java))
         }
@@ -282,7 +435,6 @@ class ProfileFragment : Fragment() {
             startActivity(Intent(requireContext(), TrashActivity::class.java))
         }
 
-        // 安静模式：先设状态、再挂监听，避免初始化时把偏好回写一遍
         val quietModeSwitch = view?.findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switchQuietMode)
         quietModeSwitch?.isChecked = QuietMode.isQuiet()
         quietModeSwitch?.setOnCheckedChangeListener { _, isChecked ->
@@ -291,124 +443,102 @@ class ProfileFragment : Fragment() {
 
         view?.let { setupThemeStyleSelector(it) }
 
-        val profileChangelogPanel = view?.findViewById<View>(R.id.profileChangelogPanel)
-        profileChangelogPanel?.setOnClickListener {
+        view?.findViewById<View>(R.id.profileChangelogPanel)?.setOnClickListener {
             startActivity(com.example.readtrace.ChangelogActivity.createIntent(requireContext()))
         }
 
-        val profileVersionPanel = view?.findViewById<View>(R.id.profileVersionPanel)
-        profileVersionPanel?.setOnClickListener {
+        view?.findViewById<View>(R.id.profileVersionPanel)?.setOnClickListener {
             com.example.readtrace.util.HapticFeedbackEngine.lightClick(requireContext())
             com.example.readtrace.ui.AboutAppBottomSheet.show(requireContext())
         }
-
-        listOfNotNull<View>(
-            profileRecentPanel,
-            profileBadgePanel, profileBackupPanel, profileTrashPanel,
-            profileChangelogPanel, profileVersionPanel
-        ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
     }
 
-    /** 构建并绑定 1/2/3/4 四套全局主题风格选择卡，实时预览当前日/夜间配色 */
+    /** 苹果式极简双色圆点胶囊主题切换器，替代原厚重粗框方块 */
     private fun setupThemeStyleSelector(root: View) {
-        val row = root.findViewById<android.widget.LinearLayout>(R.id.themeStyleOptionsRow) ?: return
+        val row = root.findViewById<LinearLayout>(R.id.themeStyleOptionsRow) ?: return
         val currentLabel = root.findViewById<TextView>(R.id.tvCurrentThemeStyle) ?: return
         val ctx = context ?: return
         val density = resources.displayMetrics.density
-        fun dp(v: Int): Int = (v * density).toInt()
+        fun dp(v: Float): Int = (v * density).toInt()
 
-        val activeStyle = com.example.readtrace.util.ThemeHelper.getThemeStyle(ctx)
-        val isDark = com.example.readtrace.util.ThemeHelper.isDarkMode(ctx)
-        val accentColor = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtAccent)
-        val accentTextColor = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtAccentText)
-        val mutedColor = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted)
-        val strokeIdleColor = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtGlassStroke)
-        val inputBgColor = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInputBg)
+        val activeStyle = ThemeHelper.getThemeStyle(ctx)
+        val isDark = ThemeHelper.isDarkMode(ctx)
+        val accentTextColor = ThemeHelper.resolveColor(ctx, R.attr.rtAccentText)
+        val inkColor = ThemeHelper.resolveColor(ctx, R.attr.rtInk)
+        val mutedColor = ThemeHelper.resolveColor(ctx, R.attr.rtMuted)
+        val softBgColor = ThemeHelper.resolveColor(ctx, R.attr.rtGlassSoft)
+        val cardBgColor = ThemeHelper.resolveColor(ctx, R.attr.rtGlass)
+        val hairlineColor = ThemeHelper.resolveColor(ctx, R.attr.rtDivider)
 
         currentLabel.text = activeStyle.displayName
         row.removeAllViews()
 
-        com.example.readtrace.util.AppThemeStyle.entries.forEachIndexed { idx, style ->
+        AppThemeStyle.entries.forEachIndexed { idx, style ->
             val isSelected = style == activeStyle
-            val card = android.widget.LinearLayout(ctx).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER_HORIZONTAL
+            val pill = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
                 contentDescription = style.displayName
                 tag = "theme_style_${style.id}"
-                setPadding(dp(6), dp(6), dp(6), dp(8))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(12).toFloat()
-                    setColor(if (isSelected) android.graphics.Color.argb(26, android.graphics.Color.red(accentColor), android.graphics.Color.green(accentColor), android.graphics.Color.blue(accentColor)) else inputBgColor)
-                    setStroke(dp(if (isSelected) 2 else 1), if (isSelected) accentColor else strokeIdleColor)
+                setPadding(dp(8f), dp(10f), dp(8f), dp(10f))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12f).toFloat()
+                    setColor(if (isSelected) cardBgColor else softBgColor)
+                    setStroke(dp(if (isSelected) 1.3f else 0.7f), if (isSelected) accentTextColor else hairlineColor)
                 }
-                layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) marginStart = dp(8)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx > 0) marginStart = dp(8f)
                 }
             }
 
-            // 微缩双色预览块（背景底色 + 主强调色胶囊条）
-            val swatch = android.widget.FrameLayout(ctx).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(32),
-                )
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(8).toFloat()
+            // 双色微缩圆点（底色圆 + 中心强调色圆芯）
+            val dotContainer = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(18f), dp(18f))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
                     setColor(if (isDark) style.previewNightBg else style.previewDayBg)
-                    setStroke(1, strokeIdleColor)
+                    setStroke(1, hairlineColor)
                 }
             }
-            val bar = View(ctx).apply {
-                layoutParams = android.widget.FrameLayout.LayoutParams(dp(24), dp(8), android.view.Gravity.CENTER).apply {
-                    topMargin = dp(4)
-                }
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(999).toFloat()
-                    setColor(if (isDark) style.previewNightAccent else style.previewDayAccent)
-                }
-            }
-            swatch.addView(bar)
-
-            val numView = TextView(ctx).apply {
-                text = String.format(java.util.Locale.getDefault(), "%d", style.id)
-                textSize = 13f
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setTextColor(if (isSelected) accentTextColor else com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk))
-                gravity = android.view.Gravity.CENTER
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(6) }
-            }
+            dotContainer.addView(
+                View(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(dp(8f), dp(8f), Gravity.CENTER)
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(if (isDark) style.previewNightAccent else style.previewDayAccent)
+                    }
+                },
+            )
 
             val nameView = TextView(ctx).apply {
                 text = style.shortName
-                textSize = 11f
+                textSize = 12.5f
                 maxLines = 1
-                typeface = if (isSelected) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
-                setTextColor(if (isSelected) accentTextColor else mutedColor)
-                gravity = android.view.Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginStart = dp(5f) }
+                typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (isSelected) (if (isDark) accentTextColor else inkColor) else mutedColor)
             }
 
-            card.addView(swatch)
-            card.addView(numView)
-            card.addView(nameView)
+            pill.addView(dotContainer)
+            pill.addView(nameView)
 
-            card.setOnClickListener {
+            pill.setOnClickListener {
                 com.example.readtrace.util.HapticFeedbackEngine.lightClick(ctx)
                 if (style != activeStyle) {
-                    com.example.readtrace.util.ThemeTransitionPlayer.changeStyleFromScreenCenter(requireActivity(), style)
+                    ThemeTransitionPlayer.changeStyleFromScreenCenter(requireActivity(), style)
                 }
             }
-            ViewAnimationHelper.attachSpringTouch(card, 0.94f)
-            row.addView(card)
+            ViewAnimationHelper.attachSpringTouch(pill, 0.95f)
+            row.addView(pill)
         }
     }
 
     companion object {
         private const val KEY_PROFILE_SCROLL_Y = "key_profile_scroll_y"
     }
-
 }

@@ -33,6 +33,14 @@ class MindprintRadarView @JvmOverloads constructor(
     private var compareTitle: String? = null
     private var compareMindprint: BookMindprint? = null
 
+    /** 紧凑模式（用于「我的」页双栏布局）：收窄外留白并隐藏顶点小号分值，改由旁侧指标栏清晰展示 */
+    var showVertexScores: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     private var animProgress = 1.0f
     private var animator: ValueAnimator? = null
 
@@ -259,7 +267,8 @@ class MindprintRadarView @JvmOverloads constructor(
 
         val cx = width / 2f
         val cy = height / 2f + (if (compareMindprint != null) dpToPx(8f) else 0f)
-        val maxRadius = min(width / 2f, height / 2f) - dpToPx(48f)
+        val marginPx = if (showVertexScores) dpToPx(48f) else dpToPx(26f)
+        val maxRadius = min(width / 2f, height / 2f) - marginPx
         if (maxRadius <= 0) return
 
         // 绘制图例 (若处于对比模式)
@@ -314,26 +323,34 @@ class MindprintRadarView @JvmOverloads constructor(
             val endY = (cy + maxRadius * sin(angle)).toFloat()
             canvas.drawLine(cx, cy, endX, endY, axisPaint)
 
-            val labelDistance = maxRadius + dpToPx(20f)
+            val labelDistance = maxRadius + if (showVertexScores) dpToPx(20f) else dpToPx(15f)
             val labelX = (cx + labelDistance * cos(angle)).toFloat()
             val labelY = (cy + labelDistance * sin(angle)).toFloat()
 
             val scoreStr = String.format(Locale.getDefault(), "%.1f", scores[j])
             val labelStr = dimensionLabels[j]
 
-            val yOffset = when (j) {
-                0 -> -dpToPx(4f)
-                3 -> dpToPx(6f)
-                else -> dpToPx(4f)
-            }
+            if (showVertexScores) {
+                labelPaint.textSize = dpToPx(11.5f)
+                val yOffset = when (j) {
+                    0 -> -dpToPx(4f)
+                    3 -> dpToPx(6f)
+                    else -> dpToPx(4f)
+                }
 
-            canvas.drawText(labelStr, labelX, labelY + yOffset, labelPaint)
+                canvas.drawText(labelStr, labelX, labelY + yOffset, labelPaint)
 
-            if (compScores != null) {
-                val compStr = String.format(Locale.getDefault(), "%.1f", compScores[j])
-                canvas.drawText("$scoreStr vs $compStr", labelX, labelY + yOffset + dpToPx(12f), compareScoreTextPaint)
+                if (compScores != null) {
+                    val compStr = String.format(Locale.getDefault(), "%.1f", compScores[j])
+                    canvas.drawText("$scoreStr vs $compStr", labelX, labelY + yOffset + dpToPx(12f), compareScoreTextPaint)
+                } else {
+                    canvas.drawText(scoreStr, labelX, labelY + yOffset + dpToPx(12f), scoreTextPaint)
+                }
             } else {
-                canvas.drawText(scoreStr, labelX, labelY + yOffset + dpToPx(12f), scoreTextPaint)
+                labelPaint.textSize = dpToPx(12f)
+                val fm = labelPaint.fontMetrics
+                val baseline = labelY - (fm.ascent + fm.descent) / 2f
+                canvas.drawText(labelStr, labelX, baseline, labelPaint)
             }
         }
 
