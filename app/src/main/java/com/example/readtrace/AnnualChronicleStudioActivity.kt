@@ -107,7 +107,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
 
     private fun collectStats(): ChronicleStats {
         val dbHelper = BookDatabaseHelper.getInstance(this)
-        val allBooks = dbHelper.getBooks().filter { !it.isDeleted }
+        val allBooks = dbHelper.getBooksForList()
         val prefix = "$year-"
 
         val added = allBooks.filter { it.createdAt.startsWith(prefix) }
@@ -123,9 +123,13 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
         }
 
         val tagStats = dbHelper.getAllUniqueTags()
-        val best = finished.filter { it.rating != null }
+        val bestLite = finished.filter { it.rating != null }
             .sortedByDescending { it.rating ?: Double.NEGATIVE_INFINITY }
             .take(3)
+        // 仅对榜首单条回查完整记录以保留 review 回退，避免为全库加载 description/review 长文
+        val best = bestLite.mapIndexed { idx, book ->
+            if (idx == 0 && book.shortComment.isNullOrBlank()) dbHelper.getBook(book.id) ?: book else book
+        }
 
         val monthly = IntArray(12)
         finished.forEach { book ->

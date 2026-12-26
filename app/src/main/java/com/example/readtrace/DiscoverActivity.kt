@@ -540,7 +540,7 @@ class DiscoverActivity : AppCompatActivity() {
         batchBar.visibility = View.VISIBLE
         batchButton.visibility = View.GONE
         updateBatchBar()
-        adapter.notifyDataSetChanged()
+        adapter.notifyItemRangeChanged(0, adapter.itemDataCount())
     }
 
     private fun exitSelectionMode() {
@@ -548,7 +548,7 @@ class DiscoverActivity : AppCompatActivity() {
         selectedKeys.clear()
         batchBar.visibility = View.GONE
         batchButton.visibility = View.VISIBLE
-        adapter.notifyDataSetChanged()
+        adapter.notifyItemRangeChanged(0, adapter.itemDataCount())
     }
 
     private fun toggleSelection(subject: BangumiSubject, position: Int) {
@@ -574,7 +574,7 @@ class DiscoverActivity : AppCompatActivity() {
             selectable.forEach { selectedKeys.add(keyOf(it)) }
         }
         updateBatchBar()
-        adapter.notifyDataSetChanged()
+        adapter.notifyItemRangeChanged(0, adapter.itemDataCount())
     }
 
     private fun updateBatchBar() {
@@ -904,7 +904,7 @@ class DiscoverActivity : AppCompatActivity() {
         databaseHelper.insertBook(buildImportedBook(subject, status))
         refreshExistingBooks()
         // 列表角标即时刷新
-        adapter.notifyDataSetChanged()
+        adapter.notifyItemRangeChanged(0, adapter.itemDataCount())
     }
 
     /** 导入条目 → 藏库 Book 的骨架构造（单条添加与批量纪念共用） */
@@ -943,10 +943,24 @@ class DiscoverActivity : AppCompatActivity() {
         fun itemsSnapshot(): List<BangumiSubject> = items.toList()
 
         fun submitList(newItems: List<BangumiSubject>) {
+            val oldItems = items.toList()
+            if (footerState != FOOTER_NONE) {
+                footerState = FOOTER_NONE
+                notifyItemRemoved(oldItems.size)
+            }
+            val diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                object : androidx.recyclerview.widget.DiffUtil.Callback() {
+                    override fun getOldListSize(): Int = oldItems.size
+                    override fun getNewListSize(): Int = newItems.size
+                    override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                        keyOf(oldItems[oldItemPosition]) == keyOf(newItems[newItemPosition])
+                    override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                        oldItems[oldItemPosition] == newItems[newItemPosition]
+                },
+            )
             items.clear()
             items.addAll(newItems)
-            footerState = FOOTER_NONE
-            notifyDataSetChanged()
+            diff.dispatchUpdatesTo(this)
         }
 
         /** v4.2.23 分页追加：只在尾部插入新条目，不重建整表 */
@@ -960,8 +974,14 @@ class DiscoverActivity : AppCompatActivity() {
         /** 页脚态切换：NONE=无页脚，LOADING=加载中，END=没有更多 */
         fun setFooterState(state: Int) {
             if (footerState == state) return
+            val hadFooter = footerState != FOOTER_NONE
+            val willHaveFooter = state != FOOTER_NONE
             footerState = state
-            notifyDataSetChanged()
+            when {
+                !hadFooter && willHaveFooter -> notifyItemInserted(items.size)
+                hadFooter && !willHaveFooter -> notifyItemRemoved(items.size)
+                hadFooter && willHaveFooter -> notifyItemChanged(items.size)
+            }
         }
 
         fun itemDataCount(): Int = items.size

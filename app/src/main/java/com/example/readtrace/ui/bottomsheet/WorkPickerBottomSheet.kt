@@ -206,9 +206,20 @@ class WorkPickerBottomSheet : BottomSheetDialogFragment() {
         private val items = mutableListOf<Book>()
 
         fun submitList(newItems: List<Book>) {
+            val oldItems = items.toList()
+            val diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                object : androidx.recyclerview.widget.DiffUtil.Callback() {
+                    override fun getOldListSize(): Int = oldItems.size
+                    override fun getNewListSize(): Int = newItems.size
+                    override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                        oldItems[oldItemPosition].id == newItems[newItemPosition].id
+                    override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                        oldItems[oldItemPosition] == newItems[newItemPosition]
+                },
+            )
             items.clear()
             items.addAll(newItems)
-            notifyDataSetChanged()
+            diff.dispatchUpdatesTo(this)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): WorkViewHolder {

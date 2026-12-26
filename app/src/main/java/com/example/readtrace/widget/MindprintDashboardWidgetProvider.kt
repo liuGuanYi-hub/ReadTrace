@@ -60,7 +60,7 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
 
     private fun updateAllWidgets(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val databaseHelper = BookDatabaseHelper.getInstance(context)
-        val allBooks = databaseHelper.getBooks()
+        val allBooks = databaseHelper.getBooksForList()
 
         // 每半小时轮换一次双生共鸣卡片与当前在读书籍
         val rotationSlot = ((System.currentTimeMillis() / (1000 * 60 * 30)) % (classicTwinPairs.size + 1)).toInt()
@@ -101,9 +101,14 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
             if (singleBook != null) {
                 singleMindprint = databaseHelper.getMindprint(singleBook.id)
                 val bookNotes = databaseHelper.getNotes(singleBook.id)
+                val fullSingleBook = if (singleBook.shortComment.isNullOrBlank()) {
+                    databaseHelper.getBook(singleBook.id) ?: singleBook
+                } else {
+                    singleBook
+                }
                 singleQuote = bookNotes.firstOrNull()?.content
-                    ?: singleBook.shortComment?.takeIf { it.isNotBlank() }
-                    ?: singleBook.review?.takeIf { it.isNotBlank() }
+                    ?: fullSingleBook.shortComment?.takeIf { it.isNotBlank() }
+                    ?: fullSingleBook.review?.takeIf { it.isNotBlank() }
                     ?: "“给岁月以文明，而不是给文明以岁月。”"
             }
         }

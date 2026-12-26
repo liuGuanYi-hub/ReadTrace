@@ -3,9 +3,6 @@
     <issue id="OldTargetApi" message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details." errorLine1="        targetSdk = 36" errorLine2="        ~~~~~~~~~~~~~~">
         <location file="build.gradle.kts" line="38" column="9" />
     </issue>
-    <issue id="RemoteViewLayout" message="`@layout/widget_daily_quote_2x2` includes views not allowed in a `RemoteView`: View" errorLine1="            val views = RemoteViews(context.packageName, R.layout.widget_daily_quote_2x2)" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/DailyQuoteWidgetProvider.kt" line="46" column="25" />
-    </issue>
     <issue id="InflateParams" message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout's root element)" errorLine1="        val view = LayoutInflater.from(context).inflate(R.layout.layout_dialog_about, null)" errorLine2="                                                                                      ~~~~">
         <location file="src/main/java/com/example/readtrace/ui/AboutAppBottomSheet.kt" line="25" column="87" />
     </issue>
@@ -65,39 +62,6 @@
     </issue>
     <issue id="DataExtractionRules" message="The attribute `android:allowBackup` is deprecated from Android 12 and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures backups and device transfers on Android 12 and higher." errorLine1="        android:allowBackup=&quot;false&quot;" errorLine2="                             ~~~~~">
         <location file="src/main/AndroidManifest.xml" line="13" column="30" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="            notifyDataSetChanged()" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/CoverGalleryActivity.kt" line="231" column="13" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="            notifyDataSetChanged()" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/CuratorFavoritesActivity.kt" line="278" column="13" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="        adapter.notifyDataSetChanged()" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/DiscoverActivity.kt" line="540" column="9" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="        adapter.notifyDataSetChanged()" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/DiscoverActivity.kt" line="548" column="9" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="        adapter.notifyDataSetChanged()" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/DiscoverActivity.kt" line="574" column="9" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="        adapter.notifyDataSetChanged()" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/DiscoverActivity.kt" line="904" column="9" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="            notifyDataSetChanged()" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/DiscoverActivity.kt" line="946" column="13" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="            notifyDataSetChanged()" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/DiscoverActivity.kt" line="961" column="13" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="            notifyDataSetChanged()" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/ui/bottomsheet/WorkPickerBottomSheet.kt" line="210" column="13" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="                adapter.notifyDataSetChanged()" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/ui/dialog/WorkPickerDialog.kt" line="83" column="17" />
-    </issue>
-    <issue id="NotifyDataSetChanged" message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort." errorLine1="            notifyDataSetChanged()" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/ui/dialog/WorkPickerDialog.kt" line="162" column="13" />
     </issue>
     <issue id="ObsoleteSdkInt" message="Unnecessary; `SDK_INT` is always &gt;= 31" errorLine1="                if (android.os.Build.VERSION.SDK_INT &gt;= android.os.Build.VERSION_CODES.Q) {" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/AnnualChronicleStudioActivity.kt" line="336" column="21" />

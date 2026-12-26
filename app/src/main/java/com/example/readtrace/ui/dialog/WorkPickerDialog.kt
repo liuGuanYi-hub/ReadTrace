@@ -80,7 +80,8 @@ object WorkPickerDialog {
                 } else {
                     selectedBookIds.add(book.id)
                 }
-                adapter.notifyDataSetChanged()
+                val pos = displayList.indexOfFirst { it.id == book.id }
+                if (pos >= 0) adapter.notifyItemChanged(pos)
                 updateConfirmButtonText()
             }
         )
@@ -158,8 +159,19 @@ object WorkPickerDialog {
     ) : RecyclerView.Adapter<WorkPickerAdapter.ViewHolder>() {
 
         fun updateItems(newItems: List<Book>) {
+            val oldItems = items
+            val diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                object : androidx.recyclerview.widget.DiffUtil.Callback() {
+                    override fun getOldListSize(): Int = oldItems.size
+                    override fun getNewListSize(): Int = newItems.size
+                    override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                        oldItems[oldItemPosition].id == newItems[newItemPosition].id
+                    override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                        oldItems[oldItemPosition] == newItems[newItemPosition]
+                },
+            )
             items = newItems
-            notifyDataSetChanged()
+            diff.dispatchUpdatesTo(this)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {

@@ -381,7 +381,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
         val tagCountMap = mutableMapOf<String, Int>()
         // 年份类标签（如「2024年」）与「待看清单」（愿望单/想读状态已承载）不入标签统计
         val yearTagRegex = Regex("^\\d{4}年?$")
-        val books = getBooks()
+        val books = getBooksForList()
         books.forEach { book ->
             book.tags.forEach { tag ->
                 val clean = tag.trim()
