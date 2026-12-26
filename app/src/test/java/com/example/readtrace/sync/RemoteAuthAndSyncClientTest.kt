@@ -1,0 +1,116 @@
+package com.example.readtrace.sync
+
+import com.example.readtrace.auth.HttpRemoteAuthProvider
+import com.example.readtrace.auth.RemoteAuthProvider
+import com.example.readtrace.model.AuthStatus
+import com.sun.net.httpserver.HttpServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.net.InetSocketAddress
+import java.nio.charset.StandardCharsets
+
+class RemoteAuthAndSyncClientTest {
+
+    private lateinit var server: HttpServer
+    private lateinit var baseUrl: String
+
+    @Before
+    fun setUp() {
+        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/auth/otp/send") { ex ->
+            val body = """{"sent":true,"cooldownSeconds":60,"expiresInSeconds":300}""".toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/auth/otp/verify") { ex ->
+            val body = """{"accessToken":"acc-1","refreshToken":"ref-1","expiresInSeconds":604800,"refreshExpiresInSeconds":2592000,"user":{"id":7,"email":"u@example.com","createdAtEpochMs":1000}}"""
+                .toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/auth/account") { ex ->
+            assertEquals("DELETE", ex.requestMethod)
+            assertEquals("Bearer acc-1", ex.requestHeaders.getFirst("Authorization"))
+            val body = """{"deleted":true}""".toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/sync/push") { ex ->
+            assertEquals("Bearer acc-1", ex.requestHeaders.getFirst("Authorization"))
+            val body = """
+                {
+                  "accepted":[{"entityType":"books","syncId":"b-1","rev":2,"seq":10,"updatedAtEpochMs":2000,"deletedAtEpochMs":null,"payload":{"title":"沙丘"}}],
+                  "conflicts":[{"reason":"REV_MISMATCH","serverRecord":{"entityType":"notes","syncId":"n-1","rev":4,"seq":9,"updatedAtEpochMs":3000,"deletedAtEpochMs":3000,"payload":{}}}],
+                  "serverCursor":10
+                }
+            """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/sync/pull") { ex ->
+            val body = """
+                {
+                  "changes":[{"entityType":"books","syncId":"b-1","rev":2,"seq":10,"updatedAtEpochMs":2000,"deletedAtEpochMs":null,"payload":{"title":"沙丘"}}],
+                  "nextCursor":10,
+                  "hasMore":false
+                }
+            """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.start()
+        baseUrl = "http://127.0.0.1:${server.address.port}"
+    }
+
+    @After
+    fun tearDown() {
+        server.stop(0)
+    }
+
+    @Test
+    fun authProviderHandlesOtpVerifyAndDeleteAccount() {
+        val provider = HttpRemoteAuthProvider(baseUrl)
+        val otp = provider.requestEmailOtp("u@example.com") as RemoteAuthProvider.Result.Success
+        assertTrue(otp.data.sent)
+        assertEquals(60L, otp.data.cooldownSeconds)
+
+        val session = provider.verifyEmailOtp("u@example.com", "123456", "TestDevice") as RemoteAuthProvider.Result.Success
+        assertEquals(AuthStatus.AUTHENTICATED, session.data.status)
+        assertEquals("acc-1", session.data.token)
+        assertEquals("CLOUD-7", session.data.account?.userId)
+
+        val del = provider.deleteAccount("acc-1")
+        assertTrue(del is RemoteAuthProvider.Result.Success)
+    }
+
+    @Test
+    fun syncClientParsesAcceptedConflictsAndPullPagination() {
+        val client = RemoteSyncClient(baseUrl)
+        val push = client.push(
+            "acc-1",
+            cursor = 8L,
+            changes = listOf(
+                RemoteSyncClient.PushChange("books", "b-1", 1L, 2000L, null, """{"title":"沙丘"}"""),
+            ),
+        ) as RemoteSyncClient.Result.Success
+        assertEquals(10L, push.data.serverCursor)
+        assertEquals(1, push.data.accepted.size)
+        assertEquals(2L, push.data.accepted[0].record.rev)
+        assertEquals(1, push.data.conflicts.size)
+        assertTrue(push.data.conflicts[0].serverRecord.record.isTombstone)
+
+        val pull = client.pull("acc-1", cursor = 0L, limit = 100) as RemoteSyncClient.Result.Success
+        assertFalse(pull.data.hasMore)
+        assertEquals(10L, pull.data.nextCursor)
+        assertEquals("b-1", pull.data.changes.first().record.syncId)
+    }
+}
