@@ -28,6 +28,44 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
+        <LinearLayout
+            android:id="@+id/bookGridCoverPlaceholder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/bookGridCoverMonogram"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:alpha="0.72"
+                android:fontFamily="serif"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/rtInk"
+                android:textSize="38sp"
+                android:textStyle="bold"
+                tools:text="海" />
+
+            <TextView
+                android:id="@+id/bookGridCoverTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:gravity="center"
+                android:maxLines="2"
+                android:textColor="?attr/rtMuted"
+                android:textSize="11.5sp"
+                tools:text="海边的卡夫卡" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/bookGridMediaBadge"
             android:layout_width="wrap_content"

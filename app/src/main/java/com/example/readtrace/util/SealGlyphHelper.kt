@@ -28,4 +28,13 @@ object SealGlyphHelper {
         val trimmed = rawAvatar.trim()
         return if (trimmed.isEmpty() || containsColorfulEmoji(trimmed)) fallback else trimmed
     }
+
+    /** 封面占位印记：跳过前导引号/书名号等标点取首字，无有效字符时回退媒介印记 */
+    fun resolveCoverMonogram(title: String, mediaFallback: String): String {
+        val first = title.trim().firstOrNull { it.isLetterOrDigit() }
+        return when {
+            first != null -> first.uppercaseChar().toString()
+            else -> mediaFallback.trim().take(1).ifEmpty { "阅" }
+        }
+    }
 }

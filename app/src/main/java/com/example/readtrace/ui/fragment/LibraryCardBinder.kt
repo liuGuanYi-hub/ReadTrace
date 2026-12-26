@@ -11,6 +11,7 @@ import com.example.readtrace.R
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.MediaType
 import com.example.readtrace.util.CoverImageHelper
+import com.example.readtrace.util.SealGlyphHelper
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.SwipeableActionLayout
 import java.text.DecimalFormat
@@ -50,7 +51,11 @@ internal object LibraryCardBinder {
         }
         val card = LayoutInflater.from(context).inflate(R.layout.item_book_card, swipeLayout, false)
         val coverImageView = card.findViewById<ImageView>(R.id.bookCardCoverImage)
-        CoverImageHelper.loadCover(coverImageView, book.coverUrl)
+        val coverPlaceholder = card.findViewById<View>(R.id.bookCardCoverPlaceholder)
+        card.findViewById<TextView>(R.id.bookCardCoverMonogram).text =
+            SealGlyphHelper.resolveCoverMonogram(book.title, book.mediaType.emoji)
+        card.findViewById<TextView>(R.id.bookCardCoverMediaLabel).text = book.mediaType.displayName
+        CoverImageHelper.loadCover(coverImageView, book.coverUrl, placeholderView = coverPlaceholder)
 
         card.findViewById<TextView>(R.id.bookCardTitle).text = book.title
         card.findViewById<TextView>(R.id.bookCardAuthor).text = book.author ?: context.getString(R.string.unknown_author)
@@ -146,7 +151,11 @@ internal object LibraryCardBinder {
     ): View {
         val card = LayoutInflater.from(context).inflate(R.layout.item_book_grid_card, parent, false)
         val coverImg = card.findViewById<ImageView>(R.id.bookGridCoverImage)
-        CoverImageHelper.loadCover(coverImg, book.coverUrl)
+        val coverPlaceholder = card.findViewById<View>(R.id.bookGridCoverPlaceholder)
+        card.findViewById<TextView>(R.id.bookGridCoverMonogram).text =
+            SealGlyphHelper.resolveCoverMonogram(book.title, book.mediaType.emoji)
+        card.findViewById<TextView>(R.id.bookGridCoverTitle).text = book.title
+        CoverImageHelper.loadCover(coverImg, book.coverUrl, placeholderView = coverPlaceholder)
 
         card.findViewById<TextView>(R.id.bookGridMediaBadge).text = book.mediaType.emoji
         val statusPill = card.findViewById<TextView>(R.id.bookGridStatusPill)

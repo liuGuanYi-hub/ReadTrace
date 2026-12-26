@@ -33,6 +33,44 @@
             android:scaleType="centerCrop"
             android:visibility="gone"
             tools:visibility="visible" />
+
+        <LinearLayout
+            android:id="@+id/bookCardCoverPlaceholder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:orientation="vertical"
+            android:padding="6dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/bookCardCoverMonogram"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:alpha="0.72"
+                android:fontFamily="serif"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/rtInk"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                tools:text="海" />
+
+            <TextView
+                android:id="@+id/bookCardCoverMediaLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.08"
+                android:maxLines="1"
+                android:textColor="?attr/rtMuted"
+                android:textSize="10sp"
+                tools:text="书籍" />
+        </LinearLayout>
     </FrameLayout>
 
     <LinearLayout
