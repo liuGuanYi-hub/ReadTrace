@@ -36,42 +36,61 @@ import com.example.readtrace.util.ThemeHelper
 import com.example.readtrace.util.ViewAnimationHelper
 import com.example.readtrace.widget.CuratorPassCardView
 import com.example.readtrace.widget.OtpInputView
+import com.example.readtrace.widget.SealStampView
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * 云端账号与增量同步控制台（遵循 `DESIGN.md` 动态主题 Token 与零双重内边距规范）。
+ * 云端账号与增量同步控制台（遵循 `DESIGN.md` 素墨温纸 / 曜炭古铜 v3 规范）。
  *
- * 覆盖：邮箱验证码 / 密码登录 / 邀请码注册、冷启动唤醒提示、通行证资料编辑、
- * 登录设备列表与下线、设置或修改密码、退出与注销。
+ * 默认展示「密码登录」（个人自用免域名验信），「验证码登录」为第二下划线 Tab，
+ * 「凭邀请码开通」与后端连接/冷启动检测均收口为低干扰次级入口与底部弹窗。
  */
 class CloudAuthActivity : AppCompatActivity() {
 
+    private lateinit var tvTopBarTitle: TextView
+    private lateinit var btnToggleConnDrawer: View
+    private lateinit var vConnStatusDot: View
+    private lateinit var tvCloudConnSummary: TextView
+
+    private lateinit var spacerAuthTop: View
+    private lateinit var spacerAuthBottom: View
+    private lateinit var layoutAuthHero: View
+    private lateinit var authSealStamp: SealStampView
+    private lateinit var tvCloudCardTitle: TextView
+    private lateinit var tvCloudCardSubtitle: TextView
     private lateinit var tvCloudStatusBanner: TextView
+    private lateinit var layoutAuthFooter: View
 
     // 未登录视图
     private lateinit var layoutCloudLoginSection: LinearLayout
-    private lateinit var tvCloudCardTitle: TextView
-    private lateinit var tvCloudCardSubtitle: TextView
-    private lateinit var tabCloudOtp: TextView
-    private lateinit var tabCloudPassword: TextView
-    private lateinit var tabCloudRegister: TextView
-    private lateinit var panelCloudOtp: LinearLayout
+    private lateinit var layoutAuthTabRow: View
+    private lateinit var tabCloudPassword: View
+    private lateinit var tvTabPassword: TextView
+    private lateinit var indicatorTabPassword: View
+    private lateinit var tabCloudOtp: View
+    private lateinit var tvTabOtp: TextView
+    private lateinit var indicatorTabOtp: View
     private lateinit var panelCloudPassword: LinearLayout
+    private lateinit var panelCloudOtp: LinearLayout
     private lateinit var panelCloudRegister: LinearLayout
-
-    private lateinit var etCloudEmail: EditText
-    private lateinit var btnCloudSendOtp: TextView
-    private lateinit var layoutCloudOtpSection: LinearLayout
-    private lateinit var cloudOtpInputView: OtpInputView
-    private lateinit var btnCloudVerifyLogin: TextView
+    private lateinit var layoutRegToggleFooter: View
+    private lateinit var btnOpenRegisterPanel: TextView
+    private lateinit var btnBackToLoginFromReg: TextView
 
     private lateinit var etPwEmail: EditText
     private lateinit var etPwPassword: EditText
     private lateinit var btnTogglePwLoginEye: ImageView
     private lateinit var btnCloudPwLogin: TextView
     private lateinit var btnForgotPwHint: TextView
+
+    private lateinit var etCloudEmail: EditText
+    private lateinit var btnCloudSendOtp: TextView
+    private lateinit var layoutCloudOtpSection: LinearLayout
+    private lateinit var cloudOtpInputView: OtpInputView
+    private lateinit var btnCloudVerifyLogin: TextView
 
     private lateinit var etRegInvite: EditText
     private lateinit var etRegNickname: EditText
@@ -80,13 +99,6 @@ class CloudAuthActivity : AppCompatActivity() {
     private lateinit var btnToggleRegPwEye: ImageView
     private lateinit var btnCloudRegister: TextView
 
-    private lateinit var btnToggleConnDrawer: View
-    private lateinit var tvCloudConnSummary: TextView
-    private lateinit var tvCloudConnActionLabel: TextView
-    private lateinit var layoutCloudConnDrawer: LinearLayout
-    private lateinit var etCloudBaseUrl: EditText
-    private lateinit var btnCloudWakeUp: TextView
-    private lateinit var tvCloudWakeStatus: TextView
     private lateinit var btnOpenLocalCuratorAuth: TextView
 
     // 已登录视图
@@ -109,7 +121,9 @@ class CloudAuthActivity : AppCompatActivity() {
     private lateinit var btnCloudLogout: TextView
     private lateinit var btnCloudDeleteAccount: TextView
 
-    private var activeTab: Int = TAB_OTP
+    private var activeTab: Int = TAB_PASSWORD
+    private var connSheet: BottomSheetDialog? = null
+    private var lastHealthOk: Boolean? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private var countdownTimer: CountDownTimer? = null
@@ -122,7 +136,7 @@ class CloudAuthActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_cloud_auth)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.cloudAuthRoot)) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.cloudAuthInsetContainer)) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
@@ -131,35 +145,52 @@ class CloudAuthActivity : AppCompatActivity() {
         FloatingBack.install(this, lightInDayMode = true)
         initViews()
         bindListeners()
-        switchAuthTab(TAB_OTP)
+        switchAuthTab(TAB_PASSWORD)
         renderState()
         restoreCooldownIfNeeded()
     }
 
     private fun initViews() {
-        tvCloudStatusBanner = findViewById(R.id.tvCloudStatusBanner)
+        tvTopBarTitle = findViewById(R.id.tvTopBarTitle)
+        btnToggleConnDrawer = findViewById(R.id.btnToggleConnDrawer)
+        vConnStatusDot = findViewById(R.id.vConnStatusDot)
+        tvCloudConnSummary = findViewById(R.id.tvCloudConnSummary)
 
-        layoutCloudLoginSection = findViewById(R.id.layoutCloudLoginSection)
+        spacerAuthTop = findViewById(R.id.spacerAuthTop)
+        spacerAuthBottom = findViewById(R.id.spacerAuthBottom)
+        layoutAuthHero = findViewById(R.id.layoutAuthHero)
+        authSealStamp = findViewById(R.id.authSealStamp)
         tvCloudCardTitle = findViewById(R.id.tvCloudCardTitle)
         tvCloudCardSubtitle = findViewById(R.id.tvCloudCardSubtitle)
-        tabCloudOtp = findViewById(R.id.tabCloudOtp)
-        tabCloudPassword = findViewById(R.id.tabCloudPassword)
-        tabCloudRegister = findViewById(R.id.tabCloudRegister)
-        panelCloudOtp = findViewById(R.id.panelCloudOtp)
-        panelCloudPassword = findViewById(R.id.panelCloudPassword)
-        panelCloudRegister = findViewById(R.id.panelCloudRegister)
+        tvCloudStatusBanner = findViewById(R.id.tvCloudStatusBanner)
+        layoutAuthFooter = findViewById(R.id.layoutAuthFooter)
 
-        etCloudEmail = findViewById(R.id.etCloudEmail)
-        btnCloudSendOtp = findViewById(R.id.btnCloudSendOtp)
-        layoutCloudOtpSection = findViewById(R.id.layoutCloudOtpSection)
-        cloudOtpInputView = findViewById(R.id.cloudOtpInputView)
-        btnCloudVerifyLogin = findViewById(R.id.btnCloudVerifyLogin)
+        layoutCloudLoginSection = findViewById(R.id.layoutCloudLoginSection)
+        layoutAuthTabRow = findViewById(R.id.layoutAuthTabRow)
+        tabCloudPassword = findViewById(R.id.tabCloudPassword)
+        tvTabPassword = findViewById(R.id.tvTabPassword)
+        indicatorTabPassword = findViewById(R.id.indicatorTabPassword)
+        tabCloudOtp = findViewById(R.id.tabCloudOtp)
+        tvTabOtp = findViewById(R.id.tvTabOtp)
+        indicatorTabOtp = findViewById(R.id.indicatorTabOtp)
+        panelCloudPassword = findViewById(R.id.panelCloudPassword)
+        panelCloudOtp = findViewById(R.id.panelCloudOtp)
+        panelCloudRegister = findViewById(R.id.panelCloudRegister)
+        layoutRegToggleFooter = findViewById(R.id.layoutRegToggleFooter)
+        btnOpenRegisterPanel = findViewById(R.id.btnOpenRegisterPanel)
+        btnBackToLoginFromReg = findViewById(R.id.btnBackToLoginFromReg)
 
         etPwEmail = findViewById(R.id.etPwEmail)
         etPwPassword = findViewById(R.id.etPwPassword)
         btnTogglePwLoginEye = findViewById(R.id.btnTogglePwLoginEye)
         btnCloudPwLogin = findViewById(R.id.btnCloudPwLogin)
         btnForgotPwHint = findViewById(R.id.btnForgotPwHint)
+
+        etCloudEmail = findViewById(R.id.etCloudEmail)
+        btnCloudSendOtp = findViewById(R.id.btnCloudSendOtp)
+        layoutCloudOtpSection = findViewById(R.id.layoutCloudOtpSection)
+        cloudOtpInputView = findViewById(R.id.cloudOtpInputView)
+        btnCloudVerifyLogin = findViewById(R.id.btnCloudVerifyLogin)
 
         etRegInvite = findViewById(R.id.etRegInvite)
         etRegNickname = findViewById(R.id.etRegNickname)
@@ -168,13 +199,6 @@ class CloudAuthActivity : AppCompatActivity() {
         btnToggleRegPwEye = findViewById(R.id.btnToggleRegPwEye)
         btnCloudRegister = findViewById(R.id.btnCloudRegister)
 
-        btnToggleConnDrawer = findViewById(R.id.btnToggleConnDrawer)
-        tvCloudConnSummary = findViewById(R.id.tvCloudConnSummary)
-        tvCloudConnActionLabel = findViewById(R.id.tvCloudConnActionLabel)
-        layoutCloudConnDrawer = findViewById(R.id.layoutCloudConnDrawer)
-        etCloudBaseUrl = findViewById(R.id.etCloudBaseUrl)
-        btnCloudWakeUp = findViewById(R.id.btnCloudWakeUp)
-        tvCloudWakeStatus = findViewById(R.id.tvCloudWakeStatus)
         btnOpenLocalCuratorAuth = findViewById(R.id.btnOpenLocalCuratorAuth)
 
         layoutCloudLoggedInSection = findViewById(R.id.layoutCloudLoggedInSection)
@@ -196,35 +220,27 @@ class CloudAuthActivity : AppCompatActivity() {
         btnCloudLogout = findViewById(R.id.btnCloudLogout)
         btnCloudDeleteAccount = findViewById(R.id.btnCloudDeleteAccount)
 
-        val currentUrl = CloudAuthManager.activeBaseUrl(this)
-        etCloudBaseUrl.setText(currentUrl)
-        updateConnSummary(currentUrl)
-        if (!BuildConfig.DEBUG && currentUrl.isNotEmpty()) {
-            // 正式包已内置线上地址时，不向普通用户暴露域名编辑框，仅保留服务唤醒检测
-            etCloudBaseUrl.visibility = View.GONE
-            tvCloudConnSummary.text = "云端同步服务"
-            tvCloudConnActionLabel.text = "服务检测"
-        } else if (currentUrl.isEmpty()) {
-            layoutCloudConnDrawer.visibility = View.VISIBLE
-        }
+        authSealStamp.bind("阅", SealStampView.Tier.BRONZE, unlocked = true)
+        updateConnSummary(CloudAuthManager.activeBaseUrl(this))
 
         val lastEmail = CloudAuthManager.lastInputEmail(this)
         if (lastEmail.isNotEmpty()) {
-            etCloudEmail.setText(lastEmail)
             etPwEmail.setText(lastEmail)
+            etCloudEmail.setText(lastEmail)
             etRegEmail.setText(lastEmail)
         }
 
         listOf(
-            btnCloudSendOtp, btnCloudVerifyLogin, btnCloudPwLogin, btnCloudRegister,
-            btnCloudWakeUp, btnCloudSyncNow, btnCloudSaveProfile, btnCloudSavePassword, btnCloudLogout,
+            btnToggleConnDrawer, btnCloudSendOtp, btnCloudVerifyLogin, btnCloudPwLogin,
+            btnCloudRegister, btnCloudSyncNow, btnCloudSaveProfile, btnCloudSavePassword, btnCloudLogout,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
     }
 
     private fun bindListeners() {
-        tabCloudOtp.setOnClickListener { switchAuthTab(TAB_OTP) }
         tabCloudPassword.setOnClickListener { switchAuthTab(TAB_PASSWORD) }
-        tabCloudRegister.setOnClickListener { switchAuthTab(TAB_REGISTER) }
+        tabCloudOtp.setOnClickListener { switchAuthTab(TAB_OTP) }
+        btnOpenRegisterPanel.setOnClickListener { switchAuthTab(TAB_REGISTER) }
+        btnBackToLoginFromReg.setOnClickListener { switchAuthTab(TAB_PASSWORD) }
 
         bindPasswordToggle(etPwPassword, btnTogglePwLoginEye)
         bindPasswordToggle(etRegPassword, btnToggleRegPwEye)
@@ -241,28 +257,10 @@ class CloudAuthActivity : AppCompatActivity() {
             startActivity(Intent(this, CuratorAuthActivity::class.java))
         }
 
-        btnToggleConnDrawer.setOnClickListener {
-            layoutCloudConnDrawer.visibility =
-                if (layoutCloudConnDrawer.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-        }
-
-        btnCloudWakeUp.setOnClickListener {
-            if (!saveUrlFromInput()) return@setOnClickListener
-            setActionEnabled(btnCloudWakeUp, false)
-            tvCloudWakeStatus.text = "检测中…"
-            startWakeHintTimer()
-            CloudAuthManager.healthCheck(this) { ok, msg, elapsedMs ->
-                stopWakeHintTimer()
-                if (isFinishing || isDestroyed) return@healthCheck
-                setActionEnabled(btnCloudWakeUp, true)
-                val sec = String.format(Locale.getDefault(), "%.1f", elapsedMs / 1000.0)
-                tvCloudWakeStatus.text = if (ok) "$msg · ${sec}s" else msg
-                showBanner(if (ok) "云端服务已就绪（耗时 ${sec}s）" else msg, isError = !ok)
-            }
-        }
+        btnToggleConnDrawer.setOnClickListener { showConnectionSheet() }
 
         btnCloudSendOtp.setOnClickListener {
-            if (!saveUrlFromInput()) return@setOnClickListener
+            if (!ensureServerConfigured()) return@setOnClickListener
             val email = etCloudEmail.text.toString().trim()
             if (email.isEmpty() || !email.contains('@')) {
                 showBanner("请填写有效的邮箱地址", isError = true)
@@ -302,7 +300,7 @@ class CloudAuthActivity : AppCompatActivity() {
         }
 
         btnCloudPwLogin.setOnClickListener {
-            if (!saveUrlFromInput()) return@setOnClickListener
+            if (!ensureServerConfigured()) return@setOnClickListener
             val email = etPwEmail.text.toString().trim()
             val password = etPwPassword.text.toString()
             if (!email.contains('@') || password.isEmpty()) {
@@ -325,7 +323,7 @@ class CloudAuthActivity : AppCompatActivity() {
         }
 
         btnCloudRegister.setOnClickListener {
-            if (!saveUrlFromInput()) return@setOnClickListener
+            if (!ensureServerConfigured()) return@setOnClickListener
             val invite = etRegInvite.text.toString().trim()
             val nickname = etRegNickname.text.toString().trim().ifEmpty { null }
             val email = etRegEmail.text.toString().trim()
@@ -350,7 +348,7 @@ class CloudAuthActivity : AppCompatActivity() {
         }
 
         btnCloudSyncNow.setOnClickListener {
-            if (!saveUrlFromInput()) return@setOnClickListener
+            if (!ensureServerConfigured()) return@setOnClickListener
             triggerSync()
         }
 
@@ -435,49 +433,156 @@ class CloudAuthActivity : AppCompatActivity() {
 
     private fun switchAuthTab(tab: Int) {
         val currentEmail = when (activeTab) {
-            TAB_PASSWORD -> etPwEmail.text.toString().trim()
+            TAB_OTP -> etCloudEmail.text.toString().trim()
             TAB_REGISTER -> etRegEmail.text.toString().trim()
-            else -> etCloudEmail.text.toString().trim()
+            else -> etPwEmail.text.toString().trim()
         }
         if (currentEmail.isNotEmpty()) {
-            listOf(etCloudEmail, etPwEmail, etRegEmail).forEach { field ->
+            listOf(etPwEmail, etCloudEmail, etRegEmail).forEach { field ->
                 if (field.text.toString().trim() != currentEmail) field.setText(currentEmail)
             }
         }
         activeTab = tab
 
-        val activeBg = GradientDrawable().apply {
-            cornerRadius = dp(10).toFloat()
-            setColor(ThemeHelper.resolveColor(this@CloudAuthActivity, R.attr.rtGlass))
-        }
         val activeInk = ThemeHelper.resolveColor(this, R.attr.rtInk)
         val mutedInk = ThemeHelper.resolveColor(this, R.attr.rtMuted)
 
-        listOf(tabCloudOtp to TAB_OTP, tabCloudPassword to TAB_PASSWORD, tabCloudRegister to TAB_REGISTER).forEach { (view, id) ->
-            val selected = id == tab
-            view.background = if (selected) activeBg else null
-            view.setTextColor(if (selected) activeInk else mutedInk)
-            view.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        }
-        panelCloudOtp.visibility = if (tab == TAB_OTP) View.VISIBLE else View.GONE
-        panelCloudPassword.visibility = if (tab == TAB_PASSWORD) View.VISIBLE else View.GONE
-        panelCloudRegister.visibility = if (tab == TAB_REGISTER) View.VISIBLE else View.GONE
+        val pwActive = tab == TAB_PASSWORD
+        val otpActive = tab == TAB_OTP
+        val regActive = tab == TAB_REGISTER
 
-        when (tab) {
-            TAB_PASSWORD -> {
-                tvCloudCardTitle.text = "登录阅痕"
-                tvCloudCardSubtitle.text = "使用邮箱与已设置的密码登录"
-            }
-            TAB_REGISTER -> {
-                tvCloudCardTitle.text = "注册阅痕"
-                tvCloudCardSubtitle.text = "凭内测邀请码创建并同步云端账号"
-            }
-            else -> {
-                tvCloudCardTitle.text = "登录阅痕"
-                tvCloudCardSubtitle.text = "未注册邮箱将自动创建云端账号"
-            }
+        layoutAuthTabRow.visibility = if (regActive) View.GONE else View.VISIBLE
+        layoutRegToggleFooter.visibility = if (regActive) View.GONE else View.VISIBLE
+
+        panelCloudPassword.visibility = if (pwActive) View.VISIBLE else View.GONE
+        panelCloudOtp.visibility = if (otpActive) View.VISIBLE else View.GONE
+        panelCloudRegister.visibility = if (regActive) View.VISIBLE else View.GONE
+
+        tvTabPassword.setTextColor(if (pwActive) activeInk else mutedInk)
+        tvTabPassword.typeface = if (pwActive) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        indicatorTabPassword.visibility = if (pwActive) View.VISIBLE else View.INVISIBLE
+
+        tvTabOtp.setTextColor(if (otpActive) activeInk else mutedInk)
+        tvTabOtp.typeface = if (otpActive) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        indicatorTabOtp.visibility = if (otpActive) View.VISIBLE else View.INVISIBLE
+
+        tvCloudCardTitle.text = "阅痕"
+        tvCloudCardSubtitle.text = when (tab) {
+            TAB_OTP -> "免密验证码登录 · 首次验证自动建号"
+            TAB_REGISTER -> "凭内测邀请码创建个人云端账号"
+            else -> "与电脑端静谧同步藏库与随想"
         }
         tvCloudStatusBanner.visibility = View.GONE
+    }
+
+    private fun showConnectionSheet(initialError: String? = null) {
+        if (isFinishing || isDestroyed) return
+        connSheet?.dismiss()
+
+        val dialog = BottomSheetDialog(this, R.style.Theme_ReadTrace_BottomSheetDialog)
+        val sheetView = layoutInflater.inflate(R.layout.dialog_cloud_conn_sheet, null)
+        dialog.setContentView(sheetView)
+
+        val tvUrlLabel = sheetView.findViewById<TextView>(R.id.tvSheetBaseUrlLabel)
+        val etUrl = sheetView.findViewById<EditText>(R.id.etSheetBaseUrl)
+        val tvStatus = sheetView.findViewById<TextView>(R.id.tvSheetWakeStatus)
+        val btnWake = sheetView.findViewById<TextView>(R.id.btnSheetWakeUp)
+        val btnSave = sheetView.findViewById<TextView>(R.id.btnSheetSaveUrl)
+
+        val currentUrl = CloudAuthManager.activeBaseUrl(this)
+        val lockUrl = !BuildConfig.DEBUG && currentUrl.isNotEmpty()
+        tvUrlLabel.visibility = if (lockUrl) View.GONE else View.VISIBLE
+        etUrl.visibility = if (lockUrl) View.GONE else View.VISIBLE
+        btnSave.text = if (lockUrl) "关闭" else "保存并关闭"
+        etUrl.setText(currentUrl)
+
+        if (!initialError.isNullOrBlank()) {
+            tvStatus.visibility = View.VISIBLE
+            tvStatus.text = initialError
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.readtrace_danger))
+        }
+
+        fun applyUrlInput(): Boolean {
+            if (lockUrl) return true
+            val raw = etUrl.text.toString().trim()
+            if (raw.isEmpty()) {
+                tvStatus.visibility = View.VISIBLE
+                tvStatus.text = "请输入后端服务地址（例如 https://xxx.onrender.com）"
+                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.readtrace_danger))
+                return false
+            }
+            if (!CloudAuthManager.saveBaseUrlOverride(this, raw)) {
+                tvStatus.visibility = View.VISIBLE
+                tvStatus.text = "正式包仅支持 https:// 地址（调试包可使用 http://）"
+                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.readtrace_danger))
+                return false
+            }
+            lastHealthOk = null
+            updateConnSummary(CloudAuthManager.activeBaseUrl(this))
+            return true
+        }
+
+        btnWake.setOnClickListener {
+            if (!applyUrlInput()) return@setOnClickListener
+            setActionEnabled(btnWake, false)
+            tvStatus.visibility = View.VISIBLE
+            tvStatus.setTextColor(ThemeHelper.resolveColor(this, R.attr.rtMuted))
+            tvStatus.text = "正在检测 / 唤醒云端服务…"
+            CloudAuthManager.healthCheck(this) { ok, msg, elapsedMs ->
+                if (isFinishing || isDestroyed) return@healthCheck
+                setActionEnabled(btnWake, true)
+                lastHealthOk = ok
+                updateConnSummary(CloudAuthManager.activeBaseUrl(this))
+                val sec = String.format(Locale.getDefault(), "%.1f", elapsedMs / 1000.0)
+                tvStatus.text = if (ok) "$msg · 耗时 ${sec}s" else msg
+                tvStatus.setTextColor(
+                    if (ok) ThemeHelper.resolveColor(this, R.attr.rtAccentText)
+                    else ContextCompat.getColor(this, R.color.readtrace_danger),
+                )
+            }
+        }
+
+        btnSave.setOnClickListener {
+            if (!lockUrl && etUrl.text.toString().trim().isNotEmpty() && !applyUrlInput()) {
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+        }
+
+        connSheet = dialog
+        dialog.setOnDismissListener {
+            if (connSheet === dialog) connSheet = null
+        }
+        dialog.show()
+    }
+
+    private fun ensureServerConfigured(): Boolean {
+        val url = CloudAuthManager.activeBaseUrl(this)
+        if (url.isBlank()) {
+            showConnectionSheet("请先填写云端后端地址后再继续")
+            return false
+        }
+        updateConnSummary(url)
+        return true
+    }
+
+    private fun updateConnSummary(url: String) {
+        val isDark = ThemeHelper.isDarkMode(this)
+        val dotColor = when {
+            url.isBlank() -> if (isDark) 0xFFD4A054.toInt() else 0xFFC0862E.toInt()
+            lastHealthOk == false -> ContextCompat.getColor(this, R.color.readtrace_danger)
+            lastHealthOk == true -> if (isDark) 0xFF63B3A3.toInt() else 0xFF2E6A5E.toInt()
+            else -> if (isDark) 0xFF63B3A3.toInt() else 0xFF3A7B5C.toInt()
+        }
+        vConnStatusDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(dotColor)
+        }
+        tvCloudConnSummary.text = when {
+            !BuildConfig.DEBUG && url.isNotBlank() -> if (lastHealthOk == false) "连接异常" else "云端服务"
+            url.isBlank() -> "配置后端"
+            else -> url.removePrefix("https://").removePrefix("http://")
+        }
     }
 
     private fun bindPasswordToggle(editText: EditText, toggleIcon: ImageView) {
@@ -501,7 +606,7 @@ class CloudAuthActivity : AppCompatActivity() {
     }
 
     private fun verifyOtp(code: String) {
-        if (!saveUrlFromInput()) return
+        if (!ensureServerConfigured()) return
         val email = etCloudEmail.text.toString().trim()
         if (email.isEmpty() || !email.contains('@')) {
             showBanner("请先填写有效的邮箱地址", isError = true)
@@ -529,7 +634,6 @@ class CloudAuthActivity : AppCompatActivity() {
     private fun onLoginSucceeded(msg: String) {
         HapticFeedbackEngine.stampImpact(this)
         setResult(Activity.RESULT_OK)
-        // renderState() 在已登录态会自动调用一次 loadSessions()，避免重复请求
         renderState()
         showBanner(msg, isError = false)
         triggerSync()
@@ -551,13 +655,7 @@ class CloudAuthActivity : AppCompatActivity() {
 
     private fun loadSessions() {
         layoutSessionsList.removeAllViews()
-        val loading = TextView(this).apply {
-            text = "正在加载登录设备…"
-            textSize = 12f
-            setTextColor(ThemeHelper.resolveColor(this@CloudAuthActivity, R.attr.rtMuted))
-            setPadding(0, dp(6), 0, dp(6))
-        }
-        layoutSessionsList.addView(loading)
+        layoutSessionsList.addView(emptyHint("正在加载登录设备…"))
 
         CloudAuthManager.listSessions(this) { res ->
             if (isFinishing || isDestroyed) return@listSessions
@@ -644,42 +742,17 @@ class CloudAuthActivity : AppCompatActivity() {
         setPadding(0, dp(6), 0, dp(6))
     }
 
-    private fun saveUrlFromInput(): Boolean {
-        if (!BuildConfig.DEBUG && CloudAuthManager.activeBaseUrl(this).isNotEmpty()) {
-            return true
-        }
-        val raw = etCloudBaseUrl.text.toString().trim()
-        if (raw.isEmpty()) {
-            layoutCloudConnDrawer.visibility = View.VISIBLE
-            showBanner("请先展开下方「配置 / 唤醒」填写云端后端地址", isError = true)
-            return false
-        }
-        if (!CloudAuthManager.saveBaseUrlOverride(this, raw)) {
-            layoutCloudConnDrawer.visibility = View.VISIBLE
-            showBanner("正式包仅支持 https:// 地址（调试包可使用 http://）", isError = true)
-            return false
-        }
-        updateConnSummary(CloudAuthManager.activeBaseUrl(this))
-        return true
-    }
-
-    private fun updateConnSummary(url: String) {
-        if (!BuildConfig.DEBUG && url.isNotBlank()) {
-            tvCloudConnSummary.text = "云端同步服务"
-            return
-        }
-        tvCloudConnSummary.text = if (url.isBlank()) {
-            "后端地址未设置"
-        } else {
-            url.removePrefix("https://").removePrefix("http://")
-        }
-    }
-
     private fun renderState() {
         val loggedIn = CloudAuthManager.isLoggedIn(this)
+        tvTopBarTitle.visibility = if (loggedIn) View.VISIBLE else View.INVISIBLE
+        layoutAuthHero.visibility = if (loggedIn) View.GONE else View.VISIBLE
         layoutCloudLoginSection.visibility = if (loggedIn) View.GONE else View.VISIBLE
+        layoutRegToggleFooter.visibility = if (loggedIn || activeTab == TAB_REGISTER) View.GONE else View.VISIBLE
+        spacerAuthTop.visibility = if (loggedIn) View.GONE else View.VISIBLE
+        spacerAuthBottom.visibility = if (loggedIn) View.GONE else View.VISIBLE
         layoutCloudLoggedInSection.visibility = if (loggedIn) View.VISIBLE else View.GONE
         btnOpenLocalCuratorAuth.visibility = if (loggedIn) View.GONE else View.VISIBLE
+
         if (loggedIn) {
             val email = CloudAuthManager.currentEmail(this)
             val nickname = CloudAuthManager.currentNickname(this).ifBlank { email.substringBefore('@').ifBlank { "阅痕用户" } }
@@ -773,6 +846,8 @@ class CloudAuthActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        connSheet?.dismiss()
+        connSheet = null
         stopWakeHintTimer()
         countdownTimer?.cancel()
         countdownTimer = null
@@ -780,8 +855,8 @@ class CloudAuthActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val TAB_OTP = 0
-        private const val TAB_PASSWORD = 1
+        private const val TAB_PASSWORD = 0
+        private const val TAB_OTP = 1
         private const val TAB_REGISTER = 2
     }
 }

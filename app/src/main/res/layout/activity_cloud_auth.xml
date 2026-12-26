@@ -1,937 +1,1071 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cloudAuthRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/rtBackground"
-    android:orientation="vertical">
+    android:background="?attr/rtBackground">
 
-    <!-- 固定顶栏（左侧留给悬浮返回键），滚动时不再与正文标题重叠 -->
+    <!-- 全屏静态画刊氛围层（铺满系统栏背后，零帧动画零功耗） -->
+    <com.example.readtrace.widget.AuthAtmosphereView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
     <LinearLayout
+        android:id="@+id/cloudAuthInsetContainer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/rtBackground"
-        android:gravity="center_vertical"
-        android:minHeight="58dp"
-        android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="6dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="48dp"
-            android:layout_weight="1"
-            android:fontFamily="sans"
-            android:text="云端账号"
-            android:textColor="?attr/rtInk"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true"
-        android:overScrollMode="never"
-        android:scrollbars="none">
-
+        <!-- 极简固定顶栏：未登录留白让位给画刊题头，右侧收口服务状态胶囊 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:minHeight="58dp"
+            android:orientation="horizontal"
             android:paddingStart="20dp"
-            android:paddingTop="4dp"
+            android:paddingTop="8dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="32dp">
+            android:paddingBottom="6dp">
 
-            <!-- 状态与冷启动唤醒提示 -->
             <TextView
-                android:id="@+id/tvCloudStatusBanner"
-                android:layout_width="match_parent"
+                android:id="@+id/tvTopBarTitle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_segmented_container"
-                android:lineSpacingExtra="3dp"
-                android:paddingStart="14dp"
-                android:paddingTop="10dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="10dp"
-                android:text=""
+                android:layout_marginStart="48dp"
+                android:layout_weight="1"
+                android:fontFamily="serif"
+                android:text="云端账号"
                 android:textColor="?attr/rtInk"
-                android:textSize="12.5sp"
-                android:visibility="gone" />
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:visibility="invisible" />
 
-            <!-- 未登录主卡（严格遵守 DESIGN.md：bg_card_clean 无双重内边距） -->
             <LinearLayout
-                android:id="@+id/layoutCloudLoginSection"
+                android:id="@+id/btnToggleConnDrawer"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_auth_conn_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingEnd="12dp">
+
+                <View
+                    android:id="@+id/vConnStatusDot"
+                    android:layout_width="6.5dp"
+                    android:layout_height="6.5dp" />
+
+                <TextView
+                    android:id="@+id/tvCloudConnSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:ellipsize="middle"
+                    android:maxWidth="148dp"
+                    android:singleLine="true"
+                    android:text="未配置"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_card_clean"
-                android:elevation="4dp"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingStart="22dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="22dp"
+                android:paddingBottom="28dp">
 
-                <!-- 品牌印记头 -->
+                <!-- 弹性顶留白：大屏让登录表单落在黄金视觉中轴 -->
+                <View
+                    android:id="@+id/spacerAuthTop"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="0.45" />
+
+                <!-- 开放式画刊品牌题头（直接呼吸在温纸画布上） -->
                 <LinearLayout
+                    android:id="@+id/layoutAuthHero"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        android:background="@drawable/bg_segmented_container"
-                        android:fontFamily="serif"
-                        android:gravity="center"
-                        android:text="阅"
-                        android:textColor="?attr/rtInk"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvCloudCardTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="登录阅痕"
-                            android:textColor="?attr/rtInk"
-                            android:textSize="19sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvCloudCardSubtitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="未注册邮箱将自动创建云端账号"
-                            android:textColor="?attr/rtMuted"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- 分段切换：验证码 / 密码登录 / 邀请注册 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="18dp"
-                    android:background="@drawable/bg_segmented_container"
-                    android:orientation="horizontal"
-                    android:padding="3dp">
-
-                    <TextView
-                        android:id="@+id/tabCloudOtp"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="验证码"
-                        android:textColor="?attr/rtInk"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tabCloudPassword"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="密码登录"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tabCloudRegister"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="邀请注册"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <!-- 模式 1：邮箱验证码 -->
-                <LinearLayout
-                    android:id="@+id/panelCloudOtp"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical">
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="22dp"
+                    android:orientation="vertical"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="邮箱地址"
+                        android:letterSpacing="0.22"
+                        android:text="PERSONAL ARCHIVE · EST. 2026"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etCloudEmail"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="6dp"
-                        android:autofillHints="emailAddress"
-                        android:background="@drawable/bg_input_glass"
-                        android:hint="you@example.com"
-                        android:inputType="textEmailAddress"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:singleLine="true"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/btnCloudSendOtp"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_solid_accent_button"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="发送 6 位验证码"
-                        android:textColor="?attr/rtOnAccent"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
+                        android:textSize="9.5sp" />
 
                     <LinearLayout
-                        android:id="@+id/layoutCloudOtpSection"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.example.readtrace.widget.SealStampView
+                            android:id="@+id/authSealStamp"
+                            android:layout_width="46dp"
+                            android:layout_height="46dp" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="bottom"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvCloudCardTitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="serif"
+                                    android:letterSpacing="0.06"
+                                    android:text="阅痕"
+                                    android:textColor="?attr/rtInk"
+                                    android:textSize="29sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_marginBottom="4dp"
+                                    android:fontFamily="serif"
+                                    android:letterSpacing="0.05"
+                                    android:text="ReadTrace"
+                                    android:textColor="?attr/rtMuted"
+                                    android:textSize="13.5sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tvCloudCardSubtitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="与电脑端静谧同步藏库与随想"
+                                android:textColor="?attr/rtMuted"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="32dp"
+                        android:layout_height="1.5dp"
+                        android:layout_marginStart="60dp"
+                        android:layout_marginTop="14dp"
+                        android:alpha="0.72"
+                        android:background="?attr/rtAccentText" />
+                </LinearLayout>
+
+                <!-- 柔和状态与唤醒提示条 -->
+                <TextView
+                    android:id="@+id/tvCloudStatusBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_auth_banner"
+                    android:lineSpacingExtra="3dp"
+                    android:paddingStart="14dp"
+                    android:paddingTop="11dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="11dp"
+                    android:text=""
+                    android:textColor="?attr/rtInk"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+
+                <!-- 未登录主卡：单层轻盈纸面，去掉灰轨道套娃与大黑块 -->
+                <LinearLayout
+                    android:id="@+id/layoutCloudLoginSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card_clean"
+                    android:elevation="1.5dp"
+                    android:orientation="vertical"
+                    android:paddingStart="22dp"
+                    android:paddingTop="18dp"
+                    android:paddingEnd="22dp"
+                    android:paddingBottom="22dp">
+
+                    <!-- 下划线双 Tab：密码登录（默认） / 验证码登录 -->
+                    <LinearLayout
+                        android:id="@+id/layoutAuthTabRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/tabCloudPassword"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical"
+                                android:paddingEnd="22dp">
+
+                                <TextView
+                                    android:id="@+id/tvTabPassword"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:text="密码登录"
+                                    android:textColor="?attr/rtInk"
+                                    android:textSize="14.5sp"
+                                    android:textStyle="bold" />
+
+                                <View
+                                    android:id="@+id/indicatorTabPassword"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="2dp"
+                                    android:background="?attr/rtAccentText" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/tabCloudOtp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical"
+                                android:paddingStart="2dp"
+                                android:paddingEnd="16dp">
+
+                                <TextView
+                                    android:id="@+id/tvTabOtp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:text="验证码登录"
+                                    android:textColor="?attr/rtMuted"
+                                    android:textSize="14.5sp" />
+
+                                <View
+                                    android:id="@+id/indicatorTabOtp"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="2dp"
+                                    android:background="?attr/rtAccentText"
+                                    android:visibility="invisible" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="?attr/rtDivider" />
+                    </LinearLayout>
+
+                    <!-- 模式 1（默认）：邮箱 + 密码登录 -->
+                    <LinearLayout
+                        android:id="@+id/panelCloudPassword"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.03"
+                            android:text="邮箱地址"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etPwEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:layout_marginTop="7dp"
+                            android:autofillHints="emailAddress"
+                            android:background="@drawable/bg_auth_input"
+                            android:hint="you@example.com"
+                            android:inputType="textEmailAddress"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:singleLine="true"
+                            android:textColor="?attr/rtInk"
+                            android:textColorHint="?attr/rtMuted"
+                            android:textSize="14.5sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:letterSpacing="0.03"
+                                android:text="登录密码"
+                                android:textColor="?attr/rtMuted"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/btnForgotPwHint"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:paddingStart="8dp"
+                                android:paddingTop="2dp"
+                                android:paddingBottom="2dp"
+                                android:text="忘记密码？"
+                                android:textColor="?attr/rtMuted"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp">
+
+                            <EditText
+                                android:id="@+id/etPwPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="50dp"
+                                android:autofillHints="password"
+                                android:background="@drawable/bg_auth_input"
+                                android:hint="输入至少 8 位密码"
+                                android:inputType="textPassword"
+                                android:paddingStart="16dp"
+                                android:paddingEnd="48dp"
+                                android:singleLine="true"
+                                android:textColor="?attr/rtInk"
+                                android:textColorHint="?attr/rtMuted"
+                                android:textSize="14.5sp" />
+
+                            <ImageView
+                                android:id="@+id/btnTogglePwLoginEye"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
+                                android:layout_gravity="end|center_vertical"
+                                android:layout_marginEnd="3dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:contentDescription="显示或隐藏密码"
+                                android:focusable="true"
+                                android:padding="11dp"
+                                android:src="@drawable/ic_eye_line" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/btnCloudPwLogin"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:layout_marginTop="22dp"
+                            android:background="@drawable/bg_auth_primary_btn"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:letterSpacing="0.06"
+                            android:text="登录并同步"
+                            android:textColor="?attr/rtPrimaryBtnText"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- 模式 2：邮箱验证码 -->
+                    <LinearLayout
+                        android:id="@+id/panelCloudOtp"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
                         android:orientation="vertical"
                         android:visibility="gone">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="输入邮件中的 6 位验证码"
+                            android:letterSpacing="0.03"
+                            android:text="邮箱地址"
                             android:textColor="?attr/rtMuted"
                             android:textSize="12sp" />
 
-                        <com.example.readtrace.widget.OtpInputView
-                            android:id="@+id/cloudOtpInputView"
+                        <EditText
+                            android:id="@+id/etCloudEmail"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp" />
+                            android:layout_height="50dp"
+                            android:layout_marginTop="7dp"
+                            android:autofillHints="emailAddress"
+                            android:background="@drawable/bg_auth_input"
+                            android:hint="you@example.com"
+                            android:inputType="textEmailAddress"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:singleLine="true"
+                            android:textColor="?attr/rtInk"
+                            android:textColorHint="?attr/rtMuted"
+                            android:textSize="14.5sp" />
 
                         <TextView
-                            android:id="@+id/btnCloudVerifyLogin"
+                            android:id="@+id/btnCloudSendOtp"
                             android:layout_width="match_parent"
-                            android:layout_height="46dp"
-                            android:layout_marginTop="14dp"
-                            android:background="@drawable/bg_solid_accent_button"
+                            android:layout_height="50dp"
+                            android:layout_marginTop="18dp"
+                            android:background="@drawable/bg_auth_primary_btn"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="登录并同步"
-                            android:textColor="?attr/rtOnAccent"
-                            android:textSize="14.5sp"
+                            android:letterSpacing="0.04"
+                            android:text="发送 6 位验证码"
+                            android:textColor="?attr/rtPrimaryBtnText"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutCloudOtpSection"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="输入邮件中的 6 位验证码"
+                                android:textColor="?attr/rtMuted"
+                                android:textSize="12sp" />
+
+                            <com.example.readtrace.widget.OtpInputView
+                                android:id="@+id/cloudOtpInputView"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp" />
+
+                            <TextView
+                                android:id="@+id/btnCloudVerifyLogin"
+                                android:layout_width="match_parent"
+                                android:layout_height="50dp"
+                                android:layout_marginTop="16dp"
+                                android:background="@drawable/bg_auth_primary_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:letterSpacing="0.06"
+                                android:text="验证并同步"
+                                android:textColor="?attr/rtPrimaryBtnText"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center"
+                            android:text="验证码 5 分钟内有效 · 60 秒内限发一次"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <!-- 模式 3：邀请码注册（由底部低调链接进入，不挤占主 Tab） -->
+                    <LinearLayout
+                        android:id="@+id/panelCloudRegister"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingBottom="10dp">
+
+                            <TextView
+                                android:id="@+id/btnBackToLoginFromReg"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:paddingTop="4dp"
+                                android:paddingEnd="10dp"
+                                android:paddingBottom="4dp"
+                                android:text="‹ 返回登录"
+                                android:textColor="?attr/rtAccentText"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.08"
+                                android:text="邀请开通"
+                                android:textColor="?attr/rtMuted"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginBottom="16dp"
+                            android:background="?attr/rtDivider" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="邀请码"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etRegInvite"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_auth_input"
+                            android:hint="输入服务端配置的邀请码"
+                            android:importantForAutofill="no"
+                            android:inputType="text"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:singleLine="true"
+                            android:textColor="?attr/rtInk"
+                            android:textColorHint="?attr/rtMuted"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="13dp"
+                            android:text="昵称（可选）"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etRegNickname"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_auth_input"
+                            android:hint="例如：清风馆长"
+                            android:importantForAutofill="no"
+                            android:inputType="text"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:singleLine="true"
+                            android:textColor="?attr/rtInk"
+                            android:textColorHint="?attr/rtMuted"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="13dp"
+                            android:text="邮箱地址"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etRegEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="6dp"
+                            android:autofillHints="emailAddress"
+                            android:background="@drawable/bg_auth_input"
+                            android:hint="you@example.com"
+                            android:inputType="textEmailAddress"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:singleLine="true"
+                            android:textColor="?attr/rtInk"
+                            android:textColorHint="?attr/rtMuted"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="13dp"
+                            android:text="设置密码（至少 8 位）"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="12sp" />
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp">
+
+                            <EditText
+                                android:id="@+id/etRegPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:autofillHints="password"
+                                android:background="@drawable/bg_auth_input"
+                                android:hint="8～128 位字符"
+                                android:inputType="textPassword"
+                                android:paddingStart="16dp"
+                                android:paddingEnd="48dp"
+                                android:singleLine="true"
+                                android:textColor="?attr/rtInk"
+                                android:textColorHint="?attr/rtMuted"
+                                android:textSize="14sp" />
+
+                            <ImageView
+                                android:id="@+id/btnToggleRegPwEye"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
+                                android:layout_gravity="end|center_vertical"
+                                android:layout_marginEnd="3dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:contentDescription="显示或隐藏密码"
+                                android:focusable="true"
+                                android:padding="11dp"
+                                android:src="@drawable/ic_eye_line" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/btnCloudRegister"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:layout_marginTop="20dp"
+                            android:background="@drawable/bg_auth_primary_btn"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:letterSpacing="0.04"
+                            android:text="创建账号并登录"
+                            android:textColor="?attr/rtPrimaryBtnText"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 模式 2：密码登录 -->
+                <!-- 邀请注册低调文字入口（主登录态下呼吸在卡片下方） -->
                 <LinearLayout
-                    android:id="@+id/panelCloudPassword"
+                    android:id="@+id/layoutRegToggleFooter"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="邮箱地址"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etPwEmail"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="6dp"
-                        android:autofillHints="emailAddress"
-                        android:background="@drawable/bg_input_glass"
-                        android:hint="you@example.com"
-                        android:inputType="textEmailAddress"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:singleLine="true"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="登录密码"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <FrameLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp">
-
-                        <EditText
-                            android:id="@+id/etPwPassword"
-                            android:layout_width="match_parent"
-                            android:layout_height="46dp"
-                            android:autofillHints="password"
-                            android:background="@drawable/bg_input_glass"
-                            android:hint="至少 8 位密码"
-                            android:inputType="textPassword"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="46dp"
-                            android:singleLine="true"
-                            android:textColor="?attr/rtInk"
-                            android:textColorHint="?attr/rtMuted"
-                            android:textSize="14sp" />
-
-                        <ImageView
-                            android:id="@+id/btnTogglePwLoginEye"
-                            android:layout_width="42dp"
-                            android:layout_height="42dp"
-                            android:layout_gravity="end|center_vertical"
-                            android:layout_marginEnd="2dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:contentDescription="显示或隐藏密码"
-                            android:focusable="true"
-                            android:padding="10dp"
-                            android:src="@drawable/ic_eye_line" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:id="@+id/btnCloudPwLogin"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="16dp"
-                        android:background="@drawable/bg_solid_accent_button"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="密码登录"
-                        android:textColor="?attr/rtOnAccent"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnForgotPwHint"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:layout_marginTop="10dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:paddingStart="6dp"
-                        android:paddingTop="2dp"
-                        android:paddingEnd="2dp"
-                        android:paddingBottom="2dp"
-                        android:text="忘记密码？用验证码登录重设"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <!-- 模式 3：邀请码注册 -->
-                <LinearLayout
-                    android:id="@+id/panelCloudRegister"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="邀请码"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etRegInvite"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input_glass"
-                        android:hint="输入内测邀请码"
-                        android:importantForAutofill="no"
-                        android:inputType="text"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:singleLine="true"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="昵称（可选）"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etRegNickname"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input_glass"
-                        android:hint="例如：清风馆长"
-                        android:importantForAutofill="no"
-                        android:inputType="text"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:singleLine="true"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="邮箱地址"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etRegEmail"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="6dp"
-                        android:autofillHints="emailAddress"
-                        android:background="@drawable/bg_input_glass"
-                        android:hint="friend@example.com"
-                        android:inputType="textEmailAddress"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:singleLine="true"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="设置密码（至少 8 位）"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <FrameLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp">
-
-                        <EditText
-                            android:id="@+id/etRegPassword"
-                            android:layout_width="match_parent"
-                            android:layout_height="46dp"
-                            android:autofillHints="password"
-                            android:background="@drawable/bg_input_glass"
-                            android:hint="8～128 位字符"
-                            android:inputType="textPassword"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="46dp"
-                            android:singleLine="true"
-                            android:textColor="?attr/rtInk"
-                            android:textColorHint="?attr/rtMuted"
-                            android:textSize="14sp" />
-
-                        <ImageView
-                            android:id="@+id/btnToggleRegPwEye"
-                            android:layout_width="42dp"
-                            android:layout_height="42dp"
-                            android:layout_gravity="end|center_vertical"
-                            android:layout_marginEnd="2dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:contentDescription="显示或隐藏密码"
-                            android:focusable="true"
-                            android:padding="10dp"
-                            android:src="@drawable/ic_eye_line" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:id="@+id/btnCloudRegister"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="16dp"
-                        android:background="@drawable/bg_solid_accent_button"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="创建账号并登录"
-                        android:textColor="?attr/rtOnAccent"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- 极细分隔线与可折叠后端地址条（Debug 可改地址，Release 仅保留唤醒检测） -->
-                <View
-                    android:id="@+id/dividerCloudConn"
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="20dp"
-                    android:background="?attr/rtDivider" />
-
-                <LinearLayout
-                    android:id="@+id/btnToggleConnDrawer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center"
                     android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tvCloudConnSummary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="middle"
-                        android:singleLine="true"
-                        android:text="后端地址未设置"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvCloudConnActionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="配置 / 唤醒"
-                        android:textColor="?attr/rtAccentText"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/layoutCloudConnDrawer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <EditText
-                        android:id="@+id/etCloudBaseUrl"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_input_glass"
-                        android:hint="https://你的服务.onrender.com"
-                        android:importantForAutofill="no"
-                        android:inputType="textUri"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:singleLine="true"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="免费云端实例闲置后会休眠，首次唤醒通常需 30～60 秒。"
+                        android:text="还没有云端账号？"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="11.5sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/btnCloudWakeUp"
-                            android:layout_width="wrap_content"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_segmented_container"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="检测 / 唤醒服务"
-                            android:textColor="?attr/rtInk"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvCloudWakeStatus"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:text=""
-                            android:textColor="?attr/rtMuted"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- 已登录：通行证 + 同步控制台 + 云端资料 + 设备列表 + 安全设置 -->
-            <LinearLayout
-                android:id="@+id/layoutCloudLoggedInSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <!-- 顶部个人通行证与同步卡 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card_clean"
-                    android:elevation="4dp"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <com.example.readtrace.widget.CuratorPassCardView
-                        android:id="@+id/cloudPassPreviewCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
-
-                    <TextView
-                        android:id="@+id/tvCloudSyncDetail"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_segmented_container"
-                        android:lineSpacingExtra="3dp"
-                        android:padding="12dp"
-                        android:textColor="?attr/rtInk"
                         android:textSize="12.5sp" />
 
                     <TextView
-                        android:id="@+id/btnCloudSyncNow"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_solid_accent_button"
+                        android:id="@+id/btnOpenRegisterPanel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:text="立即双向同步"
-                        android:textColor="?attr/rtOnAccent"
-                        android:textSize="14.5sp"
+                        android:paddingStart="4dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="4dp"
+                        android:paddingBottom="6dp"
+                        android:text="凭邀请码开通"
+                        android:textColor="?attr/rtAccentText"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- 云端资料编辑卡 -->
+                <!-- 已登录：通行证 + 同步控制台 + 云端资料 + 设备列表 + 安全设置 -->
                 <LinearLayout
+                    android:id="@+id/layoutCloudLoggedInSection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_card_clean"
-                    android:elevation="4dp"
+                    android:layout_marginTop="6dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="云端个人资料"
-                        android:textColor="?attr/rtInk"
-                        android:textSize="15.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="昵称"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etCloudNickname"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input_glass"
-                        android:hint="输入昵称"
-                        android:importantForAutofill="no"
-                        android:inputType="text"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="13.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="个人简介"
-                        android:textColor="?attr/rtMuted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etCloudBio"
-                        android:layout_width="match_parent"
-                        android:layout_height="68dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input_glass"
-                        android:gravity="top|start"
-                        android:hint="记录看过的作品，也记录当时的自己。"
-                        android:importantForAutofill="no"
-                        android:inputType="textMultiLine"
-                        android:padding="10dp"
-                        android:textColor="?attr/rtInk"
-                        android:textColorHint="?attr/rtMuted"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/btnCloudSaveProfile"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_solid_accent_button"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="保存资料并同步"
-                        android:textColor="?attr/rtOnAccent"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- 登录设备列表卡 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_card_clean"
-                    android:elevation="4dp"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    android:visibility="gone">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:background="@drawable/bg_card_clean"
+                        android:elevation="1.5dp"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <com.example.readtrace.widget.CuratorPassCardView
+                            android:id="@+id/cloudPassPreviewCard"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:id="@+id/tvCloudSyncDetail"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="登录设备"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_auth_banner"
+                            android:lineSpacingExtra="3dp"
+                            android:padding="12dp"
+                            android:textColor="?attr/rtInk"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/btnCloudSyncNow"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_auth_primary_btn"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="立即双向同步"
+                            android:textColor="?attr/rtPrimaryBtnText"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_card_clean"
+                        android:elevation="1.5dp"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="云端个人资料"
                             android:textColor="?attr/rtInk"
                             android:textSize="15.5sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/btnRefreshSessions"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="昵称"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etCloudNickname"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_auth_input"
+                            android:hint="输入昵称"
+                            android:importantForAutofill="no"
+                            android:inputType="text"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:textColor="?attr/rtInk"
+                            android:textColorHint="?attr/rtMuted"
+                            android:textSize="13.5sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="个人简介"
+                            android:textColor="?attr/rtMuted"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etCloudBio"
+                            android:layout_width="match_parent"
+                            android:layout_height="68dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_auth_input"
+                            android:gravity="top|start"
+                            android:hint="记录看过的作品，也记录当时的自己。"
+                            android:importantForAutofill="no"
+                            android:inputType="textMultiLine"
+                            android:padding="12dp"
+                            android:textColor="?attr/rtInk"
+                            android:textColorHint="?attr/rtMuted"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/btnCloudSaveProfile"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_auth_primary_btn"
                             android:clickable="true"
                             android:focusable="true"
-                            android:paddingStart="8dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="4dp"
-                            android:paddingBottom="4dp"
-                            android:text="刷新"
-                            android:textColor="?attr/rtAccentText"
-                            android:textSize="12.5sp"
+                            android:gravity="center"
+                            android:text="保存资料并同步"
+                            android:textColor="?attr/rtPrimaryBtnText"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/layoutSessionsList"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="vertical" />
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_card_clean"
+                        android:elevation="1.5dp"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="登录设备"
+                                android:textColor="?attr/rtInk"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnRefreshSessions"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:paddingStart="8dp"
+                                android:paddingTop="4dp"
+                                android:paddingEnd="4dp"
+                                android:paddingBottom="4dp"
+                                android:text="刷新"
+                                android:textColor="?attr/rtAccentText"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutSessionsList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_card_clean"
+                        android:elevation="1.5dp"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:id="@+id/tvCloudPwHeading"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="登录密码"
+                            android:textColor="?attr/rtInk"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <FrameLayout
+                            android:id="@+id/layoutCurrentPasswordWrap"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:visibility="gone">
+
+                            <EditText
+                                android:id="@+id/etCurrentPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="46dp"
+                                android:autofillHints="password"
+                                android:background="@drawable/bg_auth_input"
+                                android:hint="当前密码"
+                                android:inputType="textPassword"
+                                android:paddingStart="14dp"
+                                android:paddingEnd="44dp"
+                                android:singleLine="true"
+                                android:textColor="?attr/rtInk"
+                                android:textColorHint="?attr/rtMuted"
+                                android:textSize="13.5sp" />
+
+                            <ImageView
+                                android:id="@+id/btnToggleCurPwEye"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_gravity="end|center_vertical"
+                                android:layout_marginEnd="2dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:contentDescription="显示或隐藏密码"
+                                android:focusable="true"
+                                android:padding="9dp"
+                                android:src="@drawable/ic_eye_line" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp">
+
+                            <EditText
+                                android:id="@+id/etNewPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="46dp"
+                                android:autofillHints="password"
+                                android:background="@drawable/bg_auth_input"
+                                android:hint="新密码（8～128 位）"
+                                android:inputType="textPassword"
+                                android:paddingStart="14dp"
+                                android:paddingEnd="44dp"
+                                android:singleLine="true"
+                                android:textColor="?attr/rtInk"
+                                android:textColorHint="?attr/rtMuted"
+                                android:textSize="13.5sp" />
+
+                            <ImageView
+                                android:id="@+id/btnToggleNewPwEye"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_gravity="end|center_vertical"
+                                android:layout_marginEnd="2dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:contentDescription="显示或隐藏密码"
+                                android:focusable="true"
+                                android:padding="9dp"
+                                android:src="@drawable/ic_eye_line" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/btnCloudSavePassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_auth_input"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="保存登录密码"
+                            android:textColor="?attr/rtInk"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="16dp"
+                            android:background="?attr/rtDivider" />
+
+                        <TextView
+                            android:id="@+id/btnCloudLogout"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_auth_input"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="退出当前设备（保留本机数据）"
+                            android:textColor="?attr/rtInk"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btnCloudDeleteAccount"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="8dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="注销云端账号并清空云端数据"
+                            android:textColor="@color/readtrace_danger"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- 密码设置与账号操作卡 -->
+                <!-- 弹性底留白：推动落款落在页尾 -->
+                <View
+                    android:id="@+id/spacerAuthBottom"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <!-- 静谧画刊落款 -->
                 <LinearLayout
+                    android:id="@+id/layoutAuthFooter"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_card_clean"
-                    android:elevation="4dp"
+                    android:layout_marginTop="28dp"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:paddingBottom="10dp">
 
                     <TextView
-                        android:id="@+id/tvCloudPwHeading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="登录密码"
-                        android:textColor="?attr/rtInk"
-                        android:textSize="15.5sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="serif"
+                        android:letterSpacing="0.04"
+                        android:text="— 记录看过的作品，也记录当时的自己 —"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="11.5sp" />
 
-                    <FrameLayout
-                        android:id="@+id/layoutCurrentPasswordWrap"
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:visibility="gone">
-
-                        <EditText
-                            android:id="@+id/etCurrentPassword"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:autofillHints="password"
-                            android:background="@drawable/bg_input_glass"
-                            android:hint="当前密码"
-                            android:inputType="textPassword"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="44dp"
-                            android:singleLine="true"
-                            android:textColor="?attr/rtInk"
-                            android:textColorHint="?attr/rtMuted"
-                            android:textSize="13.5sp" />
-
-                        <ImageView
-                            android:id="@+id/btnToggleCurPwEye"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_gravity="end|center_vertical"
-                            android:layout_marginEnd="2dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:contentDescription="显示或隐藏密码"
-                            android:focusable="true"
-                            android:padding="9dp"
-                            android:src="@drawable/ic_eye_line" />
-                    </FrameLayout>
-
-                    <FrameLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp">
-
-                        <EditText
-                            android:id="@+id/etNewPassword"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:autofillHints="password"
-                            android:background="@drawable/bg_input_glass"
-                            android:hint="新密码（8～128 位）"
-                            android:inputType="textPassword"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="44dp"
-                            android:singleLine="true"
-                            android:textColor="?attr/rtInk"
-                            android:textColorHint="?attr/rtMuted"
-                            android:textSize="13.5sp" />
-
-                        <ImageView
-                            android:id="@+id/btnToggleNewPwEye"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_gravity="end|center_vertical"
-                            android:layout_marginEnd="2dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:contentDescription="显示或隐藏密码"
-                            android:focusable="true"
-                            android:padding="9dp"
-                            android:src="@drawable/ic_eye_line" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:id="@+id/btnCloudSavePassword"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_segmented_container"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="保存登录密码"
-                        android:textColor="?attr/rtInk"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="16dp"
-                        android:background="?attr/rtDivider" />
-
-                    <TextView
-                        android:id="@+id/btnCloudLogout"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_segmented_container"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="退出当前设备（保留本机数据）"
-                        android:textColor="?attr/rtInk"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnCloudDeleteAccount"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
                         android:layout_marginTop="8dp"
+                        android:alpha="0.82"
+                        android:text="本地优先 · 离线亦可完整记录"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/btnOpenLocalCuratorAuth"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
                         android:clickable="true"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:text="注销云端账号并清空云端数据"
-                        android:textColor="@color/readtrace_danger"
-                        android:textSize="12.5sp" />
+                        android:padding="6dp"
+                        android:text="仅配置本地档案 ›"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:text="本地优先原则不变 · 不登录仍可完整离线使用"
-                android:textColor="?attr/rtMuted"
-                android:textSize="11.5sp" />
-
-            <TextView
-                android:id="@+id/btnOpenLocalCuratorAuth"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="6dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="6dp"
-                android:text="仅配置本地档案 / 其他方式 ›"
-                android:textColor="?attr/rtMuted"
-                android:textSize="12sp" />
-        </LinearLayout>
-    </ScrollView>
-</LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>
