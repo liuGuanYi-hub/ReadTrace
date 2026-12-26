@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,11 +31,21 @@ public class SyncService {
     private final JdbcTemplate jdbcTemplate;
     private final SyncProperties syncProperties;
     private final ObjectMapper objectMapper;
+    private final SyncEventBus eventBus;
+    private final Clock clock;
 
-    public SyncService(JdbcTemplate jdbcTemplate, SyncProperties syncProperties, ObjectMapper objectMapper) {
+    public SyncService(
+            JdbcTemplate jdbcTemplate,
+            SyncProperties syncProperties,
+            ObjectMapper objectMapper,
+            SyncEventBus eventBus,
+            Clock clock
+    ) {
         this.jdbcTemplate = jdbcTemplate;
         this.syncProperties = syncProperties;
         this.objectMapper = objectMapper;
+        this.eventBus = eventBus;
+        this.clock = clock;
     }
 
     @Transactional
@@ -151,9 +162,16 @@ public class SyncService {
 
         if (currentSeq != initialSeq) {
             jdbcTemplate.update("UPDATE users SET sync_seq = ? WHERE id = ?", currentSeq, userId);
+            eventBus.publishAfterCommit(userId, currentSeq, "push", clock.millis());
         }
 
         return new PushResponse(accepted, conflicts, currentSeq);
+    }
+
+    @Transactional(readOnly = true)
+    public long currentCursor(long userId) {
+        Long cursorObj = jdbcTemplate.queryForObject("SELECT sync_seq FROM users WHERE id = ?", Long.class, userId);
+        return cursorObj == null ? 0L : cursorObj;
     }
 
     @Transactional(readOnly = true)

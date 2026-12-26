@@ -7,21 +7,29 @@ import com.readtrace.server.sync.SyncDtos.PushResponse;
 import com.readtrace.server.sync.SyncDtos.SyncStatsResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.time.Clock;
 
 @RestController
 @RequestMapping("/sync")
 public class SyncController {
 
     private final SyncService syncService;
+    private final SyncEventBus eventBus;
+    private final Clock clock;
 
-    public SyncController(SyncService syncService) {
+    public SyncController(SyncService syncService, SyncEventBus eventBus, Clock clock) {
         this.syncService = syncService;
+        this.eventBus = eventBus;
+        this.clock = clock;
     }
 
     @PostMapping("/push")
@@ -47,5 +55,11 @@ public class SyncController {
     public SyncStatsResponse stats(HttpServletRequest httpRequest) {
         AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
         return syncService.stats(ctx.userId());
+    }
+
+    @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter events(HttpServletRequest httpRequest) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        return eventBus.subscribe(ctx.userId(), syncService.currentCursor(ctx.userId()), clock.millis());
     }
 }

@@ -460,6 +460,7 @@ public class AuthService {
     /** 个保法强制要求：彻底删除用户数据、会话、验证码及同步记录 */
     @Transactional
     public void deleteAccount(AuthContext ctx) {
+        jdbcTemplate.update("DELETE FROM share_links WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sync_snapshots WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sync_records WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sessions WHERE user_id = ?", ctx.userId());

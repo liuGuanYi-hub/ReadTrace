@@ -26,9 +26,11 @@ import com.example.readtrace.R
 import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.CuratorAccountManager
 import com.example.readtrace.auth.RemoteAuthProvider
+import com.example.readtrace.auth.RemoteAuthProviders
 import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.sync.CloudSyncEngine
+import com.example.readtrace.sync.RemoteSyncClient
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
@@ -115,6 +117,8 @@ class CloudAuthActivity : AppCompatActivity() {
     private lateinit var btnCloudSaveProfile: TextView
     private lateinit var btnRefreshSessions: TextView
     private lateinit var layoutSessionsList: LinearLayout
+    private lateinit var btnRefreshShares: TextView
+    private lateinit var layoutShareLinksList: LinearLayout
     private lateinit var tvCloudPwHeading: TextView
     private lateinit var layoutCurrentPasswordWrap: View
     private lateinit var etCurrentPassword: EditText
@@ -218,6 +222,8 @@ class CloudAuthActivity : AppCompatActivity() {
         btnCloudSaveProfile = findViewById(R.id.btnCloudSaveProfile)
         btnRefreshSessions = findViewById(R.id.btnRefreshSessions)
         layoutSessionsList = findViewById(R.id.layoutSessionsList)
+        btnRefreshShares = findViewById(R.id.btnRefreshShares)
+        layoutShareLinksList = findViewById(R.id.layoutShareLinksList)
         tvCloudPwHeading = findViewById(R.id.tvCloudPwHeading)
         layoutCurrentPasswordWrap = findViewById(R.id.layoutCurrentPasswordWrap)
         etCurrentPassword = findViewById(R.id.etCurrentPassword)
@@ -379,6 +385,7 @@ class CloudAuthActivity : AppCompatActivity() {
         }
 
         btnRefreshSessions.setOnClickListener { loadSessions() }
+        btnRefreshShares.setOnClickListener { loadShareLinks() }
 
         btnCloudSavePassword.setOnClickListener {
             val currentPw = if (CloudAuthManager.hasPassword(this)) etCurrentPassword.text.toString() else null
@@ -725,6 +732,7 @@ class CloudAuthActivity : AppCompatActivity() {
                                         if (revRes is RemoteAuthProvider.Result.Success) {
                                             showBanner("已将 ${s.deviceName} 下线", isError = false)
                                             loadSessions()
+            loadShareLinks()
                                         } else if (revRes is RemoteAuthProvider.Result.Failure) {
                                             showBanner("下线失败：${revRes.message}", isError = true)
                                         }
@@ -738,6 +746,103 @@ class CloudAuthActivity : AppCompatActivity() {
                 }
                 is RemoteAuthProvider.Result.Failure -> {
                     layoutSessionsList.addView(emptyHint("加载失败：${res.message}"))
+                }
+            }
+        }
+    }
+
+    private fun loadShareLinks() {
+        layoutShareLinksList.removeAllViews()
+        val client = RemoteAuthProviders.syncClient(CloudAuthManager.activeBaseUrl(this)) ?: run {
+            layoutShareLinksList.addView(emptyHint("未配置云端后端"))
+            return
+        }
+        layoutShareLinksList.addView(emptyHint("正在加载分享链接…"))
+        com.example.readtrace.util.AppExecutors.io.execute {
+            val first = client.listShareLinks(CloudAuthManager.accessToken(this))
+            val res = if (first is RemoteSyncClient.Result.Failure && first.httpCode == 401 && CloudAuthManager.refreshSessionSync(this)) {
+                client.listShareLinks(CloudAuthManager.accessToken(this))
+            } else {
+                first
+            }
+            com.example.readtrace.util.AppExecutors.onMain {
+                if (isFinishing || isDestroyed) return@onMain
+                layoutShareLinksList.removeAllViews()
+                when (res) {
+                    is RemoteSyncClient.Result.Success -> {
+                        if (res.data.isEmpty()) {
+                            layoutShareLinksList.addView(emptyHint("暂无分享链接，可在展厅详情页点击「分享」生成"))
+                            return@onMain
+                        }
+                        res.data.forEachIndexed { idx, link ->
+                            if (idx > 0) {
+                                layoutShareLinksList.addView(
+                                    View(this).apply {
+                                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+                                        setBackgroundColor(ThemeHelper.resolveColor(this@CloudAuthActivity, R.attr.rtDivider))
+                                    },
+                                )
+                            }
+                            val row = LinearLayout(this).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                setPadding(0, dp(10), 0, dp(10))
+                            }
+                            val meta = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                            }
+                            meta.addView(
+                                TextView(this).apply {
+                                    text = link.title
+                                    textSize = 13.5f
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setTextColor(ThemeHelper.resolveColor(this@CloudAuthActivity, R.attr.rtInk))
+                                },
+                            )
+                            val stateText = when {
+                                link.revoked -> "已撤销"
+                                link.expired -> "已过期"
+                                else -> "有效中"
+                            }
+                            meta.addView(
+                                TextView(this).apply {
+                                    text = "${link.shareType} · $stateText · 阅览 ${link.viewCount} 次"
+                                    textSize = 11.5f
+                                    setTextColor(ThemeHelper.resolveColor(this@CloudAuthActivity, R.attr.rtMuted))
+                                },
+                            )
+                            row.addView(meta)
+                            if (!link.revoked) {
+                                val revokeBtn = TextView(this).apply {
+                                    text = "撤销"
+                                    textSize = 12.5f
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setTextColor(ContextCompat.getColor(this@CloudAuthActivity, R.color.readtrace_danger))
+                                    setPadding(dp(10), dp(6), dp(6), dp(6))
+                                    isClickable = true
+                                    isFocusable = true
+                                    setOnClickListener {
+                                        com.example.readtrace.util.AppExecutors.io.execute {
+                                            val r = client.revokeShareLink(CloudAuthManager.accessToken(this@CloudAuthActivity), link.id)
+                                            com.example.readtrace.util.AppExecutors.onMain {
+                                                if (isFinishing || isDestroyed) return@onMain
+                                                if (r is RemoteSyncClient.Result.Success) {
+                                                    showBanner("已撤销分享「${link.title}」", isError = false)
+                                                    loadShareLinks()
+                                                } else if (r is RemoteSyncClient.Result.Failure) {
+                                                    showBanner("撤销失败：${r.message}", isError = true)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                row.addView(revokeBtn)
+                            }
+                            layoutShareLinksList.addView(row)
+                        }
+                    }
+                    is RemoteSyncClient.Result.Failure -> layoutShareLinksList.addView(emptyHint("加载失败：${res.message}"))
                 }
             }
         }
@@ -806,6 +911,7 @@ class CloudAuthActivity : AppCompatActivity() {
                 }
             }
             loadSessions()
+            loadShareLinks()
         }
     }
 

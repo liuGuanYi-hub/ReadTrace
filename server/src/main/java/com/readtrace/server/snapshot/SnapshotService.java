@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.readtrace.server.common.ApiException;
 import com.readtrace.server.maintenance.MaintenanceCleanupService;
+import com.readtrace.server.sync.SyncEventBus;
 import com.readtrace.server.snapshot.SnapshotDtos.RestoreSnapshotResponse;
 import com.readtrace.server.snapshot.SnapshotDtos.SnapshotListResponse;
 import com.readtrace.server.snapshot.SnapshotDtos.SnapshotSummaryDto;
@@ -47,6 +48,7 @@ public class SnapshotService {
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final MaintenanceCleanupService cleanupService;
+    private final SyncEventBus eventBus;
     private final int maxSnapshotsPerUser;
 
     public SnapshotService(
@@ -54,12 +56,14 @@ public class SnapshotService {
             ObjectMapper objectMapper,
             Clock clock,
             MaintenanceCleanupService cleanupService,
+            SyncEventBus eventBus,
             @Value("${readtrace.sync.max-snapshots-per-user:10}") int maxSnapshotsPerUser
     ) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
         this.clock = clock;
         this.cleanupService = cleanupService;
+        this.eventBus = eventBus;
         this.maxSnapshotsPerUser = Math.max(1, maxSnapshotsPerUser);
     }
 
@@ -200,6 +204,7 @@ public class SnapshotService {
         }
 
         jdbcTemplate.update("UPDATE users SET sync_seq = ? WHERE id = ?", currentSeq, userId);
+        eventBus.publishAfterCommit(userId, currentSeq, "snapshot_restore", now);
         return new RestoreSnapshotResponse(snapshotId, safetySnapshotId, restoredCount, tombstonedCount, currentSeq);
     }
 

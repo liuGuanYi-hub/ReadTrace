@@ -55,6 +55,8 @@ let activeAuthTab = "otp";
 let selectedAvatarKey = session?.user?.avatarKey || "default_yue";
 let lastConflictCount = 0;
 let pollTimer = null;
+let sseAbortController = null;
+let sseReconnectTimer = null;
 let otpCountdownTimer = null;
 let syncInFlight = false;
 let pendingResync = false;
@@ -458,18 +460,76 @@ async function loadSessions() {
   }
 }
 
+function stopEventStream() {
+  if (sseReconnectTimer) {
+    clearTimeout(sseReconnectTimer);
+    sseReconnectTimer = null;
+  }
+  if (sseAbortController) {
+    sseAbortController.abort();
+    sseAbortController = null;
+  }
+}
+
+async function startEventStream() {
+  stopEventStream();
+  if (!session?.accessToken) return;
+  const controller = new AbortController();
+  sseAbortController = controller;
+  try {
+    const resp = await fetch(apiUrl("/sync/events"), {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        Accept: "text/event-stream",
+      },
+      signal: controller.signal,
+    });
+    if (!resp.ok || !resp.body) {
+      throw new Error(`SSE HTTP ${resp.status}`);
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop() || "";
+      for (const block of blocks) {
+        if (block.includes("event:sync") || block.includes("event: sync")) {
+          syncNow();
+        }
+      }
+    }
+  } catch (err) {
+    if (controller.signal.aborted) return;
+  } finally {
+    if (sseAbortController === controller) {
+      sseAbortController = null;
+      if (session?.accessToken) {
+        sseReconnectTimer = setTimeout(startEventStream, 5000);
+      }
+    }
+  }
+}
+
 function renderAuthGate() {
   const loggedIn = Boolean(session?.accessToken);
   $("loginView").classList.toggle("hidden", loggedIn);
   $("appView").classList.toggle("hidden", !loggedIn);
   ["syncNowBtn", "exportMdBtn", "accountBtn"].forEach((id) => $(id).classList.toggle("hidden", !loggedIn));
   if (pollTimer) clearInterval(pollTimer);
+  stopEventStream();
   if (loggedIn) {
     updateHeaderIdentity();
     updateConnStatus();
     renderWorks();
     refreshProfileSilent();
     syncNow();
+    // 优先通过 SSE 实时接收变更通知（~1s 刷新），断线自动回退 30s 轮询
+    startEventStream();
     pollTimer = setInterval(syncNow, POLL_INTERVAL_MS);
   } else {
     updateConnStatus();

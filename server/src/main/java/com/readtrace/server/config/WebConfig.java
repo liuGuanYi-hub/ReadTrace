@@ -22,6 +22,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns(
                         "/sync/**",
+                        "/share/**",
                         "/auth/logout",
                         "/auth/account",
                         "/auth/me",

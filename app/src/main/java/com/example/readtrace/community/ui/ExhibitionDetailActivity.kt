@@ -14,9 +14,16 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
+import com.example.readtrace.auth.CloudAuthManager
+import com.example.readtrace.auth.RemoteAuthProviders
 import com.example.readtrace.community.model.CommunityExhibition
 import com.example.readtrace.community.repository.CommunityRepository
+import com.example.readtrace.sync.RemoteSyncClient
+import com.example.readtrace.ui.CloudAuthActivity
+import com.example.readtrace.util.AppExecutors
 import com.example.readtrace.util.FloatingBack
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -80,6 +87,11 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             startActivity(CommunityGalleryActivity.createIntent(this, ex.id))
         }
 
+        findViewById<View>(R.id.detailShareBtn).setOnClickListener {
+            val ex = exhibition ?: return@setOnClickListener
+            createExhibitionShareLink(ex)
+        }
+
         detailLikeBtn.setOnClickListener {
             val ex = exhibition ?: return@setOnClickListener
             CommunityRepository.toggleLike(ex.id, this)
@@ -98,6 +110,78 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             commentInput.setText("")
             Toast.makeText(this, "留言已发送", Toast.LENGTH_SHORT).show()
             renderComments()
+        }
+    }
+
+    private fun createExhibitionShareLink(ex: CommunityExhibition) {
+        if (!CloudAuthManager.isLoggedIn(this)) {
+            Toast.makeText(this, "请先登录云端账号后再生成在线分享链接", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, CloudAuthActivity::class.java))
+            return
+        }
+        val baseUrl = CloudAuthManager.activeBaseUrl(this)
+        val client = RemoteAuthProviders.syncClient(baseUrl) ?: return
+        val snapshot = JSONObject().apply {
+            put("authorName", ex.authorName)
+            put("themeDescription", ex.themeDescription)
+            put("tags", JSONArray(ex.tags))
+            put(
+                "curatedBooks",
+                JSONArray().apply {
+                    ex.curatedBooks.forEach { b ->
+                        put(
+                            JSONObject().apply {
+                                put("title", b.title)
+                                put("author", b.author.orEmpty())
+                                put("category", b.category.orEmpty())
+                                if (b.rating != null) put("rating", b.rating)
+                                put("shortComment", b.shortComment.orEmpty())
+                                put("review", b.review.orEmpty())
+                            },
+                        )
+                    }
+                },
+            )
+        }
+        Toast.makeText(this, "正在生成只读分享链接…", Toast.LENGTH_SHORT).show()
+        AppExecutors.io.execute {
+            val first = client.createShareLink(
+                accessToken = CloudAuthManager.accessToken(this),
+                shareType = "exhibition",
+                targetSyncId = ex.id,
+                title = ex.title,
+                snapshotJson = snapshot,
+            )
+            val res = if (first is RemoteSyncClient.Result.Failure && first.httpCode == 401 && CloudAuthManager.refreshSessionSync(this)) {
+                client.createShareLink(
+                    accessToken = CloudAuthManager.accessToken(this),
+                    shareType = "exhibition",
+                    targetSyncId = ex.id,
+                    title = ex.title,
+                    snapshotJson = snapshot,
+                )
+            } else {
+                first
+            }
+            AppExecutors.onMain {
+                if (isFinishing || isDestroyed) return@onMain
+                when (res) {
+                    is RemoteSyncClient.Result.Success -> {
+                        val fullUrl = baseUrl.trimEnd('/') + res.data.sharePath
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("ReadTrace Share", fullUrl))
+                        Toast.makeText(this, "已复制只读链接（可在「云端账号」随时撤销）", Toast.LENGTH_LONG).show()
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "阅痕展厅｜${ex.title}\n$fullUrl")
+                        }
+                        startActivity(Intent.createChooser(shareIntent, "分享展厅只读链接"))
+                    }
+                    is RemoteSyncClient.Result.Failure -> {
+                        Toast.makeText(this, "生成失败：${res.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
         }
     }
 

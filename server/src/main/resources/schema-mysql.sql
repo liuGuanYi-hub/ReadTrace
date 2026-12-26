@@ -77,3 +77,19 @@ CREATE TABLE IF NOT EXISTS sync_snapshots (
     INDEX idx_snapshots_user_created (user_id, created_at_ms),
     CONSTRAINT fk_snapshots_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS share_links (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    user_id BIGINT NOT NULL,
+    share_type VARCHAR(24) NOT NULL,
+    target_sync_id VARCHAR(64) NULL,
+    title VARCHAR(160) NOT NULL,
+    snapshot_json JSON NOT NULL,
+    expires_at_ms BIGINT NULL,
+    revoked_at_ms BIGINT NULL,
+    view_count INT NOT NULL DEFAULT 0,
+    created_at_ms BIGINT NOT NULL,
+    INDEX idx_share_links_user (user_id, created_at_ms),
+    CONSTRAINT fk_share_links_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -65,6 +65,25 @@ class RemoteSyncClient(
         val serverCursor: Long,
     )
 
+    data class CreatedShareLink(
+        val id: Long,
+        val token: String,
+        val sharePath: String,
+        val shareType: String,
+        val title: String,
+        val expiresAtEpochMs: Long?,
+    )
+
+    data class ShareLinkSummary(
+        val id: Long,
+        val shareType: String,
+        val title: String,
+        val viewCount: Int,
+        val revoked: Boolean,
+        val expired: Boolean,
+        val createdAtEpochMs: Long,
+    )
+
     private fun url(path: String): String = baseUrl.trim().trimEnd('/') + path
 
     fun pull(accessToken: String, cursor: Long = 0L, limit: Int = 200): Result<PullResponse> {
@@ -233,6 +252,85 @@ class RemoteSyncClient(
                 ),
             )
         }.getOrElse { Result.Failure("PARSE_ERROR", "恢复响应解析失败", resp.code) }
+    }
+
+    fun createShareLink(
+        accessToken: String,
+        shareType: String,
+        targetSyncId: String?,
+        title: String,
+        snapshotJson: JSONObject? = null,
+        expiresInHours: Int? = 24 * 30,
+    ): Result<CreatedShareLink> {
+        val body = JSONObject().apply {
+            put("shareType", shareType)
+            if (!targetSyncId.isNullOrBlank()) put("targetSyncId", targetSyncId)
+            put("title", title.trim())
+            if (snapshotJson != null) put("snapshot", snapshotJson)
+            if (expiresInHours != null && expiresInHours > 0) put("expiresInHours", expiresInHours)
+        }
+        val resp = NetClient.postBytes(
+            url = url("/share/links"),
+            bytes = body.toString().toByteArray(StandardCharsets.UTF_8),
+            contentType = "application/json; charset=UTF-8",
+            headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching {
+            val root = JSONObject(resp.bodyText)
+            val exp = if (root.has("expiresAtEpochMs") && !root.isNull("expiresAtEpochMs")) root.optLong("expiresAtEpochMs") else null
+            Result.Success(
+                CreatedShareLink(
+                    id = root.optLong("id", 0L),
+                    token = root.optString("token"),
+                    sharePath = root.optString("sharePath"),
+                    shareType = root.optString("shareType", shareType),
+                    title = root.optString("title", title),
+                    expiresAtEpochMs = exp,
+                ),
+            )
+        }.getOrElse { Result.Failure("PARSE_ERROR", "分享响应解析失败", resp.code) }
+    }
+
+    fun listShareLinks(accessToken: String): Result<List<ShareLinkSummary>> {
+        val resp = NetClient.get(
+            url = url("/share/links"),
+            headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching {
+            val arr = JSONObject(resp.bodyText).optJSONArray("links") ?: JSONArray()
+            val list = buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        ShareLinkSummary(
+                            id = o.optLong("id", 0L),
+                            shareType = o.optString("shareType"),
+                            title = o.optString("title"),
+                            viewCount = o.optInt("viewCount", 0),
+                            revoked = o.optBoolean("revoked", false),
+                            expired = o.optBoolean("expired", false),
+                            createdAtEpochMs = o.optLong("createdAtEpochMs", 0L),
+                        ),
+                    )
+                }
+            }
+            Result.Success(list)
+        }.getOrElse { Result.Failure("PARSE_ERROR", "分享列表解析失败", resp.code) }
+    }
+
+    fun revokeShareLink(accessToken: String, linkId: Long): Result<Unit> {
+        val resp = NetClient.request(
+            method = "DELETE",
+            url = url("/share/links/$linkId"),
+            headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return Result.Success(Unit)
     }
 
     private fun parseSnapshotSummary(obj: JSONObject): SnapshotSummary = SnapshotSummary(
