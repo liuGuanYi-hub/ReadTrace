@@ -1,0 +1,40 @@
+# Render Blueprint：零花费联调部署 ReadTrace 后端（Docker + TiDB Serverless MySQL）
+# 在 Render Dashboard -> New -> Blueprint 选择本仓库即可自动识别；敏感值均为 sync: false，仅在控制台填写。
+services:
+  - type: web
+    name: readtrace-sync-server
+    runtime: docker
+    plan: free
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # 联调期保持 log-masked（无域名也可跑通）；接入 Resend 后改为 http-relay
+      - key: AUTH_MAIL_MODE
+        value: log-masked
+      - key: MAIL_RELAY_FORMAT
+        value: auto
+      # TiDB Serverless 默认端口 4000 且强制 TLS 1.2/1.3；标准 MySQL 8 可改为 3306
+      - key: MYSQL_PORT
+        value: "4000"
+      - key: MYSQL_SSL_MODE
+        value: VERIFY_IDENTITY
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_DB
+        value: readtrace
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASS
+        sync: false
+      - key: MAIL_RELAY_URL
+        value: https://api.resend.com/emails
+      - key: MAIL_RELAY_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: ReadTrace <noreply@YOUR_DOMAIN>
+      - key: CORS_ALLOWED_ORIGINS
+        value: http://localhost:5173,http://127.0.0.1:5173

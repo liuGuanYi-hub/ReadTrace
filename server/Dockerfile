@@ -11,4 +11,4 @@ RUN addgroup -S readtrace && adduser -S readtrace -G readtrace
 USER readtrace
 COPY --from=builder /app/target/readtrace-sync-server-*.jar app.jar
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=65.0", "-XX:+ExitOnOutOfMemoryError", "-Xss512k", "-jar", "app.jar"]

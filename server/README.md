@@ -35,7 +35,13 @@ mvn -o "-Dmaven.repo.local=D:\maven-repo" -f server\pom.xml spring-boot:run
 2. 可选启动本地 MySQL：`docker compose -f server/docker-compose.yml up -d`
 3. 以 `SPRING_PROFILES_ACTIVE=mysql` 启动服务，首次启动会自动执行 `schema-mysql.sql`。
 
+## 零花费联调部署（Render + TiDB Serverless + Resend）
+1. 在 **TiDB Cloud** 创建一个免费的 Serverless 集群（MySQL 兼容，端口 `4000`，强制 TLS `VERIFY_IDENTITY`），建库 `readtrace` 并记录连接信息。
+2. 在 **Render** Dashboard 选择 `New -> Blueprint`，选中本仓库根目录的 [render.yaml](../render.yaml)。
+3. 仅在 Render 控制台环境变量里填写真实值（切勿提交进 Git）：`MYSQL_HOST`、`MYSQL_USER`、`MYSQL_PASS`；默认 `AUTH_MAIL_MODE=log-masked` 即可零域名测通 `/health`、`/auth/*` 与 `/sync/*`（验证码不回传接口、仅打脱敏日志）。
+4. 拿到自定义域名并接入 **Resend** 后，再填 `MAIL_RELAY_API_KEY`、`MAIL_FROM`，并将 `AUTH_MAIL_MODE` 改为 `http-relay`（`MAIL_RELAY_FORMAT=auto` 会自动识别 `api.resend.com` 并使用 `{from, to: [email], subject, text}` 标准格式）。
+5. Android 端联调时只需在未入库用户级 `gradle.properties` 或命令行传 `-PCLOUD_BASE_URL=https://你的服务.onrender.com`，`RemoteAuthProviders.resolve()` 与 `RemoteAuthProviders.syncClient()` 即自动切换至 `HttpRemoteAuthProvider` / `RemoteSyncClient`；留空则保持离线游客模式。
+
 ## 生产化待补项
-- 替换 `DefaultOtpMailSender` 为真实 SMTP / 阿里云邮件推送实现；
-- 配置 Nginx 终止 HTTPS，并严格限制 `CORS_ALLOWED_ORIGINS` 为正式 Web 域名；
-- 定期清理超期（> 30 天）墓碑与已过期/已撤销会话。
+- 配置正式域名 + Nginx（参考 `deploy/nginx.conf.example`）或云平台 TLS，并严格限制 `CORS_ALLOWED_ORIGINS` 为正式 Web 域名；
+- 接通 Resend 或自建 SMTP 网关后，定期观察 Render 控制台清理任务日志（`MaintenanceCleanupService`）。
