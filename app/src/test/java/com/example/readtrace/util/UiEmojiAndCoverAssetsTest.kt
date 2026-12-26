@@ -234,4 +234,23 @@ class UiEmojiAndCoverAssetsTest {
         assertTrue("Expected preset sessions to be non-empty", sessionCount > 0)
         assertTrue("Found colorful emojis in preset_all.json locations/sessions: $violations", violations.isEmpty())
     }
+
+    @Test
+    fun `all asset json files contain no colorful emojis`() {
+        val assetsDir = resolveProjectFile("src/main/assets")
+        val jsonFiles = assetsDir.listFiles { f -> f.isFile && f.extension.equals("json", ignoreCase = true) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+        assertTrue("Expected asset JSON files to exist", jsonFiles.size >= 7)
+
+        val violations = mutableListOf<String>()
+        jsonFiles.forEach { file ->
+            file.readLines(Charsets.UTF_8).forEachIndexed { idx, line ->
+                if (colorfulEmojiRegex.containsMatchIn(line)) {
+                    violations += "${file.name}:${idx + 1} -> ${line.trim().take(120)}"
+                }
+            }
+        }
+        assertTrue("Found colorful emojis in asset JSON files: $violations", violations.isEmpty())
+    }
 }
