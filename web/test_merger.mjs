@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { comparePriority, mergeCollection, mergeRecord } from "./syncRecordMerger.mjs";
+import { comparePriority, mergeCollection, mergeRecord } from "./syncRecordMerger.js";
 
 const rec = (overrides = {}) => ({
   entityType: "books",

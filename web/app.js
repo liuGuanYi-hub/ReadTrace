@@ -1,4 +1,4 @@
-import { isTombstone, mergeCollection } from "./syncRecordMerger.mjs";
+import { isTombstone, mergeCollection } from "./syncRecordMerger.js";
 
 const STORAGE_SESSION = "rt_web_session";
 const STORAGE_STATE = "rt_web_sync_state";
