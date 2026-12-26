@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -1272,7 +1273,7 @@ class BookDetailActivity : AppCompatActivity() {
         icon.setImageResource(if (isFav) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline)
         icon.imageTintList = ColorStateList.valueOf(
             if (isFav) {
-                if (posterTheme.isLightCanvas) Color.parseColor("#DC4636") else Color.parseColor("#FF7A70")
+                if (posterTheme.isLightCanvas) "#DC4636".toColorInt() else "#FF7A70".toColorInt()
             } else {
                 posterTheme.inkPrimary
             }
