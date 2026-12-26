@@ -68,7 +68,7 @@
                 android:letterSpacing="0.08"
                 android:maxLines="1"
                 android:textColor="?attr/rtMuted"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 tools:text="书籍" />
         </LinearLayout>
     </FrameLayout>
