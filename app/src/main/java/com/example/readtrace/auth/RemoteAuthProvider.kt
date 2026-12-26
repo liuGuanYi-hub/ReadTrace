@@ -26,6 +26,7 @@ interface RemoteAuthProvider {
         val bio: String?,
         val hasPassword: Boolean,
         val profileUpdatedAtEpochMs: Long?,
+        val avatarUpdatedAtEpochMs: Long? = null,
     )
 
     data class DeviceSession(
@@ -74,6 +75,18 @@ interface RemoteAuthProvider {
         avatarKey: String?,
         bio: String?,
     ): Result<CloudUserProfile> = Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun uploadAvatar(
+        accessToken: String,
+        imageBytes: ByteArray,
+        contentType: String = "image/jpeg",
+    ): Result<CloudUserProfile> = Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun downloadAvatar(accessToken: String): Result<ByteArray?> =
+        Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
+
+    fun deleteAvatar(accessToken: String): Result<CloudUserProfile> =
+        Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")
 
     fun listSessions(accessToken: String): Result<List<DeviceSession>> =
         Result.Failure("NOT_CONNECTED", "尚未接入云端账号服务")

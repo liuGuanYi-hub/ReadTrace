@@ -93,3 +93,13 @@ CREATE TABLE IF NOT EXISTS share_links (
     INDEX idx_share_links_user (user_id, created_at_ms),
     CONSTRAINT fk_share_links_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_avatars (
+    user_id BIGINT NOT NULL PRIMARY KEY,
+    content_type VARCHAR(32) NOT NULL,
+    image_bytes MEDIUMBLOB NOT NULL,
+    sha256 CHAR(64) NOT NULL,
+    size_bytes INT NOT NULL,
+    updated_at_ms BIGINT NOT NULL,
+    CONSTRAINT fk_user_avatars_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -66,7 +66,8 @@ public final class AuthDtos {
             String avatarKey,
             String bio,
             boolean hasPassword,
-            Long profileUpdatedAtEpochMs
+            Long profileUpdatedAtEpochMs,
+            Long avatarUpdatedAtEpochMs
     ) {}
 
     public record AuthTokenResponse(

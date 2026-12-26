@@ -2,8 +2,10 @@ package com.example.readtrace.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.Handler
@@ -11,12 +13,15 @@ import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -25,12 +30,14 @@ import com.example.readtrace.BuildConfig
 import com.example.readtrace.R
 import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.CuratorAccountManager
+import com.example.readtrace.auth.CuratorAvatarManager
 import com.example.readtrace.auth.RemoteAuthProvider
 import com.example.readtrace.auth.RemoteAuthProviders
 import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.sync.CloudSyncEngine
 import com.example.readtrace.sync.RemoteSyncClient
+import com.example.readtrace.util.AvatarChipBuilder
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
@@ -112,6 +119,12 @@ class CloudAuthActivity : AppCompatActivity() {
     private lateinit var tvScopePrefsState: TextView
     private lateinit var tvCloudSyncDetail: TextView
     private lateinit var btnCloudSyncNow: TextView
+    private lateinit var cloudAvatarPreviewWrap: View
+    private lateinit var tvCloudAvatarGlyph: TextView
+    private lateinit var ivCloudAvatarPreview: ImageView
+    private lateinit var btnCloudPickAvatar: TextView
+    private lateinit var btnCloudRemoveAvatar: TextView
+    private lateinit var layoutCloudAvatarPresets: LinearLayout
     private lateinit var etCloudNickname: EditText
     private lateinit var etCloudBio: EditText
     private lateinit var btnCloudSaveProfile: TextView
@@ -130,8 +143,15 @@ class CloudAuthActivity : AppCompatActivity() {
     private lateinit var btnCloudDeleteAccount: TextView
 
     private var activeTab: Int = TAB_PASSWORD
+    private var selectedAvatarKey: String = "default_yue"
     private var connSheet: BottomSheetDialog? = null
     private var lastHealthOk: Boolean? = null
+
+    private val pickAvatarLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri: Uri? ->
+        if (uri != null) uploadSelectedAvatar(uri)
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private var countdownTimer: CountDownTimer? = null
@@ -217,9 +237,22 @@ class CloudAuthActivity : AppCompatActivity() {
         tvScopePrefsState = findViewById(R.id.tvScopePrefsState)
         tvCloudSyncDetail = findViewById(R.id.tvCloudSyncDetail)
         btnCloudSyncNow = findViewById(R.id.btnCloudSyncNow)
+        cloudAvatarPreviewWrap = findViewById(R.id.cloudAvatarPreviewWrap)
+        tvCloudAvatarGlyph = findViewById(R.id.tvCloudAvatarGlyph)
+        ivCloudAvatarPreview = findViewById(R.id.ivCloudAvatarPreview)
+        btnCloudPickAvatar = findViewById(R.id.btnCloudPickAvatar)
+        btnCloudRemoveAvatar = findViewById(R.id.btnCloudRemoveAvatar)
+        layoutCloudAvatarPresets = findViewById(R.id.layoutCloudAvatarPresets)
         etCloudNickname = findViewById(R.id.etCloudNickname)
         etCloudBio = findViewById(R.id.etCloudBio)
         btnCloudSaveProfile = findViewById(R.id.btnCloudSaveProfile)
+
+        cloudAvatarPreviewWrap.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setOval(0, 0, v.width, v.height)
+            }
+        }
+        cloudAvatarPreviewWrap.clipToOutline = true
         btnRefreshSessions = findViewById(R.id.btnRefreshSessions)
         layoutSessionsList = findViewById(R.id.layoutSessionsList)
         btnRefreshShares = findViewById(R.id.btnRefreshShares)
@@ -246,7 +279,8 @@ class CloudAuthActivity : AppCompatActivity() {
 
         listOf(
             btnToggleConnDrawer, btnCloudSendOtp, btnCloudVerifyLogin, btnCloudPwLogin,
-            btnCloudRegister, btnCloudSyncNow, btnCloudSaveProfile, btnCloudSavePassword, btnCloudLogout,
+            btnCloudRegister, btnCloudSyncNow, btnCloudPickAvatar, btnCloudRemoveAvatar,
+            btnCloudSaveProfile, btnCloudSavePassword, btnCloudLogout,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
     }
 
@@ -366,11 +400,31 @@ class CloudAuthActivity : AppCompatActivity() {
             triggerSync()
         }
 
+        btnCloudPickAvatar.setOnClickListener {
+            pickAvatarLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+
+        btnCloudRemoveAvatar.setOnClickListener {
+            setActionEnabled(btnCloudRemoveAvatar, false)
+            CloudAuthManager.deleteAvatar(this) { res ->
+                if (isFinishing || isDestroyed) return@deleteAvatar
+                setActionEnabled(btnCloudRemoveAvatar, true)
+                when (res) {
+                    is RemoteAuthProvider.Result.Success -> {
+                        HapticFeedbackEngine.lightClick(this)
+                        showBanner("已恢复单字印记头像", isError = false)
+                        renderState()
+                    }
+                    is RemoteAuthProvider.Result.Failure -> showBanner("移除头像失败：${res.message}", isError = true)
+                }
+            }
+        }
+
         btnCloudSaveProfile.setOnClickListener {
             val nickname = etCloudNickname.text.toString().trim().ifEmpty { null }
             val bio = etCloudBio.text.toString().trim().ifEmpty { null }
             btnCloudSaveProfile.isEnabled = false
-            CloudAuthManager.updateProfile(this, nickname, CloudAuthManager.currentAvatarKey(this), bio) { res ->
+            CloudAuthManager.updateProfile(this, nickname, selectedAvatarKey, bio) { res ->
                 if (isFinishing || isDestroyed) return@updateProfile
                 btnCloudSaveProfile.isEnabled = true
                 when (res) {
@@ -880,6 +934,8 @@ class CloudAuthActivity : AppCompatActivity() {
             )
             cloudPassPreviewCard.bind(account.copy(email = email, nickname = nickname, bio = bio), AuthStatus.AUTHENTICATED)
 
+            selectedAvatarKey = CloudAuthManager.currentAvatarKey(this)
+            bindCloudAvatarPreview(account.copy(avatarKey = selectedAvatarKey))
             etCloudNickname.setText(CloudAuthManager.currentNickname(this))
             etCloudBio.setText(CloudAuthManager.currentBio(this))
 
@@ -965,6 +1021,62 @@ class CloudAuthActivity : AppCompatActivity() {
             ThemeHelper.resolveColor(this, R.attr.rtInk)
         }
         tvCloudStatusBanner.setTextColor(color)
+    }
+
+    private fun bindCloudAvatarPreview(account: CuratorAccount) {
+        val bitmap = CuratorAvatarManager.loadAvatarBitmap(this)
+        val ringColor = ThemeHelper.resolveColor(this, R.attr.rtDivider)
+        val fillColor = ThemeHelper.resolveColor(this, R.attr.rtGlassSoft)
+        tvCloudAvatarGlyph.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(fillColor)
+            setStroke(dp(1), ringColor)
+        }
+        if (bitmap != null) {
+            ivCloudAvatarPreview.setImageBitmap(bitmap)
+            ivCloudAvatarPreview.visibility = View.VISIBLE
+            tvCloudAvatarGlyph.visibility = View.GONE
+            btnCloudRemoveAvatar.visibility = View.VISIBLE
+        } else {
+            ivCloudAvatarPreview.setImageDrawable(null)
+            ivCloudAvatarPreview.visibility = View.GONE
+            tvCloudAvatarGlyph.visibility = View.VISIBLE
+            tvCloudAvatarGlyph.text = account.copy(avatarKey = selectedAvatarKey).displayAvatarEmoji()
+            btnCloudRemoveAvatar.visibility = View.GONE
+        }
+        AvatarChipBuilder.setup(this, layoutCloudAvatarPresets, selectedAvatarKey) { key ->
+            selectedAvatarKey = key
+            bindCloudAvatarPreview(account.copy(avatarKey = key))
+            cloudPassPreviewCard.bind(account.copy(avatarKey = key), AuthStatus.AUTHENTICATED)
+        }
+    }
+
+    private fun uploadSelectedAvatar(uri: Uri) {
+        setActionEnabled(btnCloudPickAvatar, false)
+        showBanner("正在处理并上传头像…", isError = false)
+        com.example.readtrace.util.AppExecutors.io.execute {
+            val bytes = CuratorAvatarManager.decodeAndCompressAvatar(this, uri)
+            com.example.readtrace.util.AppExecutors.onMain {
+                if (isFinishing || isDestroyed) return@onMain
+                if (bytes == null) {
+                    setActionEnabled(btnCloudPickAvatar, true)
+                    showBanner("无法读取或压缩所选图片，请换一张 JPG/PNG/WebP 重试", isError = true)
+                    return@onMain
+                }
+                CloudAuthManager.uploadAvatar(this, bytes, "image/jpeg") { res ->
+                    if (isFinishing || isDestroyed) return@uploadAvatar
+                    setActionEnabled(btnCloudPickAvatar, true)
+                    when (res) {
+                        is RemoteAuthProvider.Result.Success -> {
+                            HapticFeedbackEngine.stampImpact(this)
+                            showBanner("头像已上传并同步至云端", isError = false)
+                            renderState()
+                        }
+                        is RemoteAuthProvider.Result.Failure -> showBanner("上传头像失败：${res.message}", isError = true)
+                    }
+                }
+            }
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

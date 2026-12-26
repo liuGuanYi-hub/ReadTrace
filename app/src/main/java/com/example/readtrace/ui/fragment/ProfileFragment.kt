@@ -66,6 +66,11 @@ class ProfileFragment : Fragment() {
 
     private lateinit var profileScrollView: android.widget.ScrollView
     private var pendingScrollY: Int = 0
+    private val accountListener: (com.example.readtrace.model.CuratorAccount?) -> Unit = { acc ->
+        if (isAdded && acc != null && ::profileCuratorPassCard.isInitialized) {
+            profileCuratorPassCard.bind(acc, accountManager.authStatus)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -85,6 +90,7 @@ class ProfileFragment : Fragment() {
 
         initViews(view)
         setupListeners()
+        accountManager.addAccountListener(accountListener)
 
         // 切换全局主题或配置重建后恢复滚动位置，原地停在主题选择卡处
         if (pendingScrollY > 0) {
@@ -101,6 +107,13 @@ class ProfileFragment : Fragment() {
         if (::profileScrollView.isInitialized) {
             outState.putInt(KEY_PROFILE_SCROLL_Y, profileScrollView.scrollY)
         }
+    }
+
+    override fun onDestroyView() {
+        if (::accountManager.isInitialized) {
+            accountManager.removeAccountListener(accountListener)
+        }
+        super.onDestroyView()
     }
 
     override fun onResume() {

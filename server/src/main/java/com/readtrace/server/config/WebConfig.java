@@ -28,6 +28,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/auth/account",
                         "/auth/me",
                         "/auth/profile",
+                        "/auth/avatar",
                         "/auth/sessions",
                         "/auth/sessions/**",
                         "/auth/password/set"

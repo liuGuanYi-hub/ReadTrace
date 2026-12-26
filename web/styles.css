@@ -497,9 +497,11 @@ textarea { resize: vertical; min-height: 76px; }
 }
 
 .pass-avatar {
+  position: relative;
+  overflow: hidden;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: 50%;
   background: var(--surface);
   border: 1px solid var(--pass-stroke);
   display: inline-flex;
@@ -510,6 +512,23 @@ textarea { resize: vertical; min-height: 76px; }
   font-weight: 700;
   color: var(--ink);
   flex-shrink: 0;
+}
+
+.avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.avatar-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .pass-meta { flex: 1; min-width: 0; }
@@ -590,9 +609,11 @@ textarea { resize: vertical; min-height: 76px; }
 }
 
 .account-trigger .mini-seal {
+  position: relative;
+  overflow: hidden;
   width: 24px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: 50%;
   background: var(--accent-tint);
   display: inline-flex;
   align-items: center;

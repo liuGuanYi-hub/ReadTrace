@@ -21,7 +21,10 @@
       <button id="syncNowBtn" class="btn btn-tinted hidden" type="button">立即同步</button>
       <button id="exportMdBtn" class="btn btn-ghost hidden" type="button">导出</button>
       <button id="accountBtn" class="account-trigger hidden" type="button">
-        <span id="headerAvatarGlyph" class="mini-seal">阅</span>
+        <span id="headerAvatarWrap" class="mini-seal">
+          <span id="headerAvatarGlyph">阅</span>
+          <img id="headerAvatarImg" class="avatar-img hidden" alt="头像" />
+        </span>
         <span id="headerNickname">账号</span>
       </button>
       <button id="themeBtn" class="btn btn-ghost" type="button">夜读</button>
@@ -222,7 +225,10 @@
     </div>
 
     <div class="pass-card">
-      <span id="passAvatar" class="pass-avatar">阅</span>
+      <span id="passAvatarWrap" class="pass-avatar">
+        <span id="passAvatar">阅</span>
+        <img id="passAvatarImg" class="avatar-img hidden" alt="当前头像" />
+      </span>
       <div class="pass-meta">
         <div id="passKicker" class="pass-kicker">READTRACE PASS · #CLOUD</div>
         <div id="passName" class="pass-name">阅痕用户</div>
@@ -240,7 +246,16 @@
     <!-- 个人资料 -->
     <form id="accTabProfile">
       <div class="field-group">
-        <label style="margin-top:0;">印记头像</label>
+        <label style="margin-top:0;">自定义头像</label>
+        <div class="avatar-upload-row">
+          <input id="avatarFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+          <button id="uploadAvatarBtn" class="btn btn-tinted btn-sm" type="button">上传照片</button>
+          <button id="removeAvatarBtn" class="btn btn-ghost btn-sm hidden" type="button">恢复单字</button>
+          <span class="muted">自动裁切为 256×256 并同步到手机</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>单字印记（未设照片时显示）</label>
         <div id="avatarPicker" class="avatar-picker"></div>
       </div>
       <div class="field-group">

@@ -9,13 +9,26 @@ const MAX_PUSH_BATCH = 200;
 const MAX_CONFLICT_RETRIES = 3;
 
 const AVATAR_OPTIONS = [
-  { key: "default_yue", glyph: "阅", label: "素阅" },
-  { key: "time_capsule", glyph: "溯", label: "溯光" },
-  { key: "star_folio", glyph: "星", label: "星册" },
-  { key: "ink_moss", glyph: "苔", label: "苔墨" },
-  { key: "vinyl_note", glyph: "音", label: "留声" },
-  { key: "film_frame", glyph: "影", label: "银幕" },
+  { key: "default_yue", glyph: "阅", label: "默认" },
+  { key: "book_reader", glyph: "书", label: "书页" },
+  { key: "film_director", glyph: "影", label: "胶片" },
+  { key: "vintage_turntable", glyph: "音", label: "黑胶" },
+  { key: "pixel_knight", glyph: "游", label: "手柄" },
+  { key: "scroll_scholar", glyph: "记", label: "笔记" },
+  { key: "sakura_otaku", glyph: "樱", label: "樱花" },
+  { key: "philosophy_owl", glyph: "枭", label: "猫头鹰" },
+  { key: "aurora_prism", glyph: "光", label: "微光" },
+  { key: "origami_bird", glyph: "羽", label: "飞鸟" },
+  { key: "time_capsule", glyph: "时", label: "沙漏" },
+  { key: "coffee_cup", glyph: "茶", label: "咖啡" },
 ];
+
+const LEGACY_AVATAR_GLYPHS = {
+  star_folio: "星",
+  ink_moss: "苔",
+  vinyl_note: "音",
+  film_frame: "影",
+};
 
 const MEDIA_LABELS = { book: "书籍", movie: "电影", anime: "番剧", game: "游戏", music: "音乐" };
 const STATUS_LABELS = { wishlist: "想看", reading: "在看", finished: "看完", paused: "暂停", dropped: "弃看" };
@@ -25,7 +38,8 @@ const escapeHtml = (s) => String(s ?? "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-const avatarGlyph = (key) => AVATAR_OPTIONS.find((a) => a.key === key)?.glyph || "阅";
+const avatarGlyph = (key) =>
+  AVATAR_OPTIONS.find((a) => a.key === key)?.glyph || LEGACY_AVATAR_GLYPHS[key] || "阅";
 
 function safeHttpUrl(raw) {
   const trimmed = String(raw ?? "").trim();
@@ -53,6 +67,8 @@ let state = loadJson(STORAGE_STATE, { baseUrl: "", cursor: 0, records: [], pendi
 let selectedBookSyncId = null;
 let activeAuthTab = "otp";
 let selectedAvatarKey = session?.user?.avatarKey || "default_yue";
+let avatarObjectUrl = null;
+let loadedAvatarStamp = 0;
 let lastConflictCount = 0;
 let pollTimer = null;
 let sseAbortController = null;
@@ -242,11 +258,101 @@ function displayNameOf(user) {
   return "阅痕用户";
 }
 
+function applyAvatarVisual() {
+  const hasPhoto = Boolean(avatarObjectUrl);
+  const headerImg = $("headerAvatarImg");
+  const headerGlyph = $("headerAvatarGlyph");
+  const passImg = $("passAvatarImg");
+  const passGlyph = $("passAvatar");
+  const removeBtn = $("removeAvatarBtn");
+  if (hasPhoto) {
+    headerImg.src = avatarObjectUrl;
+    headerImg.classList.remove("hidden");
+    headerGlyph.classList.add("hidden");
+    passImg.src = avatarObjectUrl;
+    passImg.classList.remove("hidden");
+    passGlyph.classList.add("hidden");
+    removeBtn?.classList.remove("hidden");
+  } else {
+    headerImg.classList.add("hidden");
+    headerImg.removeAttribute("src");
+    headerGlyph.classList.remove("hidden");
+    passImg.classList.add("hidden");
+    passImg.removeAttribute("src");
+    passGlyph.classList.remove("hidden");
+    removeBtn?.classList.add("hidden");
+  }
+}
+
+function clearAvatarCache() {
+  if (avatarObjectUrl) {
+    URL.revokeObjectURL(avatarObjectUrl);
+    avatarObjectUrl = null;
+  }
+  loadedAvatarStamp = 0;
+  applyAvatarVisual();
+}
+
+async function syncAvatarIfNeeded(force = false) {
+  const user = session?.user;
+  if (!session?.accessToken || !user) {
+    clearAvatarCache();
+    return;
+  }
+  const stamp = Number(user.avatarUpdatedAtEpochMs || 0);
+  if (!stamp) {
+    clearAvatarCache();
+    return;
+  }
+  if (!force && stamp === loadedAvatarStamp && avatarObjectUrl) {
+    applyAvatarVisual();
+    return;
+  }
+  try {
+    const resp = await fetch(apiUrl("/auth/avatar"), {
+      method: "GET",
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+    });
+    if (resp.status === 404) {
+      clearAvatarCache();
+      return;
+    }
+    if (!resp.ok) return;
+    const blob = await resp.blob();
+    if (avatarObjectUrl) URL.revokeObjectURL(avatarObjectUrl);
+    avatarObjectUrl = URL.createObjectURL(blob);
+    loadedAvatarStamp = stamp;
+    applyAvatarVisual();
+  } catch {
+    // 头像加载失败保持单字印记兜底
+  }
+}
+
+async function compressAvatarFile(file) {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = Math.floor((bitmap.width - side) / 2);
+  const sy = Math.floor((bitmap.height - side) / 2);
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 256, 256);
+  if (bitmap.close) bitmap.close();
+  for (let q = 0.86; q >= 0.45; q -= 0.1) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", q));
+    if (blob && blob.size <= 262_144) return blob;
+  }
+  return null;
+}
+
 function updateHeaderIdentity() {
   const user = session?.user;
   if (!user) return;
   $("headerAvatarGlyph").textContent = avatarGlyph(user.avatarKey);
   $("headerNickname").textContent = displayNameOf(user);
+  applyAvatarVisual();
+  syncAvatarIfNeeded();
 }
 
 function updateConnStatus() {
@@ -406,6 +512,7 @@ function renderPassCard() {
   $("profileBioInput").value = user.bio || "";
   $("currentPwGroup").classList.toggle("hidden", !user.hasPassword);
   $("passwordStateHint").textContent = user.hasPassword ? "已设置密码" : "尚未设置密码";
+  applyAvatarVisual();
   renderAvatarPicker();
 }
 
@@ -1043,6 +1150,58 @@ $("accountModal").addEventListener("click", (e) => {
 });
 $("refreshSessionsBtn").addEventListener("click", loadSessions);
 
+$("uploadAvatarBtn").addEventListener("click", () => {
+  $("avatarFileInput").click();
+});
+
+$("avatarFileInput").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) return;
+  $("uploadAvatarBtn").disabled = true;
+  try {
+    const blob = await compressAvatarFile(file);
+    if (!blob) throw new Error("图片压缩后仍超过 256 KB，请换一张图片重试");
+    const resp = await fetchWithWakeHint(apiUrl("/auth/avatar"), {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        "Content-Type": "image/jpeg",
+      },
+      body: blob,
+    });
+    const user = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(user.message || `HTTP ${resp.status}`);
+    saveSession({ ...session, user });
+    if (avatarObjectUrl) URL.revokeObjectURL(avatarObjectUrl);
+    avatarObjectUrl = URL.createObjectURL(blob);
+    loadedAvatarStamp = Number(user.avatarUpdatedAtEpochMs || Date.now());
+    updateHeaderIdentity();
+    renderPassCard();
+    banner("头像已上传并同步到云端");
+  } catch (err) {
+    banner(`头像上传失败：${err.message}`, "err");
+  } finally {
+    $("uploadAvatarBtn").disabled = false;
+  }
+});
+
+$("removeAvatarBtn").addEventListener("click", async () => {
+  $("removeAvatarBtn").disabled = true;
+  try {
+    const user = await apiFetch("/auth/avatar", { method: "DELETE" });
+    saveSession({ ...session, user });
+    clearAvatarCache();
+    updateHeaderIdentity();
+    renderPassCard();
+    banner("已恢复单字印记头像");
+  } catch (err) {
+    banner(`移除头像失败：${err.message}`, "err");
+  } finally {
+    $("removeAvatarBtn").disabled = false;
+  }
+});
+
 $("accTabProfile").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("saveProfileBtn").disabled = true;
@@ -1094,6 +1253,7 @@ $("setPasswordForm").addEventListener("submit", async (e) => {
 
 $("logoutBtn").addEventListener("click", async () => {
   await apiFetch("/auth/logout", { method: "POST" }).catch(() => {});
+  clearAvatarCache();
   saveSession(null);
   state = { baseUrl: state.baseUrl, cursor: 0, records: [], pending: [] };
   saveState();
@@ -1107,6 +1267,7 @@ $("deleteAccBtn").addEventListener("click", async () => {
   if (!confirm("确认注销云端账号并清空全部同步数据？此操作不可恢复。")) return;
   try {
     await apiFetch("/auth/account", { method: "DELETE" });
+    clearAvatarCache();
     saveSession(null);
     state = { baseUrl: state.baseUrl, cursor: 0, records: [], pending: [] };
     saveState();

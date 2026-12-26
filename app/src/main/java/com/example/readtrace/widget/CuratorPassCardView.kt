@@ -13,8 +13,10 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.example.readtrace.auth.CuratorAvatarManager
 import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.model.CuratorCardTheme
@@ -99,7 +101,10 @@ class CuratorPassCardView @JvmOverloads constructor(
     }
 
     private val tvHeader: TextView
+    private val avatarContainer: FrameLayout
     private val tvAvatar: TextView
+    private val ivAvatar: ImageView
+    private val vAvatarRing: View
     private val tvNickname: TextView
     private val tvTitle: TextView
     private val tvBindingBadge: TextView
@@ -162,14 +167,23 @@ class CuratorPassCardView @JvmOverloads constructor(
             val topMargin = dpToPx(12f).toInt()
             setPadding(0, topMargin, 0, 0)
         }
+        val avatarSize = dpToPx(52f).toInt()
+        avatarContainer = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(avatarSize, avatarSize).apply {
+                marginEnd = dpToPx(14f).toInt()
+            }
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, v.width, v.height)
+                }
+            }
+            clipToOutline = true
+        }
         tvAvatar = TextView(context).apply {
             text = "阅"
             textSize = 22f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
-            val size = dpToPx(52f).toInt()
-            layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                marginEnd = dpToPx(14f).toInt()
-            }
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
             gravity = Gravity.CENTER
             setBackgroundColor(0x1AFFFFFF.toInt())
         }
@@ -180,6 +194,20 @@ class CuratorPassCardView @JvmOverloads constructor(
             setStroke(dpToPx(1f).toInt(), 0x40FFFFFF.toInt())
         }
         tvAvatar.background = avatarBg
+        ivAvatar = ImageView(context).apply {
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "个人头像"
+            visibility = GONE
+        }
+        vAvatarRing = View(context).apply {
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+            isClickable = false
+            isFocusable = false
+        }
+        avatarContainer.addView(tvAvatar)
+        avatarContainer.addView(ivAvatar)
+        avatarContainer.addView(vAvatarRing)
 
         val infoCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -211,7 +239,7 @@ class CuratorPassCardView @JvmOverloads constructor(
         infoCol.addView(tvNickname)
         infoCol.addView(tvTitle)
         infoCol.addView(tvBindingBadge)
-        middleRow.addView(tvAvatar)
+        middleRow.addView(avatarContainer)
         middleRow.addView(infoCol)
         contentLayout.addView(middleRow)
 
@@ -257,11 +285,21 @@ class CuratorPassCardView @JvmOverloads constructor(
         currentAuthStatus = status
         applyTextPalette(account.cardTheme)
 
-        val avatarText = account.displayAvatarEmoji()
-        tvAvatar.text = avatarText
-        val isMonogram = avatarText.length == 1 && avatarText[0].code > 0x2E80
-        tvAvatar.textSize = if (isMonogram) 22f else 28f
-        tvAvatar.typeface = if (isMonogram) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+        val avatarBitmap = CuratorAvatarManager.loadAvatarBitmap(context)
+        if (avatarBitmap != null) {
+            ivAvatar.setImageBitmap(avatarBitmap)
+            ivAvatar.visibility = VISIBLE
+            tvAvatar.visibility = GONE
+        } else {
+            ivAvatar.setImageDrawable(null)
+            ivAvatar.visibility = GONE
+            tvAvatar.visibility = VISIBLE
+            val avatarText = account.displayAvatarEmoji()
+            tvAvatar.text = avatarText
+            val isMonogram = avatarText.length == 1 && avatarText[0].code > 0x2E80
+            tvAvatar.textSize = if (isMonogram) 22f else 28f
+            tvAvatar.typeface = if (isMonogram) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+        }
         tvNickname.text = account.nickname
 
         // 绑定徽章只在第三方登录时出现，手写入驻时保持卡面干净
@@ -314,6 +352,11 @@ class CuratorPassCardView @JvmOverloads constructor(
             setStroke(dpToPx(0.9f).toInt(), Color.parseColor(if (light) "#388C5B34" else "#2EFFFFFF"))
         }
         tvAvatar.background = avatarBg
+        vAvatarRing.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(Color.TRANSPARENT)
+            setStroke(dpToPx(0.9f).toInt(), Color.parseColor(if (light) "#388C5B34" else "#38FFFFFF"))
+        }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

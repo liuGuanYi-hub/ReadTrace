@@ -17,6 +17,11 @@ import com.readtrace.server.auth.AuthDtos.UserInfo;
 import com.readtrace.server.auth.AuthDtos.VerifyOtpRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,14 +31,20 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final AvatarService avatarService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AvatarService avatarService) {
         this.authService = authService;
+        this.avatarService = avatarService;
     }
 
     @PostMapping("/otp/send")
@@ -100,6 +111,46 @@ public class AuthController {
     ) {
         AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
         return authService.updateProfile(ctx, request.nickname(), request.avatarKey(), request.bio());
+    }
+
+    @PutMapping("/avatar")
+    public UserInfo uploadAvatar(HttpServletRequest httpRequest) throws IOException {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        byte[] bytes = avatarService.readBounded(httpRequest.getInputStream());
+        return avatarService.saveAvatar(ctx, bytes);
+    }
+
+    @GetMapping("/avatar")
+    public ResponseEntity<byte[]> getAvatar(HttpServletRequest httpRequest) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        Optional<AvatarService.AvatarData> dataOpt = avatarService.getAvatar(ctx);
+        if (dataOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        AvatarService.AvatarData data = dataOpt.get();
+        String etag = "\"" + data.sha256() + "\"";
+        String ifNoneMatch = httpRequest.getHeader(HttpHeaders.IF_NONE_MATCH);
+        CacheControl cc = CacheControl.maxAge(300, TimeUnit.SECONDS).cachePrivate();
+        if (ifNoneMatch != null && (ifNoneMatch.equals(etag) || ifNoneMatch.equals(data.sha256()))) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+                    .cacheControl(cc)
+                    .eTag(etag)
+                    .header("X-Content-Type-Options", "nosniff")
+                    .build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(data.contentType()))
+                .contentLength(data.bytes().length)
+                .cacheControl(cc)
+                .eTag(etag)
+                .header("X-Content-Type-Options", "nosniff")
+                .body(data.bytes());
+    }
+
+    @DeleteMapping("/avatar")
+    public UserInfo deleteAvatar(HttpServletRequest httpRequest) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        return avatarService.deleteAvatar(ctx);
     }
 
     @GetMapping("/sessions")

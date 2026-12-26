@@ -22,9 +22,13 @@ public final class CryptoUtil {
     private CryptoUtil() {}
 
     public static String sha256Hex(String value) {
+        return sha256Hex(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static String sha256Hex(byte[] value) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
-            return HEX.formatHex(md.digest(value.getBytes(StandardCharsets.UTF_8)));
+            return HEX.formatHex(md.digest(value));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }

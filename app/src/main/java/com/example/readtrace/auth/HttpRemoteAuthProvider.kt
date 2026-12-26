@@ -147,6 +147,52 @@ class HttpRemoteAuthProvider(
             .getOrElse { Result.Failure("PARSE_ERROR", "用户资料响应解析失败") }
     }
 
+    override fun uploadAvatar(
+        accessToken: String,
+        imageBytes: ByteArray,
+        contentType: String,
+    ): Result<CloudUserProfile> {
+        val resp = NetClient.request(
+            method = "PUT",
+            url = url("/auth/avatar"),
+            headers = headers(accessToken) + ("Content-Type" to contentType),
+            bodyBytes = imageBytes,
+            readBody = true,
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching { Result.Success(parseUserProfile(JSONObject(resp.bodyText))) }
+            .getOrElse { Result.Failure("PARSE_ERROR", "头像上传响应解析失败") }
+    }
+
+    override fun downloadAvatar(accessToken: String): Result<ByteArray?> {
+        val resp = NetClient.get(
+            url = url("/auth/avatar"),
+            headers = mapOf(
+                "Authorization" to "Bearer $accessToken",
+                "Accept" to "image/*",
+            ),
+            acceptGzip = false,
+            readErrorBody = true,
+        )
+        if (resp.code == 404) return Result.Success(null)
+        if (!resp.isSuccess) return toFailure(resp)
+        return Result.Success(resp.bodyBytes)
+    }
+
+    override fun deleteAvatar(accessToken: String): Result<CloudUserProfile> {
+        val resp = NetClient.request(
+            method = "DELETE",
+            url = url("/auth/avatar"),
+            headers = headers(accessToken),
+            readBody = true,
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching { Result.Success(parseUserProfile(JSONObject(resp.bodyText))) }
+            .getOrElse { Result.Failure("PARSE_ERROR", "头像删除响应解析失败") }
+    }
+
     override fun listSessions(accessToken: String): Result<List<DeviceSession>> {
         val resp = NetClient.get(url = url("/auth/sessions"), headers = headers(accessToken), readErrorBody = true)
         if (!resp.isSuccess) return toFailure(resp)
@@ -241,6 +287,11 @@ class HttpRemoteAuthProvider(
         hasPassword = obj.optBoolean("hasPassword", false),
         profileUpdatedAtEpochMs = if (obj.has("profileUpdatedAtEpochMs") && !obj.isNull("profileUpdatedAtEpochMs")) {
             obj.optLong("profileUpdatedAtEpochMs")
+        } else {
+            null
+        },
+        avatarUpdatedAtEpochMs = if (obj.has("avatarUpdatedAtEpochMs") && !obj.isNull("avatarUpdatedAtEpochMs")) {
+            obj.optLong("avatarUpdatedAtEpochMs")
         } else {
             null
         },

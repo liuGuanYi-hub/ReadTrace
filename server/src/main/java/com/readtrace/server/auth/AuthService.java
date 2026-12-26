@@ -240,7 +240,7 @@ public class AuthService {
         }, keyHolder);
 
         long userId = keyHolder.getKey().longValue();
-        UserInfo user = new UserInfo(userId, email, now, nickname, null, null, true, now);
+        UserInfo user = new UserInfo(userId, email, now, nickname, null, null, true, now, null);
         return issueSessionTokens(user, deviceName, now);
     }
 
@@ -264,9 +264,11 @@ public class AuthService {
 
         List<UserAuthRow> rows = jdbcTemplate.query(
                 """
-                SELECT id, email, created_at_ms, nickname, avatar_key, bio, password_hash, profile_updated_at_ms
-                FROM users
-                WHERE email = ? AND deleted_at_ms IS NULL
+                SELECT u.id, u.email, u.created_at_ms, u.nickname, u.avatar_key, u.bio,
+                       u.password_hash, u.profile_updated_at_ms, ua.updated_at_ms AS avatar_updated_at_ms
+                FROM users u
+                LEFT JOIN user_avatars ua ON ua.user_id = u.id
+                WHERE u.email = ? AND u.deleted_at_ms IS NULL
                 """,
                 (rs, rowNum) -> mapUserAuthRow(rs),
                 email
@@ -372,9 +374,11 @@ public class AuthService {
                 """
                 SELECT s.id AS session_id, s.user_id, s.device_name, s.refresh_expires_at_ms, s.revoked_at_ms,
                        u.email, u.created_at_ms AS user_created_at_ms,
-                       u.nickname, u.avatar_key, u.bio, u.password_hash, u.profile_updated_at_ms
+                       u.nickname, u.avatar_key, u.bio, u.password_hash, u.profile_updated_at_ms,
+                       ua.updated_at_ms AS avatar_updated_at_ms
                 FROM sessions s
                 INNER JOIN users u ON s.user_id = u.id
+                LEFT JOIN user_avatars ua ON ua.user_id = u.id
                 WHERE s.refresh_token_hash = ? AND u.deleted_at_ms IS NULL
                 """,
                 (rs, rowNum) -> new SessionLookup(
@@ -389,7 +393,8 @@ public class AuthService {
                         rs.getString("avatar_key"),
                         rs.getString("bio"),
                         hasText(rs.getString("password_hash")),
-                        rs.getObject("profile_updated_at_ms", Long.class)
+                        rs.getObject("profile_updated_at_ms", Long.class),
+                        rs.getObject("avatar_updated_at_ms", Long.class)
                 ),
                 refreshHash
         );
@@ -412,7 +417,8 @@ public class AuthService {
                 session.avatarKey(),
                 session.bio(),
                 session.hasPassword(),
-                session.profileUpdatedAtEpochMs()
+                session.profileUpdatedAtEpochMs(),
+                session.avatarUpdatedAtEpochMs()
         );
         return issueSessionTokens(user, session.deviceName(), now);
     }
@@ -461,6 +467,7 @@ public class AuthService {
     @Transactional
     public void deleteAccount(AuthContext ctx) {
         jdbcTemplate.update("DELETE FROM share_links WHERE user_id = ?", ctx.userId());
+        jdbcTemplate.update("DELETE FROM user_avatars WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sync_snapshots WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sync_records WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sessions WHERE user_id = ?", ctx.userId());
@@ -472,9 +479,11 @@ public class AuthService {
     private UserInfo loadUserInfo(long userId) {
         List<UserAuthRow> rows = jdbcTemplate.query(
                 """
-                SELECT id, email, created_at_ms, nickname, avatar_key, bio, password_hash, profile_updated_at_ms
-                FROM users
-                WHERE id = ? AND deleted_at_ms IS NULL
+                SELECT u.id, u.email, u.created_at_ms, u.nickname, u.avatar_key, u.bio,
+                       u.password_hash, u.profile_updated_at_ms, ua.updated_at_ms AS avatar_updated_at_ms
+                FROM users u
+                LEFT JOIN user_avatars ua ON ua.user_id = u.id
+                WHERE u.id = ? AND u.deleted_at_ms IS NULL
                 """,
                 (rs, rowNum) -> mapUserAuthRow(rs),
                 userId
@@ -488,9 +497,11 @@ public class AuthService {
     private UserInfo findOrCreateUser(String email, long now) {
         List<UserAuthRow> existing = jdbcTemplate.query(
                 """
-                SELECT id, email, created_at_ms, nickname, avatar_key, bio, password_hash, profile_updated_at_ms
-                FROM users
-                WHERE email = ?
+                SELECT u.id, u.email, u.created_at_ms, u.nickname, u.avatar_key, u.bio,
+                       u.password_hash, u.profile_updated_at_ms, ua.updated_at_ms AS avatar_updated_at_ms
+                FROM users u
+                LEFT JOIN user_avatars ua ON ua.user_id = u.id
+                WHERE u.email = ?
                 """,
                 (rs, rowNum) -> mapUserAuthRow(rs),
                 email
@@ -509,7 +520,7 @@ public class AuthService {
             return ps;
         }, keyHolder);
         long userId = keyHolder.getKey().longValue();
-        return new UserInfo(userId, email, now, null, null, null, false, null);
+        return new UserInfo(userId, email, now, null, null, null, false, null, null);
     }
 
     private AuthTokenResponse issueSessionTokens(UserInfo user, String deviceName, long now) {
@@ -680,7 +691,8 @@ public class AuthService {
                 rs.getString("avatar_key"),
                 rs.getString("bio"),
                 rs.getString("password_hash"),
-                rs.getObject("profile_updated_at_ms", Long.class)
+                rs.getObject("profile_updated_at_ms", Long.class),
+                rs.getObject("avatar_updated_at_ms", Long.class)
         );
     }
 
@@ -696,11 +708,13 @@ public class AuthService {
             String avatarKey,
             String bio,
             String passwordHash,
-            Long profileUpdatedAtEpochMs
+            Long profileUpdatedAtEpochMs,
+            Long avatarUpdatedAtEpochMs
     ) {
         UserInfo toUserInfo() {
             return new UserInfo(
-                    id, email, createdAtEpochMs, nickname, avatarKey, bio, hasText(passwordHash), profileUpdatedAtEpochMs
+                    id, email, createdAtEpochMs, nickname, avatarKey, bio, hasText(passwordHash),
+                    profileUpdatedAtEpochMs, avatarUpdatedAtEpochMs
             );
         }
     }
@@ -717,7 +731,8 @@ public class AuthService {
             String avatarKey,
             String bio,
             boolean hasPassword,
-            Long profileUpdatedAtEpochMs
+            Long profileUpdatedAtEpochMs,
+            Long avatarUpdatedAtEpochMs
     ) {}
 
     private record AuthRow(

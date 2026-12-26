@@ -99,8 +99,30 @@ public class SchemaMigrationRunner implements ApplicationRunner {
                         "V3",
                         "create share_links table and idx_share_links_user",
                         this::applyV3
+                ),
+                new Migration(
+                        "V4",
+                        "create user_avatars table for custom profile avatars",
+                        this::applyV4
                 )
         );
+    }
+
+    private void applyV4() {
+        boolean isH2 = isH2Database();
+        String blobCol = isH2 ? "BLOB NOT NULL" : "MEDIUMBLOB NOT NULL";
+        String suffix = isH2 ? "" : " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+        jdbcTemplate.execute("""
+                CREATE TABLE IF NOT EXISTS user_avatars (
+                    user_id BIGINT NOT NULL PRIMARY KEY,
+                    content_type VARCHAR(32) NOT NULL,
+                    image_bytes %s,
+                    sha256 CHAR(64) NOT NULL,
+                    size_bytes INT NOT NULL,
+                    updated_at_ms BIGINT NOT NULL,
+                    CONSTRAINT fk_user_avatars_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+                )%s
+                """.formatted(blobCol, suffix));
     }
 
     private void applyV3() {

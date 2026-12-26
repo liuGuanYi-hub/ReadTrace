@@ -1,6 +1,7 @@
 package com.example.readtrace.ui
 
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -11,16 +12,22 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
+import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.CuratorAccountManager
+import com.example.readtrace.auth.CuratorAvatarManager
+import com.example.readtrace.auth.RemoteAuthProvider
 import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.model.CuratorCardTheme
+import com.example.readtrace.util.AppExecutors
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.ViewAnimationHelper
@@ -30,6 +37,8 @@ class CuratorProfileEditActivity : AppCompatActivity() {
 
     private lateinit var editPassPreviewCard: CuratorPassCardView
     private lateinit var layoutThemeRow: LinearLayout
+    private lateinit var btnEditPickAvatar: TextView
+    private lateinit var btnEditRemoveAvatar: TextView
     private lateinit var layoutEditAvatarList: LinearLayout
     private lateinit var etEditNickname: EditText
     private lateinit var etEditBio: EditText
@@ -40,6 +49,12 @@ class CuratorProfileEditActivity : AppCompatActivity() {
     private var selectedAvatarKey: String = "default_yue"
     private var selectedTheme: CuratorCardTheme = CuratorCardTheme.PARCHMENT_WOOD
     private lateinit var accountManager: CuratorAccountManager
+
+    private val pickAvatarLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri: Uri? ->
+        if (uri != null) handlePickedAvatar(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +80,8 @@ class CuratorProfileEditActivity : AppCompatActivity() {
     private fun initViews() {
         editPassPreviewCard = findViewById(R.id.editPassPreviewCard)
         layoutThemeRow = findViewById(R.id.layoutThemeRow)
+        btnEditPickAvatar = findViewById(R.id.btnEditPickAvatar)
+        btnEditRemoveAvatar = findViewById(R.id.btnEditRemoveAvatar)
         layoutEditAvatarList = findViewById(R.id.layoutEditAvatarList)
         etEditNickname = findViewById(R.id.etEditNickname)
         etEditBio = findViewById(R.id.etEditBio)
@@ -79,9 +96,10 @@ class CuratorProfileEditActivity : AppCompatActivity() {
         etEditBio.setText(account.bio)
         switchBiometric.isChecked = account.isBiometricEnabled
 
-        listOfNotNull(btnSaveProfile, btnLogout).forEach {
+        listOfNotNull(btnEditPickAvatar, btnEditRemoveAvatar, btnSaveProfile, btnLogout).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
         }
+        refreshRemoveAvatarVisibility()
     }
 
     private fun setupThemePicker() {
@@ -139,6 +157,32 @@ class CuratorProfileEditActivity : AppCompatActivity() {
             accountManager.setBiometricEnabled(isChecked)
         }
 
+        btnEditPickAvatar.setOnClickListener {
+            pickAvatarLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+
+        btnEditRemoveAvatar.setOnClickListener {
+            if (CloudAuthManager.isLoggedIn(this)) {
+                btnEditRemoveAvatar.isEnabled = false
+                CloudAuthManager.deleteAvatar(this) { res ->
+                    if (isFinishing || isDestroyed) return@deleteAvatar
+                    btnEditRemoveAvatar.isEnabled = true
+                    if (res is RemoteAuthProvider.Result.Success) {
+                        refreshRemoveAvatarVisibility()
+                        updatePreview()
+                        Toast.makeText(this, "已恢复单字印记头像", Toast.LENGTH_SHORT).show()
+                    } else if (res is RemoteAuthProvider.Result.Failure) {
+                        Toast.makeText(this, "移除失败：${res.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } else {
+                CuratorAvatarManager.clearLocalAvatar(this)
+                refreshRemoveAvatarVisibility()
+                updatePreview()
+                Toast.makeText(this, "已恢复单字印记头像", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         btnSaveProfile.setOnClickListener {
             val nickname = etEditNickname.text.toString().trim()
             val bio = etEditBio.text.toString().trim()
@@ -186,6 +230,49 @@ class CuratorProfileEditActivity : AppCompatActivity() {
             cardTheme = selectedTheme,
         )
         editPassPreviewCard.bind(preview, accountManager.authStatus)
+    }
+
+    private fun refreshRemoveAvatarVisibility() {
+        btnEditRemoveAvatar.visibility = if (CuratorAvatarManager.hasLocalAvatar(this)) View.VISIBLE else View.GONE
+    }
+
+    private fun handlePickedAvatar(uri: Uri) {
+        btnEditPickAvatar.isEnabled = false
+        AppExecutors.io.execute {
+            val bytes = CuratorAvatarManager.decodeAndCompressAvatar(this, uri)
+            AppExecutors.onMain {
+                if (isFinishing || isDestroyed) return@onMain
+                if (bytes == null) {
+                    btnEditPickAvatar.isEnabled = true
+                    Toast.makeText(this, "无法读取或压缩所选图片", Toast.LENGTH_SHORT).show()
+                    return@onMain
+                }
+                if (CloudAuthManager.isLoggedIn(this)) {
+                    CloudAuthManager.uploadAvatar(this, bytes, "image/jpeg") { res ->
+                        if (isFinishing || isDestroyed) return@uploadAvatar
+                        btnEditPickAvatar.isEnabled = true
+                        if (res is RemoteAuthProvider.Result.Success) {
+                            HapticFeedbackEngine.stampImpact(this)
+                            refreshRemoveAvatarVisibility()
+                            updatePreview()
+                            Toast.makeText(this, "头像已上传并同步至云端", Toast.LENGTH_SHORT).show()
+                        } else if (res is RemoteAuthProvider.Result.Failure) {
+                            Toast.makeText(this, "上传失败：${res.message}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else {
+                    btnEditPickAvatar.isEnabled = true
+                    if (CuratorAvatarManager.saveLocalBytes(this, bytes)) {
+                        HapticFeedbackEngine.stampImpact(this)
+                        refreshRemoveAvatarVisibility()
+                        updatePreview()
+                        Toast.makeText(this, "头像已保存在本机", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "保存头像失败", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
     }
 
     private fun dpToPx(dp: Int): Int {

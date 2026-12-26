@@ -58,6 +58,16 @@ class CuratorAccountManager private constructor(context: Context) {
         listeners.forEach { it(currentAccount) }
     }
 
+    /** 通知订阅方本地或云端自定义头像文件已变更（不改动文字资料字段） */
+    fun notifyAvatarChanged() {
+        val run = { listeners.forEach { it(currentAccount) } }
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            run()
+        } else {
+            android.os.Handler(android.os.Looper.getMainLooper()).post(run)
+        }
+    }
+
     /**
      * 登录
      *

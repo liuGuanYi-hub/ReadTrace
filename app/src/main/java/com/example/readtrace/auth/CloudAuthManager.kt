@@ -26,6 +26,7 @@ object CloudAuthManager {
     private const val KEY_USER_ID = "cloud_user_id"
     private const val KEY_NICKNAME = "cloud_nickname"
     private const val KEY_AVATAR_KEY = "cloud_avatar_key"
+    private const val KEY_AVATAR_UPDATED_AT = "cloud_avatar_updated_at"
     private const val KEY_BIO = "cloud_bio"
     private const val KEY_HAS_PASSWORD = "cloud_has_password"
     private const val KEY_LAST_SYNC_AT = "cloud_last_sync_at"
@@ -94,6 +95,7 @@ object CloudAuthManager {
     fun currentUserId(context: Context): String = prefs(context).getString(KEY_USER_ID, "").orEmpty()
     fun currentNickname(context: Context): String = prefs(context).getString(KEY_NICKNAME, "").orEmpty()
     fun currentAvatarKey(context: Context): String = prefs(context).getString(KEY_AVATAR_KEY, "default_yue").orEmpty().ifBlank { "default_yue" }
+    fun currentAvatarUpdatedAt(context: Context): Long = prefs(context).getLong(KEY_AVATAR_UPDATED_AT, 0L)
     fun currentBio(context: Context): String = prefs(context).getString(KEY_BIO, "").orEmpty()
     fun hasPassword(context: Context): Boolean = prefs(context).getBoolean(KEY_HAS_PASSWORD, false)
 
@@ -190,10 +192,11 @@ object CloudAuthManager {
                     bio = acc?.bio.orEmpty(),
                     hasPassword = null,
                 )
-                // 静默补拉最新云端资料（包含 hasPassword / bio 等扩展字段）
+                // 静默补拉最新云端资料（包含 hasPassword / bio / avatarUpdatedAtEpochMs 等扩展字段）
                 val me = runCatching { provider.getProfile(session.token.orEmpty()) }.getOrNull()
                 if (me is RemoteAuthProvider.Result.Success) {
                     saveProfileMeta(appContext, me.data)
+                    syncAvatarFromProfileSync(appContext, provider, me.data)
                 }
                 AppExecutors.onMain {
                     syncCuratorPass(appContext)
@@ -230,6 +233,7 @@ object CloudAuthManager {
                         bio = b.profile.bio.orEmpty(),
                         hasPassword = b.profile.hasPassword,
                     )
+                    syncAvatarFromProfileSync(appContext, provider, b.profile)
                     AppExecutors.onMain {
                         syncCuratorPass(appContext)
                         onComplete(RemoteAuthProvider.Result.Success(b.session))
@@ -263,6 +267,7 @@ object CloudAuthManager {
                         bio = b.profile.bio.orEmpty(),
                         hasPassword = b.profile.hasPassword,
                     )
+                    syncAvatarFromProfileSync(appContext, provider, b.profile)
                     AppExecutors.onMain {
                         syncCuratorPass(appContext)
                         onComplete(RemoteAuthProvider.Result.Success(b.session))
@@ -280,6 +285,7 @@ object CloudAuthManager {
             val res = callWithRefresh(appContext) { token -> provider.getProfile(token) }
             if (res is RemoteAuthProvider.Result.Success) {
                 saveProfileMeta(appContext, res.data)
+                syncAvatarFromProfileSync(appContext, provider, res.data)
                 AppExecutors.onMain {
                     syncCuratorPass(appContext)
                     onComplete(res)
@@ -309,6 +315,84 @@ object CloudAuthManager {
                 }
             } else {
                 AppExecutors.onMain { onComplete(res) }
+            }
+        }
+    }
+
+    fun uploadAvatar(
+        context: Context,
+        imageBytes: ByteArray,
+        contentType: String = "image/jpeg",
+        onComplete: (RemoteAuthProvider.Result<CloudUserProfile>) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            val res = callWithRefresh(appContext) { token -> provider.uploadAvatar(token, imageBytes, contentType) }
+            if (res is RemoteAuthProvider.Result.Success) {
+                val ts = res.data.avatarUpdatedAtEpochMs ?: System.currentTimeMillis()
+                CuratorAvatarManager.saveLocalBytes(appContext, imageBytes, ts)
+                prefs(appContext).edit().putLong(KEY_AVATAR_UPDATED_AT, ts).apply()
+                saveProfileMeta(appContext, res.data)
+                AppExecutors.onMain {
+                    syncCuratorPass(appContext)
+                    onComplete(res)
+                }
+            } else {
+                AppExecutors.onMain { onComplete(res) }
+            }
+        }
+    }
+
+    fun deleteAvatar(
+        context: Context,
+        onComplete: (RemoteAuthProvider.Result<CloudUserProfile>) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
+        AppExecutors.io.execute {
+            val res = callWithRefresh(appContext) { token -> provider.deleteAvatar(token) }
+            if (res is RemoteAuthProvider.Result.Success) {
+                CuratorAvatarManager.clearLocalAvatar(appContext)
+                prefs(appContext).edit().putLong(KEY_AVATAR_UPDATED_AT, 0L).apply()
+                saveProfileMeta(appContext, res.data)
+                AppExecutors.onMain {
+                    syncCuratorPass(appContext)
+                    onComplete(res)
+                }
+            } else {
+                AppExecutors.onMain { onComplete(res) }
+            }
+        }
+    }
+
+    private fun syncAvatarFromProfileSync(
+        context: Context,
+        provider: RemoteAuthProvider,
+        profile: CloudUserProfile,
+    ) {
+        val remoteTs = profile.avatarUpdatedAtEpochMs ?: 0L
+        val localSyncedTs = currentAvatarUpdatedAt(context)
+        if (remoteTs <= 0L) {
+            if (localSyncedTs > 0L) {
+                CuratorAvatarManager.clearLocalAvatar(context)
+                prefs(context).edit().putLong(KEY_AVATAR_UPDATED_AT, 0L).apply()
+            }
+            return
+        }
+        if (remoteTs == localSyncedTs && CuratorAvatarManager.hasLocalAvatar(context)) {
+            return
+        }
+        val dl = callWithRefresh(context) { token -> provider.downloadAvatar(token) }
+        if (dl is RemoteAuthProvider.Result.Success) {
+            val bytes = dl.data
+            if (bytes != null && bytes.isNotEmpty()) {
+                if (CuratorAvatarManager.saveLocalBytes(context, bytes, remoteTs)) {
+                    prefs(context).edit().putLong(KEY_AVATAR_UPDATED_AT, remoteTs).apply()
+                }
+            } else {
+                CuratorAvatarManager.clearLocalAvatar(context)
+                prefs(context).edit().putLong(KEY_AVATAR_UPDATED_AT, 0L).apply()
             }
         }
     }
@@ -495,6 +579,7 @@ object CloudAuthManager {
             .remove(KEY_USER_ID)
             .remove(KEY_NICKNAME)
             .remove(KEY_AVATAR_KEY)
+            .remove(KEY_AVATAR_UPDATED_AT)
             .remove(KEY_BIO)
             .remove(KEY_HAS_PASSWORD)
             .remove(KEY_LAST_SYNC_AT)
@@ -502,5 +587,6 @@ object CloudAuthManager {
             .remove(KEY_LAST_SYNC_ERROR)
             .remove(KEY_LAST_SYNC_SUMMARY)
             .apply()
+        CuratorAvatarManager.clearLocalAvatar(context)
     }
 }
