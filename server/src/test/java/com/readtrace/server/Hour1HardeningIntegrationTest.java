@@ -160,6 +160,14 @@ class Hour1HardeningIntegrationTest {
                                 """))
                 .andExpect(status().isOk());
 
+        mockMvc.perform(get("/sync/pull?cursor=999&limit=50")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changes.length()").value(0))
+                .andExpect(jsonPath("$.nextCursor").value(999))
+                .andExpect(jsonPath("$.hasMore").value(false))
+                .andExpect(jsonPath("$.serverCursor").value(3));
+
         mockMvc.perform(get("/sync/stats")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -211,6 +219,14 @@ class Hour1HardeningIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accepted.length()").value(3))
                 .andExpect(jsonPath("$.conflicts.length()").value(0))
+                .andExpect(jsonPath("$.serverCursor").value(3));
+
+        mockMvc.perform(get("/sync/pull?cursor=999&limit=50")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changes.length()").value(0))
+                .andExpect(jsonPath("$.nextCursor").value(999))
+                .andExpect(jsonPath("$.hasMore").value(false))
                 .andExpect(jsonPath("$.serverCursor").value(3));
 
         mockMvc.perform(get("/sync/stats")

@@ -229,15 +229,23 @@ object CloudSyncEngine {
         val nowMs = System.currentTimeMillis()
         var dbChanged = false
 
-        // 1. 拉取云端增量变更（遇 401 自动刷新一次）
+        // 1. 拉取云端增量变更（遇 401 自动刷新一次；若服务端游标回退则重置基准并重拉）
         val pulledRecords = mutableListOf<RemoteSyncClient.RemoteRecord>()
         var hasMore = true
+        var rollbackRecovered = false
         while (hasMore) {
             val pullRes = callWithRefresh(context) { token ->
                 client.pull(token, cursor = store.cursor, limit = PULL_LIMIT)
             }
             when (pullRes) {
                 is RemoteSyncClient.Result.Success -> {
+                    if (!rollbackRecovered && CloudSyncModels.shouldResetCursorForRollback(store.cursor, pullRes.data.serverCursor)) {
+                        rollbackRecovered = true
+                        store.resetSyncBaseline()
+                        pulledRecords.clear()
+                        hasMore = true
+                        continue
+                    }
                     pulledRecords.addAll(pullRes.data.changes)
                     store.cursor = maxOf(store.cursor, pullRes.data.nextCursor)
                     hasMore = pullRes.data.hasMore
@@ -325,7 +333,8 @@ object CloudSyncEngine {
         if (dbChanged) dbHelper.invalidateBookCacheForSync()
 
         val orphanSuffix = if (store.orphanedChildren.isNotEmpty()) " · 待关联 ${store.orphanedChildren.size}" else ""
-        val summary = "同步完成 · 拉取 ${pulledRecords.size} / 上传 $pushedCount · 游标 #${store.cursor}$orphanSuffix"
+        val rollbackSuffix = if (rollbackRecovered) " · 已自愈游标回退" else ""
+        val summary = "同步完成 · 拉取 ${pulledRecords.size} / 上传 $pushedCount · 游标 #${store.cursor}$orphanSuffix$rollbackSuffix"
         CloudAuthManager.updateSyncStats(context, store.cursor, summary, null)
         return SyncResult(true, pulledRecords.size, pushedCount, store.cursor, summary)
     }

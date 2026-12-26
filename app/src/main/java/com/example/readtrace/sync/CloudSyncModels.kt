@@ -87,6 +87,10 @@ object CloudSyncModels {
     private fun clampSyncId(raw: String): String =
         if (raw.length <= 64) raw else "h-${stableHash(raw).take(40)}"
 
+    /** 检测服务端库清空/重建导致的游标回退（本地游标严格大于服务端当前最大游标） */
+    fun shouldResetCursorForRollback(localCursor: Long, serverCursor: Long?): Boolean =
+        serverCursor != null && serverCursor >= 0L && localCursor > serverCursor
+
     /** 自动后台拉取失败后的指数退避间隔（60s → 120s → 240s … 上限 15 分钟） */
     fun computeBackoffMs(consecutiveFailures: Int): Long {
         if (consecutiveFailures <= 0) return MIN_BACKOFF_MS
@@ -157,6 +161,36 @@ object CloudSyncModels {
     ) {
         fun globalMetasFor(entityType: String): MutableMap<String, EntityMeta> =
             globalMetas.getOrPut(entityType) { linkedMapOf() }
+
+        /**
+         * 检测到服务端游标回退时重建同步基准：
+         * 保留全部既有 syncId 以避免重复建档，清零 cursor/rev/lastSyncedHash 并标记待推，
+         * 仅保留尚未提交的本地墓碑以防误复活，丢弃已同步历史墓碑避免污染新库。
+         */
+        fun resetSyncBaseline() {
+            cursor = 0L
+            orphanedChildren.clear()
+            booksByLocalId.replaceAll { _, m -> m.copy(rev = 0L, lastSyncedHash = "", pending = true) }
+            notesByLocalId.replaceAll { _, m -> m.copy(rev = 0L, lastSyncedHash = "", pending = true) }
+            extraMetasByLocalId.values.forEach { map ->
+                map.replaceAll { _, m -> m.copy(rev = 0L, lastSyncedHash = "", pending = true) }
+            }
+            globalMetas.values.forEach { map ->
+                map.replaceAll { _, m -> m.copy(rev = 0L, lastSyncedHash = "", pending = true) }
+            }
+            bookTombstones.entries.removeAll { !it.value.pending }
+            bookTombstones.replaceAll { _, m -> m.copy(rev = 0L) }
+            noteTombstones.entries.removeAll { !it.value.pending }
+            noteTombstones.replaceAll { _, m -> m.copy(rev = 0L) }
+            extraTombstones.values.forEach { map ->
+                map.entries.removeAll { !it.value.pending }
+                map.replaceAll { _, m -> m.copy(rev = 0L) }
+            }
+            globalTombstones.values.forEach { map ->
+                map.entries.removeAll { !it.value.pending }
+                map.replaceAll { _, m -> m.copy(rev = 0L) }
+            }
+        }
 
         fun globalTombstonesFor(entityType: String): MutableMap<String, EntityMeta> =
             globalTombstones.getOrPut(entityType) { linkedMapOf() }

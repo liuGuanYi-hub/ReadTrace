@@ -205,7 +205,8 @@ public class SyncService {
         boolean hasMore = rows.size() > limit;
         List<SyncRecordDto> page = hasMore ? rows.subList(0, limit) : rows;
         long nextCursor = page.isEmpty() ? safeCursor : page.getLast().seq();
-        return new PullResponse(page, nextCursor, hasMore);
+        long serverCursor = currentCursor(userId);
+        return new PullResponse(page, nextCursor, hasMore, serverCursor);
     }
 
     @Transactional(readOnly = true)

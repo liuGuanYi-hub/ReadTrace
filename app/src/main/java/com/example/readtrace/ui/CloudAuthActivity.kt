@@ -786,7 +786,6 @@ class CloudAuthActivity : AppCompatActivity() {
                                         if (revRes is RemoteAuthProvider.Result.Success) {
                                             showBanner("已将 ${s.deviceName} 下线", isError = false)
                                             loadSessions()
-            loadShareLinks()
                                         } else if (revRes is RemoteAuthProvider.Result.Failure) {
                                             showBanner("下线失败：${revRes.message}", isError = true)
                                         }

@@ -51,7 +51,8 @@ public final class SyncDtos {
     public record PullResponse(
             List<SyncRecordDto> changes,
             long nextCursor,
-            boolean hasMore
+            boolean hasMore,
+            long serverCursor
     ) {}
 
     public record EntityStatDto(

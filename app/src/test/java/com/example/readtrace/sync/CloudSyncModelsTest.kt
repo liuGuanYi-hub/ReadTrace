@@ -241,4 +241,33 @@ class CloudSyncModelsTest {
         val storeBack = CloudSyncModels.CloudSyncStore.fromJson(store.toJson())
         assertEquals(3L, storeBack.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID]?.rev)
     }
+
+    @Test
+    fun rollbackDetectionAndResetBaselinePreserveSyncIdsAndPendingTombstones() {
+        assertTrue(CloudSyncModels.shouldResetCursorForRollback(localCursor = 2859L, serverCursor = 0L))
+        assertTrue(CloudSyncModels.shouldResetCursorForRollback(localCursor = 10L, serverCursor = 5L))
+        assertTrue(!CloudSyncModels.shouldResetCursorForRollback(localCursor = 5L, serverCursor = 5L))
+        assertTrue(!CloudSyncModels.shouldResetCursorForRollback(localCursor = 5L, serverCursor = 10L))
+        assertTrue(!CloudSyncModels.shouldResetCursorForRollback(localCursor = 5L, serverCursor = null))
+
+        val store = CloudSyncModels.CloudSyncStore(cursor = 2859L)
+        store.booksByLocalId[1L] = CloudSyncModels.EntityMeta("b-1", rev = 3L, updatedAtEpochMs = 1000L, lastSyncedHash = "hash1", pending = false)
+        store.bookTombstones["b-old"] = CloudSyncModels.EntityMeta("b-old", rev = 2L, updatedAtEpochMs = 900L, deletedAtEpochMs = 900L, pending = false)
+        store.bookTombstones["b-new-del"] = CloudSyncModels.EntityMeta("b-new-del", rev = 4L, updatedAtEpochMs = 1200L, deletedAtEpochMs = 1200L, pending = true)
+        store.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID] =
+            CloudSyncModels.EntityMeta(CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID, rev = 2L, updatedAtEpochMs = 1500L, lastSyncedHash = "ph", pending = false)
+
+        store.resetSyncBaseline()
+
+        assertEquals(0L, store.cursor)
+        assertEquals("b-1", store.booksByLocalId[1L]?.syncId)
+        assertEquals(0L, store.booksByLocalId[1L]?.rev)
+        assertEquals("", store.booksByLocalId[1L]?.lastSyncedHash)
+        assertTrue(store.booksByLocalId[1L]?.pending == true)
+        assertNull(store.bookTombstones["b-old"])
+        assertEquals(0L, store.bookTombstones["b-new-del"]?.rev)
+        assertTrue(store.bookTombstones["b-new-del"]?.pending == true)
+        assertEquals(0L, store.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID]?.rev)
+        assertTrue(store.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID]?.pending == true)
+    }
 }

@@ -171,7 +171,7 @@ class ProfileFragment : Fragment() {
                 when {
                     !cloudErr.isNullOrBlank() -> {
                         dotColor = ContextCompat.getColor(ctx, R.color.readtrace_danger)
-                        tvProfileSyncStatusText.text = "云端同步异常 · 点按重试"
+                        tvProfileSyncStatusText.text = "云端同步异常 · 点按查看"
                     }
                     cloudSyncAt > 0L -> {
                         dotColor = if (isDark) 0xFF63B3A3.toInt() else 0xFF2E6A5E.toInt()
@@ -180,7 +180,7 @@ class ProfileFragment : Fragment() {
                     }
                     else -> {
                         dotColor = if (isDark) 0xFFD4A054.toInt() else 0xFFC0862E.toInt()
-                        tvProfileSyncStatusText.text = "云端已登录 · 点按首次同步"
+                        tvProfileSyncStatusText.text = "云端已登录 · 点右侧同步"
                     }
                 }
                 btnProfileSyncNow.text = "同步"
@@ -379,12 +379,28 @@ class ProfileFragment : Fragment() {
         btnProfileAuthAction.setOnClickListener { openAuthOrEdit() }
         profileCuratorPassCard.setOnClickListener { openAuthOrEdit() }
 
+        // 点击文字区进入云端/WebDAV 控制台（避免误触）；点击右侧「同步」按钮才直接触发同步
         btnProfileSyncVault.setOnClickListener {
             val ctx = requireContext()
             if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)) {
+                startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
+                return@setOnClickListener
+            }
+            val config = com.example.readtrace.sync.WebDavSyncEngine.loadConfig(ctx)
+            if (config.isConfigured) {
+                startActivity(Intent(ctx, com.example.readtrace.WebDavConfigActivity::class.java))
+            } else {
+                startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
+            }
+        }
+        btnProfileSyncNow.setOnClickListener {
+            val ctx = requireContext()
+            if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)) {
                 btnProfileSyncNow.text = "同步中…"
+                btnProfileSyncNow.isEnabled = false
                 com.example.readtrace.sync.CloudSyncEngine.performSync(ctx) { result ->
                     if (isAdded) {
+                        btnProfileSyncNow.isEnabled = true
                         btnProfileSyncNow.text = "同步"
                         android.widget.Toast.makeText(ctx, result.message, android.widget.Toast.LENGTH_SHORT).show()
                         refreshProfileDataAsync()
@@ -398,8 +414,10 @@ class ProfileFragment : Fragment() {
                 return@setOnClickListener
             }
             btnProfileSyncNow.text = "同步中…"
+            btnProfileSyncNow.isEnabled = false
             com.example.readtrace.sync.WebDavSyncEngine.performSync(ctx) { result ->
                 if (isAdded) {
+                    btnProfileSyncNow.isEnabled = true
                     btnProfileSyncNow.text = "立即同步"
                     android.widget.Toast.makeText(ctx, result.message, android.widget.Toast.LENGTH_SHORT).show()
                     if (result.success) {
@@ -407,15 +425,6 @@ class ProfileFragment : Fragment() {
                     }
                 }
             }
-        }
-        btnProfileSyncVault.setOnLongClickListener {
-            val ctx = requireContext()
-            if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)) {
-                startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
-            } else {
-                startActivity(Intent(ctx, com.example.readtrace.WebDavConfigActivity::class.java))
-            }
-            true
         }
 
         statBadgeCell.setOnClickListener {

@@ -46,6 +46,7 @@ class RemoteSyncClient(
         val changes: List<RemoteRecord>,
         val nextCursor: Long,
         val hasMore: Boolean,
+        val serverCursor: Long? = null,
     )
 
     data class SnapshotSummary(
@@ -104,11 +105,17 @@ class RemoteSyncClient(
                     add(parseRemoteRecord(arr.getJSONObject(i)))
                 }
             }
+            val serverCursor = if (root.has("serverCursor") && !root.isNull("serverCursor")) {
+                root.optLong("serverCursor")
+            } else {
+                null
+            }
             Result.Success(
                 PullResponse(
                     changes = list,
                     nextCursor = root.optLong("nextCursor", cursor),
                     hasMore = root.optBoolean("hasMore", false),
+                    serverCursor = serverCursor,
                 ),
             )
         }.getOrElse { Result.Failure("PARSE_ERROR", "拉取响应解析失败", resp.code) }
