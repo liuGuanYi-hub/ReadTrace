@@ -28,6 +28,7 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.DimensionalScoringEngine
+import com.example.readtrace.util.EditorialCoverJacketHelper
 import com.example.readtrace.util.ThemeHelper
 import java.util.Locale
 
@@ -180,15 +181,81 @@ class CommunityFragment : Fragment() {
         }
         featuredSection.visibility = View.VISIBLE
 
+        val isDark = ThemeHelper.isDarkMode(ctx)
+        val localCoversByTitle = readLocalCoversByTitle(ctx)
+        val density = resources.displayMetrics.density
+        fun dp(v: Float): Int = (v * density).toInt()
+
         val inflater = LayoutInflater.from(ctx)
         featured.forEach { exhibition ->
             val card = inflater.inflate(R.layout.item_community_featured, featuredContainer, false)
-            card.findViewById<TextView>(R.id.featuredAvatar).text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition.authorAvatar, exhibition.authorName.trim().take(1).ifEmpty { "阅" })
+            card.findViewById<TextView>(R.id.featuredAvatar).apply {
+            text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(
+                exhibition.authorAvatar,
+                exhibition.authorName.trim().take(1).ifEmpty { "阅" },
+            )
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = false
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(ThemeHelper.resolveColor(ctx, R.attr.rtChip))
+            }
+        }
             card.findViewById<TextView>(R.id.featuredAuthor).text = exhibition.authorName
             // V3：改口径为编辑部推荐指数（真实策展评价，非社交证明）。
-            card.findViewById<TextView>(R.id.featuredLikes).text = "✦ 编辑部推荐 ${exhibition.likeCount}"
+            card.findViewById<TextView>(R.id.featuredLikes).text = "✦ 推荐 ${exhibition.likeCount}"
             card.findViewById<TextView>(R.id.featuredTitle).text = exhibition.title
             card.findViewById<TextView>(R.id.featuredDesc).text = exhibition.themeDescription
+
+            val miniHost = card.findViewById<FrameLayout>(R.id.featuredMiniCoversHost)
+            miniHost.removeAllViews()
+            val preview = exhibition.curatedBooks.take(2)
+            preview.getOrNull(1)?.let { second ->
+                val url = second.coverUrl?.takeIf { it.isNotBlank() } ?: localCoversByTitle[second.title.trim()]
+                val back = EditorialCoverJacketHelper.buildCoverFrame(
+                    context = ctx,
+                    book = second,
+                    index = 1,
+                    isDark = isDark,
+                    resolvedCoverUrl = url,
+                    widthPx = dp(56f),
+                    heightPx = dp(82f),
+                    cornerDp = 7f,
+                    showIndexBadge = false,
+                ).apply {
+                    rotation = 7f
+                    elevation = dp(1f).toFloat()
+                    layoutParams = FrameLayout.LayoutParams(dp(56f), dp(82f), Gravity.TOP or Gravity.END).apply {
+                        topMargin = dp(4f)
+                    }
+                }
+                miniHost.addView(back)
+            }
+            preview.getOrNull(0)?.let { first ->
+                val url = first.coverUrl?.takeIf { it.isNotBlank() } ?: localCoversByTitle[first.title.trim()]
+                val front = EditorialCoverJacketHelper.buildCoverFrame(
+                    context = ctx,
+                    book = first,
+                    index = 0,
+                    isDark = isDark,
+                    resolvedCoverUrl = url,
+                    widthPx = dp(58f),
+                    heightPx = dp(86f),
+                    cornerDp = 7f,
+                    showIndexBadge = false,
+                ).apply {
+                    rotation = if (preview.size > 1) -4f else 0f
+                    elevation = dp(4f).toFloat()
+                    layoutParams = FrameLayout.LayoutParams(
+                        dp(58f),
+                        dp(86f),
+                        if (preview.size > 1) Gravity.BOTTOM or Gravity.START else Gravity.CENTER,
+                    ).apply {
+                        if (preview.size > 1) bottomMargin = dp(4f)
+                    }
+                }
+                miniHost.addView(front)
+            }
 
             card.setOnClickListener {
                 startActivity(CommunityGalleryActivity.createIntent(ctx, exhibition.id))
@@ -196,6 +263,15 @@ class CommunityFragment : Fragment() {
             featuredContainer.addView(card)
         }
     }
+
+    private fun readLocalCoversByTitle(ctx: android.content.Context): Map<String, String> =
+        BookDatabaseHelper.getInstance(ctx).getCachedBooks()
+            .asSequence()
+            .mapNotNull { b ->
+                val url = b.coverUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                b.title.trim() to url
+            }
+            .toMap()
 
     private fun renderExhibitionsList() {
         val ctx = context ?: return
@@ -209,28 +285,9 @@ class CommunityFragment : Fragment() {
         emptyView.visibility = View.GONE
 
         val isDark = ThemeHelper.isDarkMode(ctx)
-        val localCoversByTitle = BookDatabaseHelper.getInstance(ctx).getCachedBooks()
-            .asSequence()
-            .mapNotNull { b ->
-                val url = b.coverUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                b.title.trim() to url
-            }
-            .toMap()
-        val editionPalettesDay = listOf(
-            intArrayOf(0xFFEAE3D5.toInt(), 0xFFD9CBB4.toInt()) to 0xFF3E3529.toInt(),
-            intArrayOf(0xFFE0E6E0.toInt(), 0xFFC8D3C8.toInt()) to 0xFF28362B.toInt(),
-            intArrayOf(0xFFE5DFDA.toInt(), 0xFFD1C5BC.toInt()) to 0xFF3B3028.toInt(),
-            intArrayOf(0xFFDDE3EA.toInt(), 0xFFC5CFDC.toInt()) to 0xFF253240.toInt(),
-        )
-        val editionPalettesNight = listOf(
-            intArrayOf(0xFF332D24.toInt(), 0xFF211C16.toInt()) to 0xFFE6D6BA.toInt(),
-            intArrayOf(0xFF24312C.toInt(), 0xFF17201C.toInt()) to 0xFFCDE0D5.toInt(),
-            intArrayOf(0xFF2F2826.toInt(), 0xFF1D1817.toInt()) to 0xFFE2CFC7.toInt(),
-            intArrayOf(0xFF232B34.toInt(), 0xFF151A20.toInt()) to 0xFFCBD8E6.toInt(),
-        )
+        val localCoversByTitle = readLocalCoversByTitle(ctx)
         val density = resources.displayMetrics.density
         fun dp(v: Float): Int = (v * density).toInt()
-        val cornerPx = dp(9f).toFloat()
         val inkDefault = ThemeHelper.resolveColor(ctx, R.attr.rtInk)
         val mutedDefault = ThemeHelper.resolveColor(ctx, R.attr.rtMuted)
         val goldText = ContextCompat.getColor(ctx, R.color.readtrace_gold_text)
@@ -297,88 +354,18 @@ class CommunityFragment : Fragment() {
                     booksContainer.addView(slot)
                     continue
                 }
-                val coverFrame = FrameLayout(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(128f))
-                    elevation = dp(1.5f).toFloat()
-                    outlineProvider = object : ViewOutlineProvider() {
-                        override fun getOutline(v: View, outline: Outline) {
-                            outline.setRoundRect(0, 0, v.width, v.height, cornerPx)
-                        }
-                    }
-                    clipToOutline = true
-                }
-                val (gradColors, jacketInk) = (if (isDark) editionPalettesNight else editionPalettesDay)[slotIdx % 4]
-                val placeholder = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
-                    layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-                    background = GradientDrawable(GradientDrawable.Orientation.TL_BR, gradColors).apply {
-                        cornerRadius = cornerPx
-                        setStroke(dp(0.6f).coerceAtLeast(1), if (isDark) 0x22FFFFFF else 0x1A1E1D1B)
-                    }
-                }
-                placeholder.addView(
-                    TextView(ctx).apply {
-                        text = book.title
-                        textSize = 11.5f
-                        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                        setTextColor(jacketInk)
-                        gravity = Gravity.CENTER
-                        maxLines = 3
-                        ellipsize = TextUtils.TruncateAt.END
-                    },
-                )
-                placeholder.addView(
-                    View(ctx).apply {
-                        layoutParams = LinearLayout.LayoutParams(dp(14f), dp(1f)).apply {
-                            topMargin = dp(6f)
-                            bottomMargin = dp(4f)
-                        }
-                        setBackgroundColor(jacketInk)
-                        alpha = 0.45f
-                    },
-                )
-                placeholder.addView(
-                    TextView(ctx).apply {
-                        text = book.author?.takeIf { it.isNotBlank() } ?: "精选"
-                        textSize = 9f
-                        setTextColor(jacketInk)
-                        alpha = 0.72f
-                        gravity = Gravity.CENTER
-                        maxLines = 1
-                        ellipsize = TextUtils.TruncateAt.END
-                    },
-                )
-                val coverImg = ImageView(ctx).apply {
-                    layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    visibility = View.GONE
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
                 val resolvedCover = book.coverUrl?.takeIf { it.isNotBlank() } ?: localCoversByTitle[book.title.trim()]
-                if (!resolvedCover.isNullOrBlank()) {
-                    CoverImageHelper.loadCover(coverImg, resolvedCover, placeholderView = placeholder)
-                }
-                val badge = TextView(ctx).apply {
-                    text = String.format(Locale.US, "%02d", slotIdx + 1)
-                    textSize = 9f
-                    setTextColor(Color.WHITE)
-                    letterSpacing = 0.06f
-                    setPadding(dp(4.5f), dp(1f), dp(4.5f), dp(1f))
-                    background = GradientDrawable().apply {
-                        cornerRadius = dp(4.5f).toFloat()
-                        setColor(Color.argb(if (isDark) 172 else 148, 22, 20, 18))
-                    }
-                    layoutParams = FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        Gravity.TOP or Gravity.START,
-                    ).apply { setMargins(dp(5f), dp(5f), 0, 0) }
-                }
-                coverFrame.addView(placeholder)
-                coverFrame.addView(coverImg)
-                coverFrame.addView(badge)
+                val coverFrame = EditorialCoverJacketHelper.buildCoverFrame(
+                    context = ctx,
+                    book = book,
+                    index = slotIdx,
+                    isDark = isDark,
+                    resolvedCoverUrl = resolvedCover,
+                    widthPx = LinearLayout.LayoutParams.MATCH_PARENT,
+                    heightPx = dp(128f),
+                    cornerDp = 9f,
+                    showIndexBadge = true,
+                )
                 slot.addView(coverFrame)
 
                 slot.addView(

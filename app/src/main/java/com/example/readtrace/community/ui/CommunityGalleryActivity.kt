@@ -27,6 +27,7 @@ import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.DimensionalScoringEngine
+import com.example.readtrace.util.EditorialCoverJacketHelper
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.GyroscopeParallaxHelper
@@ -395,16 +396,10 @@ class CommunityGalleryActivity : AppCompatActivity() {
                 dioramaBox.allowParentIntercept = true
                 dioramaBox.resetTiltImmediate()
 
-                val palettes = listOf(
-                    intArrayOf(0xFF3A3226.toInt(), 0xFF1D1812.toInt()) to 0xFFEAD9BC.toInt(),
-                    intArrayOf(0xFF23342D.toInt(), 0xFF121C18.toInt()) to 0xFFCDE3D6.toInt(),
-                    intArrayOf(0xFF332928.toInt(), 0xFF191313.toInt()) to 0xFFE6D1CA.toInt(),
-                    intArrayOf(0xFF242E3A.toInt(), 0xFF121820.toInt()) to 0xFFCCDBE9.toInt(),
-                )
-                val (gradColors, inkColor) = palettes[position % palettes.size]
-                coverPlaceholder.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, gradColors)
-                placeholderTitle.setTextColor(inkColor)
-                placeholderAuthor.setTextColor(inkColor)
+                val palette = EditorialCoverJacketHelper.showcaseDarkPaletteFor(position)
+                coverPlaceholder.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, palette.gradientColors)
+                placeholderTitle.setTextColor(palette.inkColor)
+                placeholderAuthor.setTextColor(palette.inkColor)
                 placeholderAuthor.alpha = 0.78f
 
                 floorGlow.background = GradientDrawable().apply {

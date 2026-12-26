@@ -29,6 +29,7 @@ import com.example.readtrace.ui.CloudAuthActivity
 import com.example.readtrace.util.AppExecutors
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.DimensionalScoringEngine
+import com.example.readtrace.util.EditorialCoverJacketHelper
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.ThemeHelper
@@ -270,20 +271,6 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             .toMap()
         val savedTitles = cachedBooks.map { it.title.trim().lowercase(Locale.ROOT) }.toMutableSet()
 
-        // 典雅书衣渐变色板（无封面图时呈现画册级排印封面）
-        val editionPalettesDay = listOf(
-            intArrayOf(0xFFEAE3D5.toInt(), 0xFFD9CBB4.toInt()) to 0xFF3E3529.toInt(),
-            intArrayOf(0xFFE0E6E0.toInt(), 0xFFC8D3C8.toInt()) to 0xFF28362B.toInt(),
-            intArrayOf(0xFFE5DFDA.toInt(), 0xFFD1C5BC.toInt()) to 0xFF3B3028.toInt(),
-            intArrayOf(0xFFDDE3EA.toInt(), 0xFFC5CFDC.toInt()) to 0xFF253240.toInt(),
-        )
-        val editionPalettesNight = listOf(
-            intArrayOf(0xFF332D24.toInt(), 0xFF211C16.toInt()) to 0xFFE6D6BA.toInt(),
-            intArrayOf(0xFF24312C.toInt(), 0xFF17201C.toInt()) to 0xFFCDE0D5.toInt(),
-            intArrayOf(0xFF2F2826.toInt(), 0xFF1D1817.toInt()) to 0xFFE2CFC7.toInt(),
-            intArrayOf(0xFF232B34.toInt(), 0xFF151A20.toInt()) to 0xFFCBD8E6.toInt(),
-        )
-
         val cornerRadiusPx = dp(9f).toFloat()
 
         // 展厅作品数为策展小集合（通常 ≤10 部），加单次渲染上限防止极端数据膨胀
@@ -304,25 +291,19 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             val saveBtn = card.findViewById<TextView>(R.id.workSaveBtn)
 
             // 封面容器圆角裁切
-            coverFrame.outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) {
-                    outline.setRoundRect(0, 0, view.width, view.height, cornerRadiusPx)
-                }
-            }
-            coverFrame.clipToOutline = true
+            EditorialCoverJacketHelper.applyRoundedClip(coverFrame, cornerRadiusPx)
 
             // 典雅书衣排印兜底
-            val (gradColors, inkColor) = (if (isDark) editionPalettesNight else editionPalettesDay)[idx % 4]
-            coverPlaceholder.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, gradColors).apply {
-                cornerRadius = cornerRadiusPx
-                setStroke(dp(0.6f).coerceAtLeast(1), if (isDark) 0x22FFFFFF else 0x1A1E1D1B)
-            }
+            val palette = EditorialCoverJacketHelper.paletteFor(idx, isDark)
+            coverPlaceholder.background = EditorialCoverJacketHelper.makeJacketBackground(
+                palette, isDark, cornerRadiusPx, dp(0.6f).coerceAtLeast(1),
+            )
             placeholderTitle.text = book.title
-            placeholderTitle.setTextColor(inkColor)
-            placeholderRule.setBackgroundColor(inkColor)
+            placeholderTitle.setTextColor(palette.inkColor)
+            placeholderRule.setBackgroundColor(palette.inkColor)
             placeholderRule.alpha = 0.45f
             placeholderAuthor.text = book.author?.takeIf { it.isNotBlank() } ?: "精选"
-            placeholderAuthor.setTextColor(inkColor)
+            placeholderAuthor.setTextColor(palette.inkColor)
             placeholderAuthor.alpha = 0.72f
 
             // 加载真实封面（优先本机缓存，无缝回退典雅书衣）
@@ -338,10 +319,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
 
             // 左上角半透明编号徽章
             indexBadge.text = String.format(Locale.US, "%02d", idx + 1)
-            indexBadge.background = GradientDrawable().apply {
-                cornerRadius = dp(5f).toFloat()
-                setColor(Color.argb(if (isDark) 168 else 148, 22, 20, 18))
-            }
+            indexBadge.background = EditorialCoverJacketHelper.makeIndexBadgeBackground(isDark, dp(5f).toFloat())
 
             titleView.text = book.title
             val score = book.rating
