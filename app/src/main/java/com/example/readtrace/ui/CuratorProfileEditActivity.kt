@@ -158,9 +158,19 @@ class CuratorProfileEditActivity : AppCompatActivity() {
         }
 
         btnLogout.setOnClickListener {
-            accountManager.logout()
-            Toast.makeText(this, "已退出登录，恢复本地访客模式", Toast.LENGTH_SHORT).show()
-            finish()
+            if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(this) ||
+                accountManager.currentAccount?.userId?.startsWith("CLOUD-") == true
+            ) {
+                com.example.readtrace.auth.CloudAuthManager.logout(this) {
+                    if (isFinishing || isDestroyed) return@logout
+                    Toast.makeText(this, "已退出云端账号，本机数据已保留", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+            } else {
+                accountManager.logout()
+                Toast.makeText(this, "已退出登录，恢复本地访客模式", Toast.LENGTH_SHORT).show()
+                finish()
+            }
         }
     }
 

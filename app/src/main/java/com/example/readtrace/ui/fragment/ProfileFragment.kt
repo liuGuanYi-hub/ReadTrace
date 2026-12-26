@@ -112,11 +112,28 @@ class ProfileFragment : Fragment() {
             "登录账号"
         }
 
-        if (account.lastSyncTime > 0L) {
+        val ctx = context ?: return@renderProfileData
+        val cloudLoggedIn = com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)
+        if (cloudLoggedIn) {
+            val cloudErr = com.example.readtrace.auth.CloudAuthManager.lastSyncError(ctx)
+            val cloudSyncAt = com.example.readtrace.auth.CloudAuthManager.lastSyncAt(ctx)
+            val cursor = com.example.readtrace.auth.CloudAuthManager.lastCursor(ctx)
+            tvProfileSyncStatusText.text = when {
+                !cloudErr.isNullOrBlank() -> "云端同步异常 · 点按重试"
+                cloudSyncAt > 0L -> {
+                    val dateStr = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(cloudSyncAt))
+                    "云端同步 · $dateStr · #$cursor"
+                }
+                else -> "云端已登录 · 点按首次同步"
+            }
+            btnProfileSyncNow.text = "同步"
+        } else if (account.lastSyncTime > 0L) {
             val dateStr = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(account.lastSyncTime))
             tvProfileSyncStatusText.text = "WebDAV 同步 · $dateStr"
+            btnProfileSyncNow.text = "立即同步"
         } else {
-            tvProfileSyncStatusText.text = "本地数据 · 未配置云同步"
+            tvProfileSyncStatusText.text = "未开启云同步 · 点按登录邮箱同步"
+            btnProfileSyncNow.text = "去开启"
         }
 
         if (persona != null) {
@@ -193,17 +210,28 @@ class ProfileFragment : Fragment() {
         profileCuratorPassCard.setOnClickListener { openAuthOrEdit() }
 
         btnProfileSyncVault.setOnClickListener {
-            val config = com.example.readtrace.sync.WebDavSyncEngine.loadConfig(requireContext())
+            val ctx = requireContext()
+            if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)) {
+                btnProfileSyncNow.text = "同步中..."
+                com.example.readtrace.sync.CloudSyncEngine.performSync(ctx) { result ->
+                    if (isAdded) {
+                        btnProfileSyncNow.text = "同步"
+                        android.widget.Toast.makeText(ctx, result.message, android.widget.Toast.LENGTH_SHORT).show()
+                        refreshProfileDataAsync()
+                    }
+                }
+                return@setOnClickListener
+            }
+            val config = com.example.readtrace.sync.WebDavSyncEngine.loadConfig(ctx)
             if (!config.isConfigured) {
-                android.widget.Toast.makeText(requireContext(), "请先配置 WebDAV 同步", android.widget.Toast.LENGTH_SHORT).show()
-                startActivity(Intent(requireContext(), com.example.readtrace.WebDavConfigActivity::class.java))
+                startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
                 return@setOnClickListener
             }
             btnProfileSyncNow.text = "同步中..."
-            com.example.readtrace.sync.WebDavSyncEngine.performSync(requireContext()) { result ->
+            com.example.readtrace.sync.WebDavSyncEngine.performSync(ctx) { result ->
                 if (isAdded) {
                     btnProfileSyncNow.text = "立即同步"
-                    android.widget.Toast.makeText(requireContext(), result.message, android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(ctx, result.message, android.widget.Toast.LENGTH_SHORT).show()
                     if (result.success) {
                         refreshProfileDataAsync()
                     }
@@ -211,7 +239,12 @@ class ProfileFragment : Fragment() {
             }
         }
         btnProfileSyncVault.setOnLongClickListener {
-            startActivity(Intent(requireContext(), com.example.readtrace.WebDavConfigActivity::class.java))
+            val ctx = requireContext()
+            if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(ctx)) {
+                startActivity(Intent(ctx, com.example.readtrace.ui.CloudAuthActivity::class.java))
+            } else {
+                startActivity(Intent(ctx, com.example.readtrace.WebDavConfigActivity::class.java))
+            }
             true
         }
 

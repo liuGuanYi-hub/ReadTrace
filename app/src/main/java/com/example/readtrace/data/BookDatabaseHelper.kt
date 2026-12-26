@@ -98,13 +98,19 @@ class BookDatabaseHelper private constructor(val context: Context) :
     fun insertBook(book: Book): Long =
         BookDao.insertBook(writableDatabase, book).also {
             invalidateBookCache()
-            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+            if (it > 0) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            }
         }
 
     fun insertBooksBatch(books: List<Book>): Int =
         BookDao.insertBooksBatch(writableDatabase, books).also {
             invalidateBookCache()
-            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            if (it > 0) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            }
         }
 
     fun findExistingSourceIds(sourceType: String, sourceIds: Collection<String>): Set<String> =
@@ -137,7 +143,10 @@ class BookDatabaseHelper private constructor(val context: Context) :
     fun updateBook(book: Book): Boolean =
         BookDao.updateBook(writableDatabase, book).also {
             invalidateBookCache()
-            if (it) com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+            if (it) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
+            }
         }
 
     fun updateBooksStatusBatch(books: List<Book>): Int =
@@ -145,6 +154,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
             if (it > 0) {
                 invalidateBookCache()
                 com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
             }
         }
 
@@ -154,6 +164,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
             invalidateBookCache()
             if (ok && snapshot != null) {
                 com.example.readtrace.sync.WebDavSyncEngine.notifyBookDeleted(context, snapshot.title, snapshot.author)
+                com.example.readtrace.sync.CloudSyncEngine.notifyBookDeleted(context, bookId)
             }
         }
     }
@@ -182,6 +193,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
             if (ok) {
                 BookDao.getBook(readableDatabase, bookId)?.let { book ->
                     com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+                    com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
                 }
             }
         }
@@ -194,6 +206,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
             invalidateBookCache()
             if (ok && snapshot != null) {
                 com.example.readtrace.sync.WebDavSyncEngine.notifyBookDeleted(context, snapshot.title, snapshot.author)
+                com.example.readtrace.sync.CloudSyncEngine.notifyBookDeleted(context, bookId)
             }
         }
     }
@@ -274,6 +287,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
         if (newId > 0) {
             BookDao.getBook(readableDatabase, note.bookId)?.let { book ->
                 com.example.readtrace.sync.WebDavSyncEngine.notifyNoteEdited(context, book.title, book.author, note.content)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
             }
         }
     }
@@ -290,6 +304,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
         if (ok) {
             BookDao.getBook(readableDatabase, note.bookId)?.let { book ->
                 com.example.readtrace.sync.WebDavSyncEngine.notifyNoteEdited(context, book.title, book.author, note.content)
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
             }
         }
     }
@@ -305,6 +320,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
                     bookSnapshot.author,
                     noteSnapshot.content,
                 )
+                com.example.readtrace.sync.CloudSyncEngine.notifyNoteDeleted(context, noteId)
             }
         }
     }
@@ -320,6 +336,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
                     book.author,
                     note.content,
                 )
+                com.example.readtrace.sync.CloudSyncEngine.notifyLocalDataChanged(context)
             }
         }
     }
@@ -337,6 +354,7 @@ class BookDatabaseHelper private constructor(val context: Context) :
                     bookSnapshot.author,
                     noteSnapshot.content,
                 )
+                com.example.readtrace.sync.CloudSyncEngine.notifyNoteDeleted(context, noteId)
             }
         }
     }

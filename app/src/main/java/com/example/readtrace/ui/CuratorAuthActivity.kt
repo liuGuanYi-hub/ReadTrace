@@ -40,6 +40,8 @@ class CuratorAuthActivity : AppCompatActivity() {
     private lateinit var layoutBiometricQuickLogin: View
     private lateinit var btnConfirmAuth: TextView
     private lateinit var btnContinueAsGuest: TextView
+    private lateinit var layoutCloudEmailLogin: View
+    private lateinit var tvCloudLoginHint: TextView
     private lateinit var layoutWeChatLogin: View
     private lateinit var layoutPhoneLogin: View
     private lateinit var tvWeChatLoginHint: TextView
@@ -75,6 +77,16 @@ class CuratorAuthActivity : AppCompatActivity() {
             unionId = data.getStringExtra(WeChatAuthManager.RESULT_UNION_ID) ?: "",
         )
         completeWeChatLogin(profile)
+    }
+
+    /** 云端邮箱登录结果：成功后刷新通行证显示 */
+    private val cloudAuthLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            refreshFromAccount()
+            updateCloudEntryHint()
+        }
     }
 
     /** 手机号速登结果：成功后刷新页，让通行证显示新的绑定状态 */
@@ -116,6 +128,8 @@ class CuratorAuthActivity : AppCompatActivity() {
         layoutBiometricQuickLogin = findViewById(R.id.layoutBiometricQuickLogin)
         btnConfirmAuth = findViewById(R.id.btnConfirmAuth)
         btnContinueAsGuest = findViewById(R.id.btnContinueAsGuest)
+        layoutCloudEmailLogin = findViewById(R.id.layoutCloudEmailLogin)
+        tvCloudLoginHint = findViewById(R.id.tvCloudLoginHint)
         layoutWeChatLogin = findViewById(R.id.layoutWeChatLogin)
         layoutPhoneLogin = findViewById(R.id.layoutPhoneLogin)
         tvWeChatLoginHint = findViewById(R.id.tvWeChatLoginHint)
@@ -126,11 +140,12 @@ class CuratorAuthActivity : AppCompatActivity() {
 
         listOfNotNull(
             btnConfirmAuth, btnContinueAsGuest,
-            layoutBiometricQuickLogin, layoutWeChatLogin, layoutPhoneLogin,
+            layoutBiometricQuickLogin, layoutCloudEmailLogin, layoutWeChatLogin, layoutPhoneLogin,
         ).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
         }
 
+        updateCloudEntryHint()
         updateWeChatEntryHint()
     }
 
@@ -196,6 +211,10 @@ class CuratorAuthActivity : AppCompatActivity() {
                     finish()
                 }
             )
+        }
+
+        layoutCloudEmailLogin.setOnClickListener {
+            cloudAuthLauncher.launch(Intent(this, CloudAuthActivity::class.java))
         }
 
         layoutWeChatLogin.setOnClickListener { startWeChatAuth() }
@@ -302,6 +321,14 @@ class CuratorAuthActivity : AppCompatActivity() {
         )
     }
 
+    private fun updateCloudEntryHint() {
+        tvCloudLoginHint.text = if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(this)) {
+            "已连接 ${com.example.readtrace.auth.CloudAuthManager.currentEmail(this)} · 点按管理同步"
+        } else {
+            "与 Web 电脑端双向增量同步"
+        }
+    }
+
     /** 副标题区分沙盒与正式模式，避免把模拟授权误当成真实微信登录 */
     private fun updateWeChatEntryHint() {
         tvWeChatLoginHint.text = when (WeChatAuthManager.currentMode()) {
@@ -316,6 +343,7 @@ class CuratorAuthActivity : AppCompatActivity() {
      */
     override fun onResume() {
         super.onResume()
+        updateCloudEntryHint()
         val code = WeChatAuthManager.consumePendingOfficialCode()
         if (!code.isNullOrEmpty()) {
             handleOfficialWeChatCode(code)

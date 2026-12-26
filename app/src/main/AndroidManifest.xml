@@ -191,6 +191,12 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- ☁ 云端邮箱账号与增量同步 -->
+        <activity
+            android:name=".ui.CloudAuthActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 💬 微信授权回调入口（SDK 硬性要求：必须位于 {applicationId}.wxapi 包下） -->
         <activity
             android:name=".wxapi.WXEntryActivity"
