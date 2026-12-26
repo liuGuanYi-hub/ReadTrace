@@ -471,80 +471,17 @@ class BookDetailActivity : AppCompatActivity() {
 
     /** 🔮 渲染美学情绪胶囊并支持与六维雷达实时联动 (P39 Phase 3) */
     private fun renderVibeChips(book: Book) {
-        val container = findViewById<com.example.readtrace.widget.FlowLayout>(R.id.detailVibeChipsGroup) ?: return
-        container.removeAllViews()
-
-        val chips = com.example.readtrace.util.VibeChipEngine.getVibeChips(book.mediaType)
-        val density = resources.displayMetrics.density
-        fun px(v: Int) = (v * density).toInt()
-
-        chips.forEach { vibe ->
-            val isSelected = book.tags.any {
-                com.example.readtrace.util.VibeChipEngine.normalizeTag(it).equals(
-                    com.example.readtrace.util.VibeChipEngine.normalizeTag(vibe.tag),
-                    ignoreCase = true,
-                )
-            }
-
-            val chipView = TextView(this).apply {
-                text = vibe.displayTag
-                textSize = 12f
-                setPadding(px(12), px(6), px(12), px(6))
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = px(999).toFloat()
-                    if (isSelected) {
-                        setColor(posterTheme.accentBadgeBg)
-                    } else {
-                        setColor(Color.TRANSPARENT)
-                        setStroke(px(1), posterTheme.chipStrokeColor)
-                    }
-                }
-                setTextColor(if (isSelected) posterTheme.accentBadgeText else posterTheme.inkSecondary)
-                setTypeface(typeface, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
-            }
-            ViewAnimationHelper.attachSpringTouch(chipView)
-
-            chipView.setOnClickListener {
-                com.example.readtrace.util.HapticFeedbackEngine.dockBrushRatchetTick(this)
-                val targetSelected = !isSelected
-                val currentMindprint = databaseHelper.getMindprint(book.id)
-                val newMindprint = com.example.readtrace.util.VibeChipEngine.applyChipStep(
-                    current = currentMindprint,
-                    chipTag = vibe.tag,
-                    isAdd = targetSelected,
-                    mediaType = book.mediaType,
-                )
-                databaseHelper.saveMindprint(newMindprint)
-
-                val updatedTags = book.tags.toMutableList()
-                val norm = com.example.readtrace.util.VibeChipEngine.normalizeTag(vibe.tag)
-                if (targetSelected) {
-                    if (!updatedTags.any { com.example.readtrace.util.VibeChipEngine.normalizeTag(it).equals(norm, ignoreCase = true) }) {
-                        updatedTags.add(vibe.displayTag)
-                    }
-                } else {
-                    updatedTags.removeAll { com.example.readtrace.util.VibeChipEngine.normalizeTag(it).equals(norm, ignoreCase = true) }
-                }
-
-                val updatedBook = book.copy(tags = updatedTags)
-                databaseHelper.updateBook(updatedBook)
+        com.example.readtrace.ui.detail.DetailConceptAndVibeBinder.renderVibeChips(
+            activity = this,
+            databaseHelper = databaseHelper,
+            book = book,
+            posterTheme = posterTheme,
+            onBookAndMindprintUpdated = { updatedBook, newMindprint ->
                 currentBook = updatedBook
                 lastBundle = lastBundle?.copy(book = updatedBook, mindprint = newMindprint)
-
                 renderMindprint(newMindprint)
-                renderVibeChips(updatedBook)
-                findViewById<TextView>(R.id.detailTags)?.text =
-                    if (updatedBook.tags.isEmpty()) "" else updatedBook.tags.joinToString(" · ")
-                findViewById<TextView>(R.id.detailTags)?.visibility =
-                    if (updatedBook.tags.isEmpty()) View.GONE else View.VISIBLE
-
-                val actionTip = if (targetSelected) "注入" else "卸载"
-                Toast.makeText(this, "已${actionTip}「${vibe.displayTag}」", Toast.LENGTH_SHORT).show()
-            }
-
-            container.addView(chipView)
-        }
+            },
+        )
     }
 
     private fun showEditMindprintDialog() {
@@ -597,52 +534,12 @@ class BookDetailActivity : AppCompatActivity() {
     }
 
     private fun renderSimilarBooks(recommendations: List<com.example.readtrace.util.SimilarBookRecommendation>) {
-        val container = findViewById<LinearLayout>(R.id.detailSimilarContainer) ?: return
-        val emptyView = findViewById<TextView>(R.id.detailSimilarEmpty) ?: return
-        container.removeAllViews()
-
-        if (recommendations.isEmpty()) {
-            emptyView.visibility = View.VISIBLE
-            container.visibility = View.GONE
-            return
-        }
-
-        emptyView.visibility = View.GONE
-        container.visibility = View.VISIBLE
-
-        recommendations.forEach { rec ->
-            val card = layoutInflater.inflate(R.layout.item_similar_book_card, container, false)
-            val coverImg = card.findViewById<ImageView>(R.id.similarCoverImage)
-            CoverImageHelper.loadCover(coverImg, rec.book.coverUrl)
-
-            card.findViewById<TextView>(R.id.similarMediaBadge).apply {
-                text = rec.book.mediaType.displayName
-                setTextColor(posterTheme.inkTertiary)
-            }
-            card.findViewById<TextView>(R.id.similarTitle).apply {
-                text = rec.book.title
-                setTextColor(posterTheme.inkPrimary)
-            }
-            card.findViewById<TextView>(R.id.similarAuthor).apply {
-                text = rec.book.author ?: getString(R.string.unknown_author)
-                setTextColor(posterTheme.inkSecondary)
-            }
-            card.findViewById<TextView>(R.id.similarMatchBadge).apply {
-                text = "${rec.similarityPercent}%"
-                setTextColor(posterAccentTextColor())
-            }
-            card.findViewById<TextView>(R.id.similarMatchReason).apply {
-                text = rec.matchReason
-                setTextColor(posterTheme.inkTertiary)
-            }
-
-            card.setOnClickListener {
-                startActivity(createIntent(this, rec.book.id))
-            }
-            ViewAnimationHelper.attachSpringTouch(card, 0.98f)
-
-            container.addView(card)
-        }
+        com.example.readtrace.ui.detail.DetailConceptAndVibeBinder.renderSimilarBooks(
+            activity = this,
+            recommendations = recommendations,
+            posterTheme = posterTheme,
+            accentTextColor = posterAccentTextColor(),
+        )
     }
 
     private fun showAddLocationDialog() {
@@ -682,104 +579,23 @@ class BookDetailActivity : AppCompatActivity() {
         locations: List<com.example.readtrace.model.BookLocation>,
         outlines: List<com.example.readtrace.model.BookOutline>,
     ) {
-        val container = findViewById<LinearLayout>(R.id.detailTimelineContainer)
-        val emptyView = findViewById<TextView>(R.id.detailTimelineEmpty)
-        container.removeAllViews()
-
         val filter = when (currentTimelineFilter) {
             TimelineFilter.ALL -> com.example.readtrace.ui.detail.DetailTimelineBuilder.Filter.ALL
             TimelineFilter.SESSIONS_ONLY -> com.example.readtrace.ui.detail.DetailTimelineBuilder.Filter.SESSIONS_ONLY
             TimelineFilter.NOTES_ONLY -> com.example.readtrace.ui.detail.DetailTimelineBuilder.Filter.NOTES_ONLY
         }
-        val filteredEvents = com.example.readtrace.ui.detail.DetailTimelineBuilder.build(
+        com.example.readtrace.ui.detail.DetailTimelineBinder.renderTimeline(
+            activity = this,
             book = book,
             sessions = sessions,
             notes = notes,
             locations = locations,
             outlines = outlines,
             filter = filter,
+            posterTheme = posterTheme,
             notePositionLabel = ::notePositionLabel,
+            formatTimelineDate = ::formatTimelineDate,
         )
-
-        if (filteredEvents.isEmpty()) {
-            emptyView.visibility = View.VISIBLE
-            container.visibility = View.GONE
-            return
-        }
-
-        emptyView.visibility = View.GONE
-        container.visibility = View.VISIBLE
-
-        filteredEvents.forEachIndexed { index, event ->
-            val item = layoutInflater.inflate(R.layout.item_timeline_node, container, false)
-            item.findViewById<View>(R.id.timelineTopLine)?.setBackgroundColor(posterTheme.dividerColor)
-            item.findViewById<View>(R.id.timelineBottomLine)?.setBackgroundColor(posterTheme.dividerColor)
-            item.findViewById<View>(R.id.timelineNodeDot)?.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (index == 0) posterTheme.accentBadgeBg else posterTheme.inkSecondary)
-            }
-            val cleanTitle = event.title.replace(Regex("^[\\p{So}\\p{Sk}\\uFE0F\\u200D\\s]+"), "").trim()
-            item.findViewById<TextView>(R.id.timelineTitle).apply {
-                text = cleanTitle.ifEmpty { event.title }
-                setTextColor(posterTheme.inkPrimary)
-            }
-            item.findViewById<TextView>(R.id.timelineTimeText).apply {
-                text = if (event.pendingTime) "时间待整理" else formatTimelineDate(event.timestamp)
-                setTextColor(posterTheme.inkTertiary)
-            }
-
-            if (index == 0) {
-                item.findViewById<View>(R.id.timelineTopLine).visibility = View.INVISIBLE
-            }
-            if (index == filteredEvents.size - 1) {
-                item.findViewById<View>(R.id.timelineBottomLine).visibility = View.INVISIBLE
-            }
-
-            val subView = item.findViewById<TextView>(R.id.timelineSubtitle)
-            if (event.subtitle.isNullOrBlank()) {
-                subView.visibility = View.GONE
-            } else {
-                subView.visibility = View.VISIBLE
-                subView.text = event.subtitle
-                subView.setTextColor(posterTheme.inkSecondary)
-            }
-
-            val contentView = item.findViewById<TextView>(R.id.timelineContent)
-            if (event.content.isNullOrBlank()) {
-                contentView.visibility = View.GONE
-            } else {
-                contentView.visibility = View.VISIBLE
-                contentView.text = event.content
-                contentView.setTextColor(posterTheme.inkSecondary)
-            }
-
-            val extraView = item.findViewById<TextView>(R.id.timelineExtraMeta)
-            if (event.extraMeta.isNullOrBlank()) {
-                extraView.visibility = View.GONE
-            } else {
-                extraView.visibility = View.VISIBLE
-                extraView.text = event.extraMeta.replace(Regex("^[\\p{So}\\p{Sk}\\uFE0F\\u200D\\s]+"), "").trim()
-                extraView.setTextColor(posterTheme.inkTertiary)
-            }
-
-            if (event.type == com.example.readtrace.model.TimelineEventType.NOTE_QUOTE) {
-                item.setOnClickListener {
-                    startActivity(
-                        QuotePosterActivity.createIntent(
-                            this,
-                            book.id,
-                            book.title,
-                            book.author,
-                            book.coverUrl,
-                            event.content.orEmpty(),
-                            event.subtitle,
-                        ),
-                    )
-                }
-            }
-
-            container.addView(item)
-        }
     }
 
     override fun onDestroy() {
@@ -1127,146 +943,15 @@ class BookDetailActivity : AppCompatActivity() {
      * 🌌 P12 双向概念脉络：结合显式 [[双链]] 与内存自动提炼概念，点击展开跨媒介共鸣藏品
      */
     private fun renderConceptWeb(book: Book) {
-        val scroll = findViewById<View>(R.id.conceptWebScroll) ?: return
-        val row = findViewById<LinearLayout>(R.id.conceptWebRow) ?: return
-
-        val bookId = book.id
-        com.example.readtrace.data.ConceptIndexRepository.ensureIndexedAsync(this) { _ ->
-            val nodes = com.example.readtrace.data.ConceptIndexRepository
-                .getRankedConceptsForWork(bookId.toString(), limit = 8)
-            if (nodes.isEmpty()) {
-                mainHandler.post {
-                    if (isFinishing || isDestroyed || currentBook?.id != bookId) return@post
-                    scroll.visibility = View.GONE
-                }
-                return@ensureIndexedAsync
-            }
-
-            mainHandler.post {
-                if (isFinishing || isDestroyed || currentBook?.id != bookId) return@post
-                row.removeAllViews()
-                scroll.visibility = View.VISIBLE
-                nodes.forEach { node ->
-                    val prefix = if (node.isExplicit) "[[${node.concept}]]" else "✦ ${node.concept}"
-                    val countSuffix = if (node.relatedWorkIds.isNotEmpty()) {
-                        " · ${node.relatedWorkIds.size} 部关联"
-                    } else {
-                        ""
-                    }
-                    val chip = TextView(this@BookDetailActivity).apply {
-                        text = "$prefix$countSuffix"
-                        textSize = 11.5f
-                        setPadding(dpToPx(11), dpToPx(5), dpToPx(11), dpToPx(5))
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.RECTANGLE
-                            cornerRadius = dpToPx(999).toFloat()
-                            setColor(Color.TRANSPARENT)
-                            setStroke(dpToPx(1), posterTheme.chipStrokeColor)
-                        }
-                        setTextColor(posterTheme.inkSecondary)
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                        ).apply { marginEnd = dpToPx(8) }
-                    }
-                    chip.setOnClickListener {
-                        com.example.readtrace.util.HapticFeedbackEngine.pageTurnRustle(this@BookDetailActivity)
-                        showRelatedWorksDialog(book, node.concept, node.relatedWorkIds)
-                    }
-                    row.addView(chip)
-                }
-
-                // 🧪 P15 思想炼金碰撞入口：选择另一部作品 → 六维共鸣碰撞
-                val colliderChip = TextView(this@BookDetailActivity).apply {
-                    text = "关联碰撞"
-                    textSize = 11.5f
-                    setPadding(dpToPx(11), dpToPx(5), dpToPx(11), dpToPx(5))
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = dpToPx(999).toFloat()
-                        setColor(posterTheme.chipFillColor)
-                        setStroke(dpToPx(1), posterTheme.accentBadgeBg)
-                    }
-                    setTextColor(posterAccentTextColor())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                    ).apply { marginEnd = dpToPx(8) }
-                    setOnClickListener { showColliderPicker(book) }
-                }
-                row.addView(colliderChip)
-            }
-        }
-    }
-
-    private fun showColliderPicker(current: Book) {
-        val candidates = databaseHelper.getBooks().filter { it.id != current.id }
-        if (candidates.isEmpty()) {
-            Toast.makeText(this, "藏库中还没有其它作品可以碰撞", Toast.LENGTH_SHORT).show()
-            return
-        }
-        com.example.readtrace.util.ElegantChoiceDialog.show(
+        com.example.readtrace.ui.detail.DetailConceptAndVibeBinder.renderConceptWeb(
             activity = this,
-            title = "选择碰撞对象",
-            choices = candidates.map {
-                com.example.readtrace.util.ElegantChoiceDialog.Choice(
-                    label = "《${it.title}》",
-                    subtitle = it.mediaType.displayName,
-                )
-            },
+            databaseHelper = databaseHelper,
+            mainHandler = mainHandler,
+            book = book,
             posterTheme = posterTheme,
-            onSelected = { index ->
-                val other = candidates[index]
-                val result = com.example.readtrace.util.MentalColliderEngine.collide(
-                    current,
-                    other,
-                    databaseHelper.getMindprint(current.id),
-                    databaseHelper.getMindprint(other.id),
-                )
-                com.example.readtrace.util.HapticFeedbackEngine.celestialResonancePulse(this)
-                com.example.readtrace.util.ElegantConfirmDialog.show(
-                    activity = this,
-                    title = "${result.resonance}% 相似度",
-                    message = "《${result.bookA.title}》×《${result.bookB.title}》\n\n" +
-                        "主导纽带：${result.dominantDimension}\n\n「${result.trait}」",
-                    confirmText = "好的",
-                    isDanger = false,
-                    showCancel = false,
-                    posterTheme = posterTheme,
-                    onConfirm = {},
-                )
-            },
-        )
-    }
-
-    private fun showRelatedWorksDialog(current: Book, concept: String, relatedIds: List<String>) {
-        val booksById = databaseHelper.getCachedBooks().associateBy { it.id.toString() }
-        val relatedBooks = relatedIds
-            .mapNotNull { booksById[it] }
-            .sortedWith(
-                compareByDescending<Book> { it.mediaType != current.mediaType }
-                    .thenByDescending { it.rating ?: 0.0 },
-            )
-        if (relatedBooks.isEmpty()) {
-            Toast.makeText(this, "「$concept」暂无其它共读作品", Toast.LENGTH_SHORT).show()
-            return
-        }
-        com.example.readtrace.util.ElegantChoiceDialog.show(
-            activity = this,
-            title = "「$concept」跨媒介脉络",
-            choices = relatedBooks.map {
-                com.example.readtrace.util.ElegantChoiceDialog.Choice(
-                    label = "《${it.title}》",
-                    subtitle = it.mediaType.displayName +
-                        (it.rating?.takeIf { r -> r > 0.0 }?.let { r ->
-                            " · ${com.example.readtrace.util.DimensionalScoringEngine.formatScore(r)} 分"
-                        } ?: ""),
-                )
-            },
-            posterTheme = posterTheme,
-            onSelected = { index ->
-                startActivity(createIntent(this, relatedBooks[index].id))
-            },
+            accentTextColor = posterAccentTextColor(),
+            dpToPx = ::dpToPx,
+            isCurrentBook = { id -> currentBook?.id == id },
         )
     }
 
@@ -1307,225 +992,45 @@ class BookDetailActivity : AppCompatActivity() {
      * 底部按来源显示小字标注（手动录入的简介不标注来源）。
      */
     private fun renderDescription(book: Book) {
-        val label = findViewById<TextView>(R.id.detailDescriptionLabel)
-        val btnAi = findViewById<View>(R.id.btnAiStoryAssistant)
-        val body = findViewById<TextView>(R.id.detailDescription)
-        val toggle = findViewById<TextView>(R.id.detailDescriptionToggle)
-        val source = findViewById<TextView>(R.id.detailDescriptionSource)
-
-        btnAi?.setOnClickListener {
-            com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
-            com.example.readtrace.ui.AiStoryAssistantBottomSheet.show(this, book) {
-                val updated = databaseHelper.getBook(book.id) ?: book
+        com.example.readtrace.ui.detail.DetailNoteQuoteBinder.renderDescription(
+            activity = this,
+            databaseHelper = databaseHelper,
+            book = book,
+            dpToPx = ::dpToPx,
+            isExpanded = { descriptionExpanded },
+            setExpanded = { descriptionExpanded = it },
+            onAiAssistantApplied = { updated ->
                 currentBook = updated
                 renderBook(updated)
                 renderCharacters(databaseHelper.getCharacters(book.id))
                 renderOutlines(databaseHelper.getOutlines(book.id))
                 renderNotes(databaseHelper.getNotes(book.id))
-            }
-        }
-
-        val desc = book.description?.trim().orEmpty()
-        val headerRow = findViewById<View>(R.id.detailDescriptionHeaderRow)
-        if (desc.isEmpty()) {
-            label?.text = "暂无作品简介"
-            headerRow?.layoutParams = (headerRow?.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
-                topMargin = dpToPx(14)
-            }
-            body.visibility = View.GONE
-            toggle.visibility = View.GONE
-            source.visibility = View.GONE
-            return
-        }
-        label?.text = getString(R.string.detail_description)
-        headerRow?.layoutParams = (headerRow?.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
-            topMargin = dpToPx(22)
-        }
-        body.visibility = View.VISIBLE
-        val sourceLabel = descriptionSourceLabel(book.sourceType)
-        source.visibility = if (sourceLabel.isNullOrBlank()) View.GONE else View.VISIBLE
-        source.text = sourceLabel
-        descriptionExpanded = false
-        body.text = desc
-        val toggleDescription: () -> Unit = {
-            com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
-            descriptionExpanded = !descriptionExpanded
-            applyDescriptionState(body, toggle)
-        }
-        body.setOnClickListener { toggleDescription() }
-        toggle.setOnClickListener { toggleDescription() }
-        applyDescriptionState(body, toggle)
+            },
+        )
     }
 
-    private fun applyDescriptionState(body: TextView, toggle: TextView) {
-        if (descriptionExpanded) {
-            body.maxLines = Int.MAX_VALUE
-            body.ellipsize = null
-            toggle.text = getString(R.string.detail_description_collapse)
-        } else {
-            body.maxLines = DESCRIPTION_COLLAPSED_LINES
-            body.ellipsize = TextUtils.TruncateAt.END
-            toggle.text = getString(R.string.detail_description_expand)
-        }
-        // 等本轮 layout 完成后测量：只有真实溢出才露出切换按钮
-        body.post {
-            toggle.visibility = if (isDescriptionOverflowing(body)) View.VISIBLE else View.GONE
-        }
-    }
-
-    /**
-     * 用 StaticLayout 全量测量真实行数。
-     * 折叠态下 TextView.layout 已被 maxLines 截断，不能直接数；
-     * 测量画笔必须保持 LEFT 对齐（CENTER 会把每行再居中，行数计算失真）。
-     */
-    private fun isDescriptionOverflowing(body: TextView): Boolean {
-        val text = body.text ?: return false
-        if (text.isEmpty()) return false
-        val width = body.width - body.paddingLeft - body.paddingRight
-        if (width <= 0) return false
-        return runCatching {
-            val layout = StaticLayout.Builder.obtain(text, 0, text.length, body.paint, width)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(body.lineSpacingExtra, body.lineSpacingMultiplier)
-                .setIncludePad(body.includeFontPadding)
-                .build()
-            layout.lineCount > DESCRIPTION_COLLAPSED_LINES
-        }.getOrDefault(false)
-    }
-
-    /** 简介来源标注：与落库的 sourceType 对应；手动录入（null/空）不标注 */
-    private fun descriptionSourceLabel(sourceType: String?): String? = when (sourceType) {
-        "bangumi" -> getString(R.string.discover_summary_source_bangumi)
-        "douban" -> getString(R.string.discover_summary_source_douban)
-        "steam" -> getString(R.string.discover_summary_source_steam)
-        "netease" -> getString(R.string.discover_summary_source_netease)
-        null, "" -> null
-        else -> getString(R.string.discover_summary_source_generic)
-    }
+    private fun descriptionSourceLabel(sourceType: String?): String? =
+        com.example.readtrace.ui.detail.DetailNoteQuoteBinder.descriptionSourceLabel(this, sourceType)
 
     /** 骨架档案且短评/长评皆空 → 轻提示，点击直达编辑页 */
     private fun renderThoughtsHint(book: Book) {
-        val hint = findViewById<TextView>(R.id.detailThoughtsEmptyHint) ?: return
-        val thoughtsEmpty = book.shortComment.isNullOrBlank() && book.review.isNullOrBlank()
-        if (thoughtsEmpty) {
-            hint.visibility = View.VISIBLE
-            hint.setOnClickListener {
-                com.example.readtrace.util.HapticFeedbackEngine.lightClick(this)
-                startActivity(AddBookActivity.createEditIntent(this, book.id))
-            }
-        } else {
-            hint.visibility = View.GONE
-            hint.setOnClickListener(null)
-        }
+        com.example.readtrace.ui.detail.DetailNoteQuoteBinder.renderThoughtsHint(this, book)
     }
 
     private fun renderNotes(notes: List<Note>) {
-        val container = findViewById<LinearLayout>(R.id.detailNotesContainer)
-        val emptyView = findViewById<TextView>(R.id.detailNotesEmpty)
-        val countView = findViewById<TextView>(R.id.detailNotesCount)
-        findViewById<TextView>(R.id.detailMetricNotesValue)?.text = notes.size.toString()
-        container.removeAllViews()
-        if (notes.isEmpty()) {
-            emptyView.visibility = View.VISIBLE
-            countView.visibility = View.GONE
-            container.visibility = View.GONE
-            return
-        }
-
-        emptyView.visibility = View.GONE
-        countView.visibility = View.VISIBLE
-        countView.text = "· ${notes.size} 条"
-        container.visibility = View.VISIBLE
-        notes.forEachIndexed { index, note ->
-            val item = layoutInflater.inflate(R.layout.item_detail_note, container, false)
-            styleNumberBadge(item.findViewById(R.id.noteIndexBadge), index)
-            item.findViewById<TextView>(R.id.noteTypeBadge).apply {
-                text = note.noteType.displayName
-                setTextColor(if (note.noteType == NoteType.QUOTE) posterAccentTextColor() else posterTheme.inkTertiary)
-            }
-            item.findViewById<TextView>(R.id.noteCreatedAt).apply {
-                text = formatTimelineDate(note.createdAt)
-                setTextColor(posterTheme.inkTertiary)
-            }
-            item.findViewById<TextView>(R.id.noteContent).apply {
-                text = note.content
-                setTextColor(posterTheme.inkPrimary)
-            }
-            val positionMeta = notePositionLabel(
-                note.page,
-                note.chapter,
-                currentBook?.mediaType ?: MediaType.BOOK,
-            )
-            item.findViewById<TextView>(R.id.notePositionMeta).apply {
-                text = if (positionMeta.isEmpty()) "" else "· $positionMeta"
-                setTextColor(posterTheme.inkTertiary)
-                visibility = if (positionMeta.isEmpty()) View.GONE else View.VISIBLE
-            }
-            item.setOnClickListener {
-                ElegantChoiceDialog.show(
-                    this,
-                    title = "笔记操作",
-                    choices = listOf(
-                        ElegantChoiceDialog.Choice("生成金句海报", "把这段文字做成可分享的海报"),
-                        ElegantChoiceDialog.Choice("编辑笔记", "修改这条笔记的内容与出处"),
-                        ElegantChoiceDialog.Choice("归档至回收站", "移入回收站，可随时恢复"),
-                    ),
-                    posterTheme = posterTheme,
-                ) { which ->
-                    when (which) {
-                        0 -> {
-                            currentBook?.let { book ->
-                                val source = notePositionLabel(note.page, note.chapter, book.mediaType)
-                                startActivity(
-                                    QuotePosterActivity.createIntent(
-                                        this,
-                                        book.id,
-                                        book.title,
-                                        book.author,
-                                        book.coverUrl,
-                                        note.content,
-                                        source.ifBlank { null },
-                                    ),
-                                )
-                            }
-                        }
-                        1 -> openNoteEditor(note.id)
-                        2 -> confirmArchiveNote(note)
-                    }
-                }
-            }
-            item.setOnLongClickListener {
-                confirmArchiveNote(note)
-                true
-            }
-            container.addView(item)
-        }
-    }
-
-    private fun openNoteEditor(noteId: Long) {
-        startActivity(AddNoteActivity.createEditIntent(this, noteId))
-    }
-
-    private fun confirmArchiveNote(note: Note) {
-        ElegantConfirmDialog.show(
+        com.example.readtrace.ui.detail.DetailNoteQuoteBinder.renderNotes(
             activity = this,
-            title = getString(R.string.note_archive_confirm_title),
-            message = getString(R.string.note_archive_confirm_message),
-            confirmText = getString(R.string.action_archive),
-            isDanger = true,
+            databaseHelper = databaseHelper,
+            bookId = bookId,
+            currentBookProvider = { currentBook },
+            notes = notes,
             posterTheme = posterTheme,
-            onConfirm = {
-                val archived = runCatching {
-                    databaseHelper.archiveNote(note.id)
-                }.getOrDefault(false)
-                if (archived) {
-                    Toast.makeText(this, R.string.note_archive_success, Toast.LENGTH_SHORT).show()
-                    val refreshed = databaseHelper.getNotes(bookId)
-                    lastBundle = lastBundle?.copy(notes = refreshed)
-                    renderNotes(refreshed)
-                } else {
-                    Toast.makeText(this, R.string.note_archive_failed, Toast.LENGTH_SHORT).show()
-                }
+            accentTextColor = posterAccentTextColor(),
+            styleNumberBadge = ::styleNumberBadge,
+            formatTimelineDate = ::formatTimelineDate,
+            onNotesChanged = { refreshed ->
+                lastBundle = lastBundle?.copy(notes = refreshed)
+                renderNotes(refreshed)
             },
         )
     }
@@ -1562,28 +1067,8 @@ class BookDetailActivity : AppCompatActivity() {
     private fun valueOrFallback(value: String?): String =
         value?.trim()?.takeIf { it.isNotEmpty() } ?: getString(R.string.not_recorded)
 
-    /**
-     * 笔记/台词定位文案：不同媒介不再统一标「第 X 页」（不同出版社页数不统一），
-     * 数字页码按媒介转换为章/集；非数字内容（如出处角色名）原样展示。
-     */
     private fun notePositionLabel(page: String?, chapter: String?, mediaType: MediaType): String =
-        buildList {
-            val pageText = page?.trim()
-            if (!pageText.isNullOrEmpty()) {
-                val pageNum = pageText.toIntOrNull()
-                if (pageNum != null) {
-                    when (mediaType) {
-                        MediaType.BOOK -> add("第 $pageNum 章")
-                        MediaType.ANIME -> add("第 $pageNum 集")
-                        else -> Unit // 影视/游戏/音乐等不标记定位刻度
-                    }
-                } else {
-                    add(pageText)
-                }
-            }
-            val chapterText = chapter?.trim()
-            if (!chapterText.isNullOrEmpty()) add(chapterText)
-        }.joinToString(" · ")
+        com.example.readtrace.ui.detail.DetailNoteQuoteBinder.notePositionLabel(page, chapter, mediaType)
 
     private fun buildHeroMeta(book: Book): String {
         val ratingLabel = book.rating?.let {

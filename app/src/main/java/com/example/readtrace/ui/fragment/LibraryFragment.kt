@@ -384,51 +384,20 @@ class LibraryFragment : Fragment() {
 
     private fun updateFilterDrawerState(animate: Boolean) {
         val ctx = context ?: return
-        if (animate && libraryHeaderPanel.isLaidOut) {
-            val transition = android.transition.AutoTransition().apply {
-                duration = MotionTokens.Duration.QUICK
-                interpolator = MotionTokens.Easing.STANDARD
-            }
-            android.transition.TransitionManager.beginDelayedTransition(libraryHeaderPanel, transition)
-        }
-        libraryFilterDrawer.visibility = if (isFilterDrawerExpanded) View.VISIBLE else View.GONE
-
-        val activeCount = countActiveAdvancedFilters(selectedStatus, selectedRatingRange, selectedTag)
-        btnLibraryFilterToggle.text = formatFilterToggleLabel(isFilterDrawerExpanded, activeCount)
-        val highlightToggle = isFilterDrawerExpanded || activeCount > 0
-        btnLibraryFilterToggle.setBackgroundResource(
-            if (highlightToggle) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip,
+        LibraryFilterAndSelectionHelper.updateFilterDrawerState(
+            ctx = ctx,
+            headerPanel = libraryHeaderPanel,
+            drawer = libraryFilterDrawer,
+            toggleButton = btnLibraryFilterToggle,
+            resetRow = libraryFilterResetRow,
+            activeSummaryView = libraryActiveFilterSummary,
+            isExpanded = isFilterDrawerExpanded,
+            mediaType = selectedMediaType,
+            status = selectedStatus,
+            ratingRange = selectedRatingRange,
+            tag = selectedTag,
+            animate = animate,
         )
-        btnLibraryFilterToggle.setTextColor(
-            com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (highlightToggle) R.attr.rtAccentText else R.attr.rtInk),
-        )
-
-        if (activeCount > 0) {
-            libraryFilterResetRow.visibility = View.VISIBLE
-            libraryActiveFilterSummary.text = buildActiveAdvancedSummary()
-        } else {
-            libraryFilterResetRow.visibility = View.GONE
-        }
-    }
-
-    private fun formatStatusLabel(status: BookStatus): String =
-        if (selectedMediaType == null) {
-            when (status) {
-                BookStatus.READING -> "进行中"
-                BookStatus.FINISHED -> "已完成"
-                BookStatus.WISHLIST -> "愿望单"
-                else -> status.displayName
-            }
-        } else {
-            status.getDisplayName(selectedMediaType)
-        }
-
-    private fun buildActiveAdvancedSummary(): String {
-        val parts = mutableListOf<String>()
-        selectedStatus?.let { parts += formatStatusLabel(it) }
-        selectedRatingRange?.let { parts += it.label }
-        selectedTag?.let { parts += "#$it" }
-        return if (parts.isEmpty()) "" else "已启用：${parts.joinToString(" · ")}"
     }
 
     private fun resetAdvancedFilters() {
@@ -515,7 +484,7 @@ class LibraryFragment : Fragment() {
     }
 
     private fun scrollMediaChipIntoView(type: MediaType?) {
-        val scroller = view?.findViewById<android.widget.HorizontalScrollView>(R.id.mediaChipScroll) ?: return
+        val scroller = view?.findViewById<HorizontalScrollView>(R.id.mediaChipScroll)
         val targetChip = when (type) {
             null -> mediaChipAll
             MediaType.BOOK -> mediaChipBook
@@ -524,10 +493,7 @@ class LibraryFragment : Fragment() {
             MediaType.GAME -> mediaChipGame
             MediaType.MUSIC -> mediaChipMusic
         }
-        scroller.post {
-            val targetLeft = (targetChip.left - scroller.width / 2 + targetChip.width / 2).coerceAtLeast(0)
-            scroller.smoothScrollTo(targetLeft, 0)
-        }
+        LibraryFilterChipsBinder.scrollMediaChipIntoView(scroller, targetChip)
     }
 
     private fun selectMediaType(type: MediaType?) {
@@ -543,26 +509,18 @@ class LibraryFragment : Fragment() {
     }
 
     private fun updateMediaChips() {
-        val chips = listOf(
-            mediaChipAll to (selectedMediaType == null),
-            mediaChipBook to (selectedMediaType == MediaType.BOOK),
-            mediaChipAnime to (selectedMediaType == MediaType.ANIME),
-            mediaChipMovie to (selectedMediaType == MediaType.MOVIE),
-            mediaChipGame to (selectedMediaType == MediaType.GAME),
-            mediaChipMusic to (selectedMediaType == MediaType.MUSIC),
-        )
         val ctx = context ?: return
-        chips.forEach { (chip, isSelected) ->
-            if (isSelected) {
-                chip.setBackgroundResource(R.drawable.bg_media_tab_selected)
-                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk))
-                chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            } else {
-                chip.setBackgroundResource(0)
-                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
-                chip.typeface = android.graphics.Typeface.DEFAULT
-            }
-        }
+        LibraryFilterChipsBinder.updateMediaChips(
+            ctx,
+            listOf(
+                mediaChipAll to (selectedMediaType == null),
+                mediaChipBook to (selectedMediaType == MediaType.BOOK),
+                mediaChipAnime to (selectedMediaType == MediaType.ANIME),
+                mediaChipMovie to (selectedMediaType == MediaType.MOVIE),
+                mediaChipGame to (selectedMediaType == MediaType.GAME),
+                mediaChipMusic to (selectedMediaType == MediaType.MUSIC),
+            ),
+        )
     }
 
     private fun selectStatus(status: BookStatus?) {
@@ -580,49 +538,16 @@ class LibraryFragment : Fragment() {
 
     private fun updateStatusChips() {
         val ctx = context ?: return
-        if (selectedMediaType == MediaType.MUSIC) {
-            // 音乐分类无需在听/听完/想听状态筛选，直接隐藏状态分段条
-            statusFilterBar.visibility = View.GONE
-            return
-        }
-
-        // 其他分类：恢复状态筛选
-        statusFilterBar.visibility = View.VISIBLE
-        statusChipReading.visibility = View.VISIBLE
-        statusChipFinished.visibility = View.VISIBLE
-        statusChipWishlist.visibility = View.VISIBLE
-        statusChipAll.visibility = View.VISIBLE
-
-        val (readingText, finishedText, wishlistText) = when (selectedMediaType) {
-            MediaType.BOOK -> Triple("在读", "已读", "想读")
-            MediaType.ANIME -> Triple("追番中", "补完", "想追")
-            MediaType.MOVIE -> Triple("在看", "已看", "想看")
-            MediaType.GAME -> Triple("游玩中", "通关", "想玩")
-            MediaType.MUSIC -> Triple("在听", "听完", "想听")
-            null -> Triple("进行中", "已完成", "愿望单")
-        }
-        statusChipAll.text = "全部"
-        statusChipReading.text = readingText
-        statusChipFinished.text = finishedText
-        statusChipWishlist.text = wishlistText
-
-        val chips = listOf(
-            statusChipAll to (selectedStatus == null),
-            statusChipReading to (selectedStatus == BookStatus.READING),
-            statusChipFinished to (selectedStatus == BookStatus.FINISHED),
-            statusChipWishlist to (selectedStatus == BookStatus.WISHLIST),
+        LibraryFilterChipsBinder.updateStatusChips(
+            ctx = ctx,
+            statusFilterBar = statusFilterBar,
+            selectedMediaType = selectedMediaType,
+            selectedStatus = selectedStatus,
+            chipAll = statusChipAll,
+            chipReading = statusChipReading,
+            chipFinished = statusChipFinished,
+            chipWishlist = statusChipWishlist,
         )
-        chips.forEach { (chip, isSelected) ->
-            if (isSelected) {
-                chip.setBackgroundResource(R.drawable.bg_segmented_item_selected)
-                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtAccentText))
-                chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            } else {
-                chip.setBackgroundResource(0)
-                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
-                chip.typeface = android.graphics.Typeface.DEFAULT
-            }
-        }
     }
 
     private fun selectRatingRange(range: RatingRange?) {
@@ -635,24 +560,16 @@ class LibraryFragment : Fragment() {
 
     private fun updateRatingChips() {
         val ctx = context ?: return
-        val chips = listOf(
-            ratingChipAll to (selectedRatingRange == null),
-            ratingChip7075 to (selectedRatingRange == RatingRange.RANGE_70_75),
-            ratingChip7580 to (selectedRatingRange == RatingRange.RANGE_75_80),
-            ratingChip8090 to (selectedRatingRange == RatingRange.RANGE_80_90),
-            ratingChip90Plus to (selectedRatingRange == RatingRange.RANGE_90_PLUS),
+        LibraryFilterChipsBinder.updateRatingChips(
+            ctx,
+            listOf(
+                ratingChipAll to (selectedRatingRange == null),
+                ratingChip7075 to (selectedRatingRange == RatingRange.RANGE_70_75),
+                ratingChip7580 to (selectedRatingRange == RatingRange.RANGE_75_80),
+                ratingChip8090 to (selectedRatingRange == RatingRange.RANGE_80_90),
+                ratingChip90Plus to (selectedRatingRange == RatingRange.RANGE_90_PLUS),
+            ),
         )
-        chips.forEach { (chip, isSelected) ->
-            if (isSelected) {
-                chip.setBackgroundResource(R.drawable.bg_segmented_item_selected)
-                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtAccentText))
-                chip.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            } else {
-                chip.setBackgroundResource(0)
-                chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
-                chip.typeface = android.graphics.Typeface.DEFAULT
-            }
-        }
     }
 
     private fun selectTag(tag: String?) {
@@ -672,113 +589,46 @@ class LibraryFragment : Fragment() {
             cachedAllBooks = databaseHelper.getBooksForList()
             loadedCacheVersion = globalVersion
         }
-        val activeRatingRange = selectedRatingRange
-        val baseFilteredBooks = cachedAllBooks.filter { book ->
-            val matchesMedia = selectedMediaType == null || book.mediaType == selectedMediaType
-            val matchesStatus = selectedStatus == null || book.status == selectedStatus
-            val matchesRating = activeRatingRange == null || activeRatingRange.matches(book.rating)
-            val matchesKeyword = searchKeyword.isEmpty() ||
-                com.example.readtrace.util.PinyinSearchHelper.matchesBook(book, searchKeyword)
-            matchesMedia && matchesStatus && matchesRating && matchesKeyword
-        }
+        val baseFilteredBooks = LibraryFilterAndSelectionHelper.filterBooks(
+            books = cachedAllBooks,
+            mediaType = selectedMediaType,
+            status = selectedStatus,
+            ratingRange = selectedRatingRange,
+            keyword = searchKeyword,
+        )
         renderDynamicTags(baseFilteredBooks)
         updateFilterDrawerState(animate = false)
         refreshShelfOnly(baseFilteredBooks)
     }
 
     private fun renderDynamicTags(filteredBooks: List<Book>) {
-        val tagCounts = mutableMapOf<String, Int>()
-        // 年份类标签（如「2024年」）与「待看清单」（愿望单/想读状态已承载）不入分类筛选
-        val yearTagRegex = Regex("^\\d{4}年?$")
-        filteredBooks.forEach { book ->
-            book.tags.forEach { tag ->
-                // 番剧分类下的标签按用户偏好白名单过滤，
-                // 只保留「京阿尼 / 麻枝准 / 骨头社 / 催泪神作 / 治愈」
-                if (selectedMediaType == MediaType.ANIME && !ANIME_TAG_WHITELIST.contains(tag)) return@forEach
-                val clean = tag.trim()
-                if (clean.isEmpty() || yearTagRegex.matches(clean) || clean == "待看清单") return@forEach
-                tagCounts[clean] = (tagCounts[clean] ?: 0) + 1
-            }
-        }
-        val tagList = tagCounts.filter { it.value > 0 }.toList().sortedByDescending { it.second }
-
-        if (selectedTag != null && (tagCounts[selectedTag] ?: 0) == 0) {
-            selectedTag = null
-        }
-
-        if (tagList.isEmpty()) {
-            libraryTagScroller.visibility = View.GONE
-            selectedTag = null
-            libraryTagGroup.removeAllViews()
-            return
-        }
-
-        libraryTagScroller.visibility = View.VISIBLE
         val ctx = context ?: return
-        tagList.forEachIndexed { index, (tag, count) ->
-            val chip = (libraryTagGroup.getChildAt(index) as? TextView) ?: TextView(ctx).apply {
-                textSize = 11.5f
-                gravity = android.view.Gravity.CENTER
-                setPadding(dpToPx(10), 0, dpToPx(10), 0)
-                isClickable = true
-                isFocusable = true
-            }
-            val isSelected = selectedTag == tag
-            chip.tag = tag
-            chip.text = if (isSelected) "✓ $tag ($count)" else "$tag ($count)"
-            chip.setBackgroundResource(if (isSelected) R.drawable.bg_tag_outline_chip_selected else R.drawable.bg_tag_outline_chip)
-            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
-            chip.setOnClickListener {
-                val chipTag = it.tag as? String ?: return@setOnClickListener
-                selectTag(if (selectedTag == chipTag) null else chipTag)
-            }
-
-            val params = chip.layoutParams as? LinearLayout.LayoutParams
-                ?: LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    dpToPx(26),
-                )
-            params.width = LinearLayout.LayoutParams.WRAP_CONTENT
-            params.height = dpToPx(26)
-            params.marginStart = if (index > 0) dpToPx(6) else 0
-            if (chip.parent == null) {
-                libraryTagGroup.addView(chip, params)
-            } else {
-                chip.layoutParams = params
-            }
-        }
-
-        while (libraryTagGroup.childCount > tagList.size) {
-            libraryTagGroup.removeViewAt(libraryTagGroup.childCount - 1)
-        }
+        LibraryFilterChipsBinder.renderDynamicTags(
+            ctx = ctx,
+            scroller = libraryTagScroller,
+            group = libraryTagGroup,
+            filteredBooks = filteredBooks,
+            selectedMediaType = selectedMediaType,
+            selectedTag = selectedTag,
+            dpToPx = ::dpToPx,
+            onClearSelectedTag = { selectedTag = null },
+            onTagClicked = { chipTag -> selectTag(if (selectedTag == chipTag) null else chipTag) },
+        )
     }
 
     private fun updateTagChips() {
         val ctx = context ?: return
-        for (i in 0 until libraryTagGroup.childCount) {
-            val chip = libraryTagGroup.getChildAt(i) as? TextView ?: continue
-            val rawTag = chip.tag as? String ?: continue
-            val count = chip.text.toString().substringAfterLast(" (").removeSuffix(")")
-            val isSelected = selectedTag == rawTag
-            chip.setBackgroundResource(if (isSelected) R.drawable.bg_tag_outline_chip_selected else R.drawable.bg_tag_outline_chip)
-            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
-            chip.text = if (isSelected) "✓ $rawTag ($count)" else "$rawTag ($count)"
-        }
+        LibraryFilterChipsBinder.updateTagChips(ctx, libraryTagGroup, selectedTag)
     }
 
     private fun refreshShelfOnly(baseBooks: List<Book>? = null) {
-        val activeRatingRange = selectedRatingRange
-        val candidates = baseBooks ?: run {
-            val allBooks = databaseHelper.getCachedBooks()
-            allBooks.filter { book ->
-                val matchesMedia = selectedMediaType == null || book.mediaType == selectedMediaType
-                val matchesStatus = selectedStatus == null || book.status == selectedStatus
-                val matchesRating = activeRatingRange == null || activeRatingRange.matches(book.rating)
-                val matchesKeyword = searchKeyword.isEmpty() ||
-                    com.example.readtrace.util.PinyinSearchHelper.matchesBook(book, searchKeyword)
-                matchesMedia && matchesStatus && matchesRating && matchesKeyword
-            }
-        }
+        val candidates = baseBooks ?: LibraryFilterAndSelectionHelper.filterBooks(
+            books = databaseHelper.getCachedBooks(),
+            mediaType = selectedMediaType,
+            status = selectedStatus,
+            ratingRange = selectedRatingRange,
+            keyword = searchKeyword,
+        )
 
         val books = if (selectedTag != null) {
             candidates.filter { it.tags.contains(selectedTag) }
@@ -872,33 +722,17 @@ class LibraryFragment : Fragment() {
         updateScrollTopButton(0)
     }
 
-    private fun pageCount(): Int {
-        val total = currentFilteredBooks.size
-        return if (total <= 0) 0 else (total + PAGE_SIZE - 1) / PAGE_SIZE
-    }
+    private fun pageCount(): Int = LibraryPagerHelper.pageCount(currentFilteredBooks.size, PAGE_SIZE)
 
-    /** 同步底部页码条：只有一页时整条隐藏，首/末页时置灰对应按钮 */
     private fun updatePager(totalPages: Int = pageCount()) {
-        if (totalPages <= 1) {
-            libraryPagerBar.visibility = View.GONE
-            return
-        }
-        libraryPagerBar.visibility = View.VISIBLE
-        libraryPageIndicator.text = "${currentPage + 1} / $totalPages"
-        setPagerButtonEnabled(btnLibraryPrevPage, currentPage > 0)
-        setPagerButtonEnabled(btnLibraryNextPage, currentPage < totalPages - 1)
-    }
-
-    /**
-     * 仅切换可用态与置灰观感，刻意保留 clickable：
-     * 若禁用时一并把 clickable 置为 false，按钮就不再消费触摸事件，
-     * 于是在首页点「上一页」、末页点「下一页」会穿透到底层卡片并误开作品详情页。
-     * 保持 clickable=true 时，禁用按钮只吞掉事件、不触发 onClick，恰好是所需行为。
-     */
-    private fun setPagerButtonEnabled(button: TextView, enabled: Boolean) {
-        button.isEnabled = enabled
-        button.isClickable = true
-        button.alpha = if (enabled) 1f else 0.35f
+        LibraryPagerHelper.updatePager(
+            pagerBar = libraryPagerBar,
+            indicator = libraryPageIndicator,
+            prevButton = btnLibraryPrevPage,
+            nextButton = btnLibraryNextPage,
+            currentPage = currentPage,
+            totalPages = totalPages,
+        )
     }
 
     /**
@@ -952,32 +786,15 @@ class LibraryFragment : Fragment() {
     /** 尾部静态文案：翻到最后一页才显示「已展示全部 N 部」，并始终保持在容器最后一个子视图 */
     private fun updateEndNote() {
         val ctx = context ?: return
-        val total = currentFilteredBooks.size
-        val note = endNoteView ?: TextView(ctx).apply {
-            textSize = 12f
-            gravity = android.view.Gravity.CENTER
-            setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                topMargin = dpToPx(18)
-                bottomMargin = dpToPx(14)
-            }
-            endNoteView = this
-        }
-        if (total > 0 && currentPage >= pageCount() - 1) {
-            note.text = "已展示全部 $total 部"
-            note.visibility = View.VISIBLE
-        } else {
-            note.visibility = View.GONE
-        }
-        if (note.parent == null) {
-            libraryBooksContainer.addView(note)
-        } else if (libraryBooksContainer.indexOfChild(note) != libraryBooksContainer.childCount - 1) {
-            libraryBooksContainer.removeView(note)
-            libraryBooksContainer.addView(note)
-        }
+        endNoteView = LibraryPagerHelper.updateEndNote(
+            ctx = ctx,
+            container = libraryBooksContainer,
+            existingNote = endNoteView,
+            total = currentFilteredBooks.size,
+            currentPage = currentPage,
+            totalPages = pageCount(),
+            dpToPx = ::dpToPx,
+        )
     }
 
     private fun updateScrollTopButton(scrollY: Int) {
@@ -985,36 +802,12 @@ class LibraryFragment : Fragment() {
         val shouldShow = scrollY > screenHeight
         if (shouldShow != isScrollTopVisible) {
             isScrollTopVisible = shouldShow
-            btnLibraryScrollTop.animate().cancel()
-            if (shouldShow) {
-                btnLibraryScrollTop.visibility = View.VISIBLE
-                btnLibraryScrollTop.alpha = 0f
-                btnLibraryScrollTop.scaleX = 0.85f
-                btnLibraryScrollTop.scaleY = 0.85f
-                btnLibraryScrollTop.translationY = dpToPx(10).toFloat()
-                btnLibraryScrollTop.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .translationY(0f)
-                    .setDuration(MotionTokens.Duration.STANDARD)
-                    .setInterpolator(MotionTokens.Easing.ENTER)
-                    .start()
-            } else {
-                btnLibraryScrollTop.animate()
-                    .alpha(0f)
-                    .scaleX(0.85f)
-                    .scaleY(0.85f)
-                    .translationY(dpToPx(10).toFloat())
-                    .setDuration(MotionTokens.Duration.QUICK)
-                    .setInterpolator(MotionTokens.Easing.EXIT)
-                    .withEndAction {
-                        if (!isScrollTopVisible) {
-                            btnLibraryScrollTop.visibility = View.GONE
-                        }
-                    }
-                    .start()
-            }
+            LibraryPagerHelper.animateScrollTopButton(
+                button = btnLibraryScrollTop,
+                shouldShow = shouldShow,
+                dpToPx = ::dpToPx,
+                isStillVisible = { isScrollTopVisible },
+            )
         }
     }
 
@@ -1125,42 +918,16 @@ class LibraryFragment : Fragment() {
         LibraryCardBinder.refreshCardSelectionVisuals(libraryBooksContainer, selectedBookIds)
     }
 
-    /**
-     * - 「设状态」：勾选 ≥1 部且**全部属于同一媒介类别**时点亮，跨类别或空选时置灰
-     * - 「对比」：仅在**恰好**勾选 2 部时点亮，其余情况置灰
-     */
     private fun updateSelectionBar() {
-        val selectedBooks = resolveSelectedBooks()
-        val batchMediaType = resolveBatchMediaType(selectedBooks)
-        val canBatchStatus = selectedBooks.isNotEmpty() && batchMediaType != null
-
-        selectionHintText.text = when {
-            selectedBooks.isEmpty() -> "长按或点选作品"
-            batchMediaType != null -> batchMediaType.displayName
-            else -> "跨类别"
-        }
-        selectionHintText.visibility = if (isSelectionMode) View.VISIBLE else View.GONE
-
-        btnBatchStatus.isEnabled = canBatchStatus
-        btnBatchStatus.alpha = if (canBatchStatus) 1f else 0.42f
-        btnBatchStatus.setBackgroundResource(
-            if (canBatchStatus) R.drawable.bg_primary_button else R.drawable.bg_tag_outline_chip,
-        )
-        btnBatchStatus.setTextColor(
-            com.example.readtrace.util.ThemeHelper.resolveColor(
-                requireContext(),
-                if (canBatchStatus) R.attr.rtAccentText else R.attr.rtMuted,
-            ),
-        )
-
-        val compareReady = selectedBookIds.size == COMPARE_LIMIT
-        btnMindprintCompare.isEnabled = compareReady
-        btnMindprintCompare.alpha = if (compareReady) 1f else 0.42f
-        btnMindprintCompare.setTextColor(
-            com.example.readtrace.util.ThemeHelper.resolveColor(
-                requireContext(),
-                if (compareReady) R.attr.rtAccentText else R.attr.rtMuted,
-            ),
+        LibraryFilterAndSelectionHelper.updateSelectionBar(
+            ctx = requireContext(),
+            isSelectionMode = isSelectionMode,
+            selectedBooks = resolveSelectedBooks(),
+            selectedCount = selectedBookIds.size,
+            compareLimit = COMPARE_LIMIT,
+            hintText = selectionHintText,
+            btnBatchStatus = btnBatchStatus,
+            btnCompare = btnMindprintCompare,
         )
     }
 
@@ -1207,15 +974,13 @@ class LibraryFragment : Fragment() {
     // ---------------------------------------------------------------- 📜 导出全息藏书长卷
 
     /** 当前筛选条件的可读摘要，展示于长卷副标题与分享文案 */
-    private fun buildFilterSummary(): String {
-        val parts = mutableListOf<String>()
-        parts += selectedMediaType?.let { it.displayName } ?: "五媒介全景"
-        selectedStatus?.let { parts += formatStatusLabel(it) }
-        selectedRatingRange?.let { parts += "评分 ${it.label}" }
-        selectedTag?.let { parts += "「$it」" }
-        if (searchKeyword.isNotEmpty()) parts += "检索「$searchKeyword」"
-        return parts.joinToString(" · ")
-    }
+    private fun buildFilterSummary(): String = LibraryFilterAndSelectionHelper.buildFilterSummary(
+        mediaType = selectedMediaType,
+        status = selectedStatus,
+        ratingRange = selectedRatingRange,
+        tag = selectedTag,
+        keyword = searchKeyword,
+    )
 
     /**
      * 导出全息藏书长卷：跳转预览页实时展示当前筛选结果绘制的画卷，
@@ -1241,17 +1006,6 @@ class LibraryFragment : Fragment() {
 
     companion object {
         private val RATING_FORMAT = DecimalFormat("0.#")
-
-        // 番剧分类标签白名单（用户偏好 2026-09-01）：
-        // 只保留这些社团/制作人/类型标签，其余一律不展示在筛选条上。
-        // 如需增删，直接修改本集合即可。
-        private val ANIME_TAG_WHITELIST = setOf(
-            "京阿尼",
-            "麻枝准",
-            "骨头社",
-            "催泪",
-            "治愈",
-        )
 
         // 整页翻页：每页展示的作品数量
         private const val PAGE_SIZE = 20
