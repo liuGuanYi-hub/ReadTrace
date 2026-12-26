@@ -18,6 +18,33 @@ import java.time.format.DateTimeFormatter
 
 object BackupHelper {
 
+    /** 当前全量备份 Schema 版本（v6：新增记录级 UUID syncId、毫秒时间戳与 tombstones 墓碑列表） */
+    const val CURRENT_SCHEMA_VERSION = 6
+
+    /** 记录级同步元数据（供 WebDAV v6 增量合并与墓碑传播使用，不影响生产 SQLite 表结构） */
+    data class SyncMeta(
+        val syncId: String = "",
+        val updatedAtEpochMs: Long = 0L,
+        val deletedAtEpochMs: Long? = null,
+    )
+
+    /** 跨端墓碑记录 */
+    data class TombstoneRecord(
+        val entityType: String,
+        val syncId: String,
+        val semanticKey: String,
+        val updatedAtEpochMs: Long,
+        val deletedAtEpochMs: Long,
+    )
+
+    /** v6 完整备份信封（解析时向下兼容 v1–v5） */
+    data class BackupEnvelope(
+        val works: List<WorkBackup>,
+        val exportedAt: String,
+        val schemaVersion: Int,
+        val tombstones: List<TombstoneRecord> = emptyList(),
+    )
+
     /**
      * 全量作品备份数据：在书籍与笔记之外，纳入 6 大高阶资产维度
      * （阅读打卡 / 人物角色谱 / 章节大纲 / 空间地标 / 六维心智模型 / 黑胶关联曲目）
@@ -31,26 +58,38 @@ object BackupHelper {
         val locations: List<BookLocation> = emptyList(),
         val mindprint: BookMindprint? = null,
         val audioTracks: List<AudioTrackItem> = emptyList(),
+        val syncId: String = "",
+        val updatedAtEpochMs: Long = 0L,
+        val deletedAtEpochMs: Long? = null,
+        /** 按标准化笔记正文索引的同步元数据（兼容旧构造器，默认空 Map） */
+        val noteSyncMetas: Map<String, SyncMeta> = emptyMap(),
     ) {
         fun toPair(): Pair<Book, List<Note>> = Pair(book, notes)
     }
 
     /**
-     * 生成全量 JSON 备份字符串（含 6 大高阶维度资产）
+     * 生成全量 JSON 备份字符串（schemaVersion 6，含 6 大高阶维度资产与可选 UUID/墓碑元数据）
      */
-    fun generateJsonBackup(items: List<WorkBackup>): String {
+    fun generateJsonBackup(
+        items: List<WorkBackup>,
+        tombstones: List<TombstoneRecord> = emptyList(),
+    ): String {
         val root = JSONObject().apply {
             put("app", "ReadTrace")
-            put("version", "3.0")
-            put("schemaVersion", 5)
+            put("version", "3.1")
+            put("schemaVersion", CURRENT_SCHEMA_VERSION)
             put("exportedAt", OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
             put("worksCount", items.size)
             put("notesCount", items.sumOf { it.notes.size })
+            put("tombstonesCount", tombstones.size)
 
             val worksArray = JSONArray()
             items.forEach { work ->
                 val book = work.book
                 val bookObj = JSONObject().apply {
+                    if (work.syncId.isNotBlank()) put("syncId", work.syncId)
+                    if (work.updatedAtEpochMs > 0L) put("updatedAtEpochMs", work.updatedAtEpochMs)
+                    if (work.deletedAtEpochMs != null) put("deletedAtEpochMs", work.deletedAtEpochMs)
                     put("title", book.title)
                     put("author", book.author.orEmpty())
                     put("coverUrl", book.coverUrl.orEmpty())
@@ -79,7 +118,16 @@ object BackupHelper {
 
                     val notesArray = JSONArray()
                     work.notes.forEach { note ->
+                        val noteKey = normalizeContentKey(note.content)
+                        val noteMeta = work.noteSyncMetas[noteKey]
                         val noteObj = JSONObject().apply {
+                            if (noteMeta != null && noteMeta.syncId.isNotBlank()) put("syncId", noteMeta.syncId)
+                            if (noteMeta != null && noteMeta.updatedAtEpochMs > 0L) {
+                                put("updatedAtEpochMs", noteMeta.updatedAtEpochMs)
+                            }
+                            if (noteMeta?.deletedAtEpochMs != null) {
+                                put("deletedAtEpochMs", noteMeta.deletedAtEpochMs)
+                            }
                             put("content", note.content)
                             put("noteType", note.noteType.databaseValue)
                             put("page", note.page.orEmpty())
@@ -182,18 +230,41 @@ object BackupHelper {
                 worksArray.put(bookObj)
             }
             put("works", worksArray)
+
+            val tombstonesArray = JSONArray()
+            tombstones.forEach { tomb ->
+                tombstonesArray.put(
+                    JSONObject().apply {
+                        put("entityType", tomb.entityType)
+                        put("syncId", tomb.syncId)
+                        put("semanticKey", tomb.semanticKey)
+                        put("updatedAtEpochMs", tomb.updatedAtEpochMs)
+                        put("deletedAtEpochMs", tomb.deletedAtEpochMs)
+                    },
+                )
+            }
+            put("tombstones", tombstonesArray)
         }
 
         return root.toString(2)
     }
 
     /**
-     * 解析 JSON 备份文件（向下兼容 v2 备份：仅包含书籍与笔记）
+     * 解析 JSON 备份文件（向下兼容 v2–v5 备份）
      * @return Pair(解析出的全量作品备份数据, 备份导出时间)
      */
     fun parseJsonBackup(jsonString: String): Pair<List<WorkBackup>, String> {
+        val envelope = parseJsonBackupV6(jsonString)
+        return Pair(envelope.works, envelope.exportedAt)
+    }
+
+    /**
+     * 解析 JSON 备份信封（保留 schemaVersion、记录级 UUID/时间戳及 tombstones 墓碑列表）
+     */
+    fun parseJsonBackupV6(jsonString: String): BackupEnvelope {
         val root = JSONObject(jsonString)
         val exportedAt = root.optString("exportedAt", "未知时间")
+        val schemaVersion = root.optInt("schemaVersion", 3)
         val worksArray = root.optJSONArray("works") ?: JSONArray()
 
         val results = mutableListOf<WorkBackup>()
@@ -235,6 +306,15 @@ object BackupHelper {
             val remoteRating = if (bookObj.has("remoteRating") && !bookObj.isNull("remoteRating")) bookObj.getDouble("remoteRating") else null
             val description = bookObj.optString("description").trim().takeIf { it.isNotEmpty() }
 
+            val bookSyncId = bookObj.optString("syncId").trim()
+            val bookUpdatedAtEpochMs = bookObj.optLong("updatedAtEpochMs", 0L)
+            val bookDeletedAtEpochMs =
+                if (bookObj.has("deletedAtEpochMs") && !bookObj.isNull("deletedAtEpochMs")) {
+                    bookObj.optLong("deletedAtEpochMs")
+                } else {
+                    null
+                }
+
             val book = Book(
                 id = 0,
                 title = title,
@@ -264,6 +344,7 @@ object BackupHelper {
             )
 
             val notesList = mutableListOf<Note>()
+            val noteSyncMetas = linkedMapOf<String, SyncMeta>()
             val notesArray = bookObj.optJSONArray("notes")
             if (notesArray != null) {
                 for (n in 0 until notesArray.length()) {
@@ -276,6 +357,22 @@ object BackupHelper {
                     val chapter = noteObj.optString("chapter").trim().takeIf { it.isNotEmpty() }
                     val noteCreatedAt = noteObj.optString("createdAt")
                     val noteUpdatedAt = noteObj.optString("updatedAt")
+
+                    val noteSyncId = noteObj.optString("syncId").trim()
+                    val noteUpdatedAtMs = noteObj.optLong("updatedAtEpochMs", 0L)
+                    val noteDeletedAtMs =
+                        if (noteObj.has("deletedAtEpochMs") && !noteObj.isNull("deletedAtEpochMs")) {
+                            noteObj.optLong("deletedAtEpochMs")
+                        } else {
+                            null
+                        }
+                    if (noteSyncId.isNotBlank() || noteUpdatedAtMs > 0L || noteDeletedAtMs != null) {
+                        noteSyncMetas[normalizeContentKey(content)] = SyncMeta(
+                            syncId = noteSyncId,
+                            updatedAtEpochMs = noteUpdatedAtMs,
+                            deletedAtEpochMs = noteDeletedAtMs,
+                        )
+                    }
 
                     notesList.add(
                         Note(
@@ -415,12 +512,46 @@ object BackupHelper {
                     locations = locationsList,
                     mindprint = mindprint,
                     audioTracks = tracksList,
+                    syncId = bookSyncId,
+                    updatedAtEpochMs = bookUpdatedAtEpochMs,
+                    deletedAtEpochMs = bookDeletedAtEpochMs,
+                    noteSyncMetas = noteSyncMetas,
                 ),
             )
         }
 
-        return Pair(results, exportedAt)
+        val tombstonesList = mutableListOf<TombstoneRecord>()
+        root.optJSONArray("tombstones")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val entityType = obj.optString("entityType").trim()
+                val syncId = obj.optString("syncId").trim()
+                val semanticKey = obj.optString("semanticKey").trim()
+                val deletedAtMs = obj.optLong("deletedAtEpochMs", 0L)
+                val updatedAtMs = obj.optLong("updatedAtEpochMs", deletedAtMs)
+                if (entityType.isNotEmpty() && syncId.isNotEmpty() && deletedAtMs > 0L) {
+                    tombstonesList.add(
+                        TombstoneRecord(
+                            entityType = entityType,
+                            syncId = syncId,
+                            semanticKey = semanticKey,
+                            updatedAtEpochMs = updatedAtMs,
+                            deletedAtEpochMs = deletedAtMs,
+                        ),
+                    )
+                }
+            }
+        }
+
+        return BackupEnvelope(
+            works = results,
+            exportedAt = exportedAt,
+            schemaVersion = schemaVersion,
+            tombstones = tombstonesList,
+        )
     }
+
+    internal fun normalizeContentKey(content: String): String = content.trim()
 
     /**
      * 生成适合 Obsidian / Notion / Logseq 导入的精美 Markdown 文集

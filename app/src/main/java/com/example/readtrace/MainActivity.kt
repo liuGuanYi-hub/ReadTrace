@@ -111,6 +111,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (!waitingConsent) {
             com.example.readtrace.ui.WhatsNewBottomSheet.showIfUpdated(this)
+            com.example.readtrace.sync.WebDavSyncEngine.pullIfForegroundDue(this)
         }
     }
 

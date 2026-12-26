@@ -96,10 +96,16 @@ class BookDatabaseHelper private constructor(val context: Context) :
     // books 内存缓存的失效仍由本层负责（Dao 为纯函数）。
 
     fun insertBook(book: Book): Long =
-        BookDao.insertBook(writableDatabase, book).also { invalidateBookCache() }
+        BookDao.insertBook(writableDatabase, book).also {
+            invalidateBookCache()
+            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+        }
 
     fun insertBooksBatch(books: List<Book>): Int =
-        BookDao.insertBooksBatch(writableDatabase, books).also { invalidateBookCache() }
+        BookDao.insertBooksBatch(writableDatabase, books).also {
+            invalidateBookCache()
+            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun findExistingSourceIds(sourceType: String, sourceIds: Collection<String>): Set<String> =
         BookDao.findExistingSourceIds(readableDatabase, sourceType, sourceIds)
@@ -126,36 +132,76 @@ class BookDatabaseHelper private constructor(val context: Context) :
     fun getBook(bookId: Long): Book? = BookDao.getBook(readableDatabase, bookId)
 
     fun updateBook(book: Book): Boolean =
-        BookDao.updateBook(writableDatabase, book).also { invalidateBookCache() }
+        BookDao.updateBook(writableDatabase, book).also {
+            invalidateBookCache()
+            if (it) com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+        }
 
     fun updateBooksStatusBatch(books: List<Book>): Int =
-        BookDao.updateBooksStatusBatch(writableDatabase, books).also { if (it > 0) invalidateBookCache() }
+        BookDao.updateBooksStatusBatch(writableDatabase, books).also {
+            if (it > 0) {
+                invalidateBookCache()
+                com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            }
+        }
 
-    fun archiveBook(bookId: Long): Boolean =
-        BookDao.archiveBook(writableDatabase, bookId).also { invalidateBookCache() }
+    fun archiveBook(bookId: Long): Boolean {
+        val snapshot = BookDao.getBook(readableDatabase, bookId)
+        return BookDao.archiveBook(writableDatabase, bookId).also { ok ->
+            invalidateBookCache()
+            if (ok && snapshot != null) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyBookDeleted(context, snapshot.title, snapshot.author)
+            }
+        }
+    }
 
     fun getAudioTracks(bookId: Long): List<com.example.readtrace.model.AudioTrackItem> =
         BookDao.getAudioTracks(readableDatabase, bookId)
 
     fun insertAudioTrack(track: com.example.readtrace.model.AudioTrackItem): Long =
-        BookDao.insertAudioTrack(writableDatabase, track).also { invalidateBookCache() }
+        BookDao.insertAudioTrack(writableDatabase, track).also {
+            invalidateBookCache()
+            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun updateAudioTrackDuration(trackId: Long, durationMs: Long) =
         BookDao.updateAudioTrackDuration(writableDatabase, trackId, durationMs)
 
     fun deleteAudioTrack(trackId: Long) =
-        BookDao.deleteAudioTrack(writableDatabase, trackId).also { invalidateBookCache() }
+        BookDao.deleteAudioTrack(writableDatabase, trackId).also {
+            invalidateBookCache()
+            com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun restoreBook(bookId: Long): Boolean =
-        BookDao.restoreBook(writableDatabase, bookId).also { invalidateBookCache() }
+        BookDao.restoreBook(writableDatabase, bookId).also { ok ->
+            invalidateBookCache()
+            if (ok) {
+                BookDao.getBook(readableDatabase, bookId)?.let { book ->
+                    com.example.readtrace.sync.WebDavSyncEngine.notifyBookEdited(context, book.title, book.author)
+                }
+            }
+        }
 
     fun getArchivedBooks(): List<Book> = BookDao.getArchivedBooks(readableDatabase)
 
-    fun hardDeleteBook(bookId: Long): Boolean =
-        BookDao.hardDeleteBook(writableDatabase, bookId).also { invalidateBookCache() }
+    fun hardDeleteBook(bookId: Long): Boolean {
+        val snapshot = BookDao.getBook(readableDatabase, bookId)
+        return BookDao.hardDeleteBook(writableDatabase, bookId).also { ok ->
+            invalidateBookCache()
+            if (ok && snapshot != null) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyBookDeleted(context, snapshot.title, snapshot.author)
+            }
+        }
+    }
 
     fun importParsedRecords(records: List<com.example.readtrace.util.BookCsvParser.ParsedBookRecord>): Int =
-        BookDao.importParsedRecords(writableDatabase, records).also { if (it > 0) invalidateBookCache() }
+        BookDao.importParsedRecords(writableDatabase, records).also {
+            if (it > 0) {
+                invalidateBookCache()
+                com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+            }
+        }
 
     fun getMemoryBook(): Pair<Book, String>? = BookDao.getMemoryBook(readableDatabase)
 
@@ -207,6 +253,8 @@ class BookDatabaseHelper private constructor(val context: Context) :
         }
     }
 
+    internal fun invalidateBookCacheForSync() = invalidateBookCache()
+
     private fun invalidateBookCache() {
         bookListCache = null
         bookListCacheVersion++
@@ -219,7 +267,13 @@ class BookDatabaseHelper private constructor(val context: Context) :
     // ---------------------------------------------------------------- notes / 备份 DAO 委托
     // P40 Phase 4 阶段 4：实现迁至 NoteDao / MindprintDao，同签名转发，调用点零改动。
 
-    fun insertNote(note: Note): Long = NoteDao.insertNote(writableDatabase, note)
+    fun insertNote(note: Note): Long = NoteDao.insertNote(writableDatabase, note).also { newId ->
+        if (newId > 0) {
+            BookDao.getBook(readableDatabase, note.bookId)?.let { book ->
+                com.example.readtrace.sync.WebDavSyncEngine.notifyNoteEdited(context, book.title, book.author, note.content)
+            }
+        }
+    }
 
     fun getNotes(bookId: Long): List<Note> = NoteDao.getNotes(readableDatabase, bookId)
 
@@ -229,29 +283,82 @@ class BookDatabaseHelper private constructor(val context: Context) :
 
     fun getNote(noteId: Long): Note? = NoteDao.getNote(readableDatabase, noteId)
 
-    fun updateNote(note: Note): Boolean = NoteDao.updateNote(writableDatabase, note)
+    fun updateNote(note: Note): Boolean = NoteDao.updateNote(writableDatabase, note).also { ok ->
+        if (ok) {
+            BookDao.getBook(readableDatabase, note.bookId)?.let { book ->
+                com.example.readtrace.sync.WebDavSyncEngine.notifyNoteEdited(context, book.title, book.author, note.content)
+            }
+        }
+    }
 
-    fun archiveNote(noteId: Long): Boolean = NoteDao.archiveNote(writableDatabase, noteId)
+    fun archiveNote(noteId: Long): Boolean {
+        val noteSnapshot = NoteDao.getNote(readableDatabase, noteId)
+        val bookSnapshot = noteSnapshot?.let { BookDao.getBook(readableDatabase, it.bookId) }
+        return NoteDao.archiveNote(writableDatabase, noteId).also { ok ->
+            if (ok && noteSnapshot != null && bookSnapshot != null) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyNoteDeleted(
+                    context,
+                    bookSnapshot.title,
+                    bookSnapshot.author,
+                    noteSnapshot.content,
+                )
+            }
+        }
+    }
 
-    fun restoreNote(noteId: Long): Boolean = NoteDao.restoreNote(writableDatabase, noteId)
+    fun restoreNote(noteId: Long): Boolean = NoteDao.restoreNote(writableDatabase, noteId).also { ok ->
+        if (ok) {
+            val note = NoteDao.getNote(readableDatabase, noteId)
+            val book = note?.let { BookDao.getBook(readableDatabase, it.bookId) }
+            if (note != null && book != null) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyNoteEdited(
+                    context,
+                    book.title,
+                    book.author,
+                    note.content,
+                )
+            }
+        }
+    }
 
     fun getArchivedNotes(): List<ArchivedNoteItem> = NoteDao.getArchivedNotes(readableDatabase)
 
-    fun hardDeleteNote(noteId: Long): Boolean = NoteDao.hardDeleteNote(writableDatabase, noteId)
+    fun hardDeleteNote(noteId: Long): Boolean {
+        val noteSnapshot = NoteDao.getNote(readableDatabase, noteId)
+        val bookSnapshot = noteSnapshot?.let { BookDao.getBook(readableDatabase, it.bookId) }
+        return NoteDao.hardDeleteNote(writableDatabase, noteId).also { ok ->
+            if (ok && noteSnapshot != null && bookSnapshot != null) {
+                com.example.readtrace.sync.WebDavSyncEngine.notifyNoteDeleted(
+                    context,
+                    bookSnapshot.title,
+                    bookSnapshot.author,
+                    noteSnapshot.content,
+                )
+            }
+        }
+    }
 
     fun clearAllTrash(): Pair<Int, Int> =
-        NoteDao.clearAllTrash(writableDatabase).also { invalidateBookCache() }
+        NoteDao.clearAllTrash(writableDatabase).also {
+            invalidateBookCache()
+            com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun getAllFullWorkBackups(): List<com.example.readtrace.util.BackupHelper.WorkBackup> =
         NoteDao.getAllFullWorkBackups(readableDatabase)
 
     fun importFullBackup(items: List<com.example.readtrace.util.BackupHelper.WorkBackup>): Pair<Int, Int> =
-        NoteDao.importFullBackup(writableDatabase, items).also { invalidateBookCache() }
+        NoteDao.importFullBackup(writableDatabase, items).also {
+            invalidateBookCache()
+            com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+        }
 
     // ---------------------------------------------------------------- 心智 / 时长 DAO 委托
 
     fun saveMindprint(mindprint: BookMindprint): Long =
-        MindprintDao.saveMindprint(writableDatabase, mindprint)
+        MindprintDao.saveMindprint(writableDatabase, mindprint).also {
+            if (it > 0) com.example.readtrace.sync.WebDavSyncEngine.notifyLocalDataChanged(context)
+        }
 
     fun getMindprint(bookId: Long): BookMindprint = MindprintDao.getMindprint(readableDatabase, bookId)
 

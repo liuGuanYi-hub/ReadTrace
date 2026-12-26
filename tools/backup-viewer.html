@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>阅痕 ReadTrace · 本地备份只读查看器</title>
+<style>
+  :root {
+    --bg: #f6f3ed;
+    --surface: #fffdf9;
+    --surface-soft: #efeae0;
+    --ink: #22201d;
+    --muted: #6e675e;
+    --border: #ddd5c8;
+    --accent: #3d5a4c;
+    --accent-soft: #e3ece7;
+    --accent-text: #fffdf9;
+    --gold: #9a7033;
+    --danger: #a43b32;
+    --danger-soft: #f7e6e4;
+    --shadow: 0 12px 32px rgba(34, 32, 29, 0.08);
+  }
+  [data-theme="dark"] {
+    --bg: #151412;
+    --surface: #1f1d1a;
+    --surface-soft: #2a2723;
+    --ink: #f1ece4;
+    --muted: #a39b90;
+    --border: #38332d;
+    --accent: #7aa38e;
+    --accent-soft: #26332c;
+    --accent-text: #111512;
+    --gold: #d5ab6a;
+    --danger: #e27d74;
+    --danger-soft: #3a2321;
+    --shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1180px; margin: 0 auto; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; flex-direction: column; }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.02em; font-weight: 700; }
+  .brand span { font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    padding: 7px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    transition: transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  .btn-primary:hover { filter: brightness(1.06); }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  .dropzone {
+    border: 2px dashed var(--border); border-radius: 20px; background: var(--surface);
+    padding: 56px 24px; text-align: center; cursor: pointer; transition: all .18s ease;
+    box-shadow: var(--shadow);
+  }
+  .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.01); }
+  .dropzone h2 { margin: 0 0 8px; font-size: 20px; }
+  .dropzone p { margin: 4px 0; color: var(--muted); font-size: 14px; }
+  .privacy-pill {
+    display: inline-block; margin-top: 16px; padding: 4px 12px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+  }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .stat-value { font-size: 22px; font-weight: 700; margin-top: 2px; word-break: break-all; }
+  .stat-value.small { font-size: 13px; font-weight: 600; margin-top: 6px; }
+
+  .toolbar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin-bottom: 18px;
+  }
+  .toolbar input[type="search"], .toolbar select {
+    background: var(--surface-soft); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; outline: none;
+  }
+  .toolbar input[type="search"] { flex: 1 1 240px; }
+  .toolbar input[type="search"]:focus, .toolbar select:focus { border-color: var(--accent); }
+  .toggle-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 10px;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow); }
+  .card.deleted { opacity: 0.68; border-style: dashed; border-color: var(--danger); }
+  .card-top { display: flex; gap: 12px; }
+  .cover {
+    width: 58px; height: 80px; border-radius: 8px; flex-shrink: 0; overflow: hidden;
+    background: var(--surface-soft); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: var(--accent);
+  }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-meta { min-width: 0; flex: 1; }
+  .card-title { font-size: 15px; font-weight: 700; margin: 0; word-break: break-word; }
+  .card-author { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-soft); color: var(--ink);
+  }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .badge.gold { background: color-mix(in srgb, var(--gold) 15%, transparent); color: var(--gold); font-weight: 600; }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
+  .card-comment { font-size: 12.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; }
+
+  .tombstones-panel {
+    margin-top: 28px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px;
+  }
+  .tombstones-panel h3 { margin: 0 0 10px; font-size: 15px; color: var(--danger); }
+  .tomb-list { display: grid; gap: 6px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+  .tomb-row { background: var(--surface-soft); padding: 8px 10px; border-radius: 8px; word-break: break-all; }
+
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+    z-index: 50; display: none; justify-content: flex-end;
+  }
+  .drawer-backdrop.open { display: flex; }
+  .drawer {
+    width: min(640px, 100vw); height: 100vh; overflow-y: auto;
+    background: var(--surface); border-left: 1px solid var(--border);
+    padding: 24px 24px 48px; box-shadow: var(--shadow);
+  }
+  .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+  .drawer-head h2 { margin: 0; font-size: 21px; }
+  .section { margin-top: 20px; }
+  .section h3 { margin: 0 0 10px; font-size: 14px; color: var(--accent); letter-spacing: 0.03em; }
+  .note-item {
+    background: var(--surface-soft); border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 13.5px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .note-item .note-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; font-size: 13px; }
+  .kv { background: var(--surface-soft); border-radius: 8px; padding: 8px 10px; }
+  .kv .k { color: var(--muted); font-size: 11px; }
+  .radar-wrap { display: flex; justify-content: center; padding: 12px 0; }
+  .error-banner {
+    background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger);
+    border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px;
+  }
+  .empty-state { text-align: center; padding: 48px 16px; color: var(--muted); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>阅痕 ReadTrace · 备份查看器</h1>
+      <span>纯本地只读 · 零联网 · 兼容 schema v2 – v6（含 UUID 与墓碑）</span>
+    </div>
+    <div class="header-actions">
+      <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
+      <button id="openFileBtn" class="btn btn-primary" type="button">选择 backup.json</button>
+      <button id="themeBtn" class="btn" type="button">切换暗色</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="errorBanner" class="error-banner hidden"></div>
+
+  <section id="dropzone" class="dropzone" tabindex="0">
+    <h2>把本地 <code>backup.json</code> 拖进来，或点击选择文件</h2>
+    <p>适用于坚果云 / Nextcloud / NAS 同步到本地的 <code>/readtrace/backup.json</code></p>
+    <p>支持查看作品、评分、标签、摘录随想、六维雷达、人物大纲、阅读打卡与墓碑记录</p>
+    <span class="privacy-pill">纯浏览器本地解析 · 不上传任何字节 · 严格只读</span>
+  </section>
+
+  <section id="viewer" class="hidden">
+    <div class="stats" id="statsBar"></div>
+
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="搜索标题、作者、标签、短评或笔记正文…" />
+      <select id="mediaFilter">
+        <option value="all">全部媒介</option>
+        <option value="book">书籍</option>
+        <option value="movie">电影</option>
+        <option value="anime">番剧</option>
+        <option value="game">游戏</option>
+        <option value="music">音乐</option>
+        <option value="podcast">播客</option>
+      </select>
+      <select id="statusFilter">
+        <option value="all">全部状态</option>
+        <option value="wishlist">想看/想读</option>
+        <option value="reading">在读/在看</option>
+        <option value="finished">已读/已看</option>
+        <option value="dropped">搁置</option>
+      </select>
+      <select id="sortBy">
+        <option value="updatedDesc">最近更新</option>
+        <option value="ratingDesc">评分最高</option>
+        <option value="notesDesc">笔记最多</option>
+        <option value="titleAsc">标题 A→Z</option>
+      </select>
+      <label class="toggle-label">
+        <input id="showDeletedToggle" type="checkbox" />
+        显示已删除项
+      </label>
+    </div>
+
+    <div id="worksGrid" class="grid"></div>
+    <div id="emptyState" class="empty-state hidden">没有符合当前筛选条件的作品</div>
+
+    <section id="tombstonesPanel" class="tombstones-panel hidden">
+      <h3 id="tombstonesTitle">墓碑记录</h3>
+      <div id="tombstonesList" class="tomb-list"></div>
+    </section>
+  </section>
+</main>
+
+<div id="drawerBackdrop" class="drawer-backdrop">
+  <aside id="drawer" class="drawer" role="dialog" aria-modal="true"></aside>
+</div>
+
+<script>
+(() => {
+  const MEDIA_LABELS = { book: "书籍", movie: "电影", anime: "番剧", game: "游戏", music: "音乐", podcast: "播客" };
+  const STATUS_LABELS = { wishlist: "想看/想读", reading: "在读/在看", finished: "已读/已看", dropped: "搁置" };
+  const NOTE_LABELS = { quote: "摘录", thought: "随想", summary: "总结", question: "疑问" };
+
+  let currentEnvelope = null;
+
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (str) => String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+  const safeUrl = (url) => {
+    const s = String(url ?? "").trim();
+    if (/^https?:\/\//i.test(s)) return s;
+    return "";
+  };
+
+  const formatTime = (msOrIso) => {
+    if (!msOrIso) return "—";
+    const d = typeof msOrIso === "number" ? new Date(msOrIso) : new Date(String(msOrIso));
+    if (Number.isNaN(d.getTime())) return String(msOrIso);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+  const workSortTime = (w) => {
+    if (typeof w.updatedAtEpochMs === "number" && w.updatedAtEpochMs > 0) return w.updatedAtEpochMs;
+    const t = Date.parse(w.updatedAt || w.createdAt || "");
+    return Number.isNaN(t) ? 0 : t;
+  };
+
+  function showError(msg) {
+    const el = $("errorBanner");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function clearError() {
+    $("errorBanner").classList.add("hidden");
+    $("errorBanner").textContent = "";
+  }
+
+  function loadJsonFile(file) {
+    if (!file) return;
+    clearError();
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.works)) {
+          throw new Error("未检测到 works 数组，请确认这是阅痕导出的 backup.json。");
+        }
+        currentEnvelope = {
+          app: parsed.app || "ReadTrace",
+          schemaVersion: parsed.schemaVersion || 3,
+          exportedAt: parsed.exportedAt || "",
+          works: parsed.works,
+          tombstones: Array.isArray(parsed.tombstones) ? parsed.tombstones : [],
+          fileName: file.name,
+        };
+        $("dropzone").classList.add("hidden");
+        $("viewer").classList.remove("hidden");
+        renderStats();
+        renderWorks();
+        renderTombstones();
+      } catch (err) {
+        showError(`读取失败：${err.message || err}`);
+      }
+    };
+    reader.onerror = () => showError("无法读取所选文件，请重试。");
+    reader.readAsText(file, "utf-8");
+  }
+
+  function renderStats() {
+    const env = currentEnvelope;
+    const totalWorks = env.works.length;
+    const activeWorks = env.works.filter((w) => !w.isDeleted && !w.deletedAtEpochMs).length;
+    const totalNotes = env.works.reduce((sum, w) => sum + (Array.isArray(w.notes) ? w.notes.length : 0), 0);
+    const rated = env.works.filter((w) => typeof w.rating === "number");
+    const avgRating = rated.length ? (rated.reduce((s, w) => s + w.rating, 0) / rated.length).toFixed(2) : "—";
+
+    $("statsBar").innerHTML = `
+      <div class="stat-card"><div class="stat-label">存活 / 总作品</div><div class="stat-value">${activeWorks} / ${totalWorks}</div></div>
+      <div class="stat-card"><div class="stat-label">摘录与随想</div><div class="stat-value">${totalNotes}</div></div>
+      <div class="stat-card"><div class="stat-label">平均评分</div><div class="stat-value">${escapeHtml(avgRating)}</div></div>
+      <div class="stat-card"><div class="stat-label">Schema / 墓碑</div><div class="stat-value">v${escapeHtml(env.schemaVersion)} · ${env.tombstones.length}</div></div>
+      <div class="stat-card"><div class="stat-label">导出时间</div><div class="stat-value small">${escapeHtml(formatTime(env.exportedAt))}</div></div>
+    `;
+  }
+
+  function filteredWorks() {
+    const q = $("searchInput").value.trim().toLowerCase();
+    const media = $("mediaFilter").value;
+    const status = $("statusFilter").value;
+    const showDeleted = $("showDeletedToggle").checked;
+    const sortBy = $("sortBy").value;
+
+    const list = currentEnvelope.works.filter((w) => {
+      const deleted = Boolean(w.isDeleted || w.deletedAtEpochMs);
+      if (deleted && !showDeleted) return false;
+      if (media !== "all" && (w.mediaType || "book") !== media) return false;
+      if (status !== "all" && (w.status || "wishlist") !== status) return false;
+      if (q) {
+        const hay = [
+          w.title, w.author, w.category, w.shortComment, w.review,
+          ...(Array.isArray(w.tags) ? w.tags : []),
+          ...(Array.isArray(w.notes) ? w.notes.map((n) => n.content) : []),
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    list.sort((a, b) => {
+      if (sortBy === "ratingDesc") return (b.rating ?? -1) - (a.rating ?? -1);
+      if (sortBy === "notesDesc") return ((b.notes?.length || 0) - (a.notes?.length || 0));
+      if (sortBy === "titleAsc") return String(a.title || "").localeCompare(String(b.title || ""), "zh-Hans-CN");
+      return workSortTime(b) - workSortTime(a);
+    });
+    return list;
+  }
+
+  function renderWorks() {
+    const list = filteredWorks();
+    const grid = $("worksGrid");
+    $("emptyState").classList.toggle("hidden", list.length > 0);
+    grid.innerHTML = "";
+
+    list.forEach((w) => {
+      const deleted = Boolean(w.isDeleted || w.deletedAtEpochMs);
+      const card = document.createElement("article");
+      card.className = `card${deleted ? " deleted" : ""}`;
+      const coverHref = safeUrl(w.coverUrl);
+      const monogram = escapeHtml(String(w.title || "阅").trim().slice(0, 1) || "阅");
+      const mediaText = MEDIA_LABELS[w.mediaType] || w.mediaType || "作品";
+      const statusText = STATUS_LABELS[w.status] || w.status || "未知";
+      const notesCount = Array.isArray(w.notes) ? w.notes.length : 0;
+      const syncShort = w.syncId ? String(w.syncId).slice(0, 8) : "legacy";
+
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="cover">${coverHref ? `<img src="${escapeHtml(coverHref)}" alt="" loading="lazy" onerror="this.remove();this.parentNode.textContent='${monogram}'" />` : monogram}</div>
+          <div class="card-meta">
+            <h3 class="card-title">${escapeHtml(w.title)}</h3>
+            <div class="card-author">${escapeHtml(w.author || "佚名")}</div>
+            <div class="badges">
+              <span class="badge">${escapeHtml(mediaText)}</span>
+              <span class="badge accent">${escapeHtml(statusText)}</span>
+              ${typeof w.rating === "number" ? `<span class="badge gold">★ ${escapeHtml(w.rating)}</span>` : ""}
+              ${deleted ? `<span class="badge danger">已删除</span>` : ""}
+            </div>
+          </div>
+        </div>
+        ${w.shortComment ? `<div class="card-comment">${escapeHtml(w.shortComment)}</div>` : ""}
+        <div class="card-foot">
+          <span>${notesCount} 条笔记 · ID ${escapeHtml(syncShort)}</span>
+          <span>${escapeHtml(formatTime(w.updatedAtEpochMs || w.updatedAt))}</span>
+        </div>
+      `;
+      card.addEventListener("click", () => openDrawer(w));
+      grid.appendChild(card);
+    });
+  }
+
+  function renderTombstones() {
+    const tombs = currentEnvelope.tombstones;
+    const panel = $("tombstonesPanel");
+    if (!tombs.length) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    $("tombstonesTitle").textContent = `墓碑记录（${tombs.length} 条 · 防止跨端删后复活）`;
+    $("tombstonesList").innerHTML = tombs.map((t) => {
+      const cleanKey = String(t.semanticKey || "").replace(/\u001f/g, " / ");
+      return `<div class="tomb-row">[${escapeHtml(t.entityType)}] ${escapeHtml(t.syncId)} · 删除于 ${escapeHtml(formatTime(t.deletedAtEpochMs))}${cleanKey ? ` · ${escapeHtml(cleanKey)}` : ""}</div>`;
+    }).join("");
+  }
+
+  function renderMindprintSvg(mp) {
+    if (!mp) return "";
+    const dims = [
+      ["深度", mp.depthScore ?? 0],
+      ["艺术", mp.artistryScore ?? 0],
+      ["情感", mp.emotionScore ?? 0],
+      ["逻辑", mp.logicScore ?? 0],
+      ["门槛", mp.difficultyScore ?? 0],
+      ["治愈", mp.healingScore ?? 0],
+    ];
+    const cx = 130, cy = 115, rMax = 80;
+    const pt = (i, r) => {
+      const angle = (Math.PI * 2 * i) / dims.length - Math.PI / 2;
+      return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+    };
+    const ring = (frac) => dims.map((_, i) => pt(i, rMax * frac).map((n) => n.toFixed(1)).join(",")).join(" ");
+    const dataPoly = dims.map((d, i) => pt(i, rMax * Math.max(0, Math.min(10, Number(d[1]))) / 10).map((n) => n.toFixed(1)).join(",")).join(" ");
+    const labels = dims.map((d, i) => {
+      const [lx, ly] = pt(i, rMax + 20);
+      return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="currentColor">${escapeHtml(d[0])} ${escapeHtml(Number(d[1]).toFixed(1))}</text>`;
+    }).join("");
+    const axes = dims.map((_, i) => {
+      const [ax, ay] = pt(i, rMax);
+      return `<line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="currentColor" stroke-opacity="0.18" />`;
+    }).join("");
+
+    return `
+      <div class="radar-wrap">
+        <svg viewBox="0 0 260 230" width="260" height="230" aria-label="六维心智雷达">
+          <polygon points="${ring(1)}" fill="none" stroke="currentColor" stroke-opacity="0.22" />
+          <polygon points="${ring(0.66)}" fill="none" stroke="currentColor" stroke-opacity="0.14" />
+          <polygon points="${ring(0.33)}" fill="none" stroke="currentColor" stroke-opacity="0.14" />
+          ${axes}
+          <polygon points="${dataPoly}" fill="var(--accent)" fill-opacity="0.28" stroke="var(--accent)" stroke-width="2" />
+          ${labels}
+        </svg>
+      </div>
+    `;
+  }
+
+  function openDrawer(w) {
+    const notes = Array.isArray(w.notes) ? w.notes : [];
+    const sessions = Array.isArray(w.sessions) ? w.sessions : [];
+    const characters = Array.isArray(w.characters) ? w.characters : [];
+    const outlines = Array.isArray(w.outlines) ? w.outlines : [];
+    const locations = Array.isArray(w.locations) ? w.locations : [];
+    const tracks = Array.isArray(w.audioTracks) ? w.audioTracks : [];
+    const tags = Array.isArray(w.tags) ? w.tags : [];
+
+    $("drawer").innerHTML = `
+      <div class="drawer-head">
+        <div>
+          <h2>${escapeHtml(w.title)}</h2>
+          <div class="card-author">${escapeHtml(w.author || "佚名")} · ${escapeHtml(MEDIA_LABELS[w.mediaType] || w.mediaType || "作品")} · ${escapeHtml(STATUS_LABELS[w.status] || w.status || "")}</div>
+        </div>
+        <button id="closeDrawerBtn" class="btn" type="button">关闭</button>
+      </div>
+
+      <div class="section">
+        <div class="kv-grid">
+          <div class="kv"><div class="k">评分</div><div>${typeof w.rating === "number" ? `${escapeHtml(w.rating)} / 10` : "未评分"}</div></div>
+          <div class="kv"><div class="k">分类</div><div>${escapeHtml(w.category || "—")}</div></div>
+          <div class="kv"><div class="k">起止日期</div><div>${escapeHtml(w.startDate || "—")} 至 ${escapeHtml(w.finishDate || "—")}</div></div>
+          <div class="kv"><div class="k">syncId</div><div style="font-family:monospace;font-size:11px;word-break:break-all;">${escapeHtml(w.syncId || "（旧版备份无 UUID）")}</div></div>
+          <div class="kv"><div class="k">更新时间戳</div><div>${escapeHtml(formatTime(w.updatedAtEpochMs || w.updatedAt))}</div></div>
+          <div class="kv"><div class="k">删除状态</div><div>${(w.isDeleted || w.deletedAtEpochMs) ? `已删除（${escapeHtml(formatTime(w.deletedAtEpochMs || w.deletedAt))}）` : "存活"}</div></div>
+        </div>
+        ${tags.length ? `<div class="badges" style="margin-top:10px;">${tags.map((t) => `<span class="badge accent">#${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+      </div>
+
+      ${w.shortComment ? `<div class="section"><h3>一句话感悟</h3><div class="note-item">${escapeHtml(w.shortComment)}</div></div>` : ""}
+      ${w.review ? `<div class="section"><h3>深度复盘</h3><div class="note-item">${escapeHtml(w.review)}</div></div>` : ""}
+      ${w.mindprint ? `<div class="section"><h3>六维心智雷达</h3>${renderMindprintSvg(w.mindprint)}</div>` : ""}
+
+      <div class="section">
+        <h3>摘录与随想（${notes.length}）</h3>
+        ${notes.length ? notes.map((n) => `
+          <div class="note-item">
+            <div class="note-meta">[${escapeHtml(NOTE_LABELS[n.noteType] || n.noteType || "笔记")}] ${escapeHtml([n.chapter, n.page ? `P.${n.page}` : ""].filter(Boolean).join(" · "))} ${n.syncId ? `· ${escapeHtml(String(n.syncId).slice(0, 8))}` : ""}</div>
+            <div>${escapeHtml(n.content)}</div>
+          </div>
+        `).join("") : `<div class="card-author">暂无笔记</div>`}
+      </div>
+
+      ${characters.length ? `<div class="section"><h3>人物角色谱（${characters.length}）</h3><div class="kv-grid">${characters.map((c) => `<div class="kv"><div class="k">${escapeHtml(c.roleTitle || "角色")}</div><div><strong>${escapeHtml(c.name)}</strong> ${escapeHtml(c.description || "")}</div></div>`).join("")}</div></div>` : ""}
+      ${outlines.length ? `<div class="section"><h3>章节大纲（${outlines.length}）</h3>${outlines.map((o) => `<div class="note-item"><div class="note-meta">第 ${escapeHtml(o.chapterOrder)} 章 · ${escapeHtml(o.title)}</div><div>${escapeHtml(o.summary)}</div></div>`).join("")}</div>` : ""}
+      ${locations.length ? `<div class="section"><h3>空间地标（${locations.length}）</h3><div class="kv-grid">${locations.map((l) => `<div class="kv"><div class="k">${escapeHtml(l.locationType || "地标")}</div><div><strong>${escapeHtml(l.name)}</strong> ${escapeHtml(l.significance || "")}</div></div>`).join("")}</div></div>` : ""}
+      ${sessions.length ? `<div class="section"><h3>阅读打卡（${sessions.length}）</h3>${sessions.map((s) => `<div class="note-item"><div class="note-meta">${escapeHtml(formatTime(s.createdAt))} · ${escapeHtml(s.durationMinutes)} 分钟 ${s.pagesRead ? `· ${escapeHtml(s.pagesRead)}` : ""}</div><div>${escapeHtml(s.thought || "")}</div></div>`).join("")}</div>` : ""}
+      ${tracks.length ? `<div class="section"><h3>关联曲目（${tracks.length}）</h3>${tracks.map((t) => `<div class="kv" style="margin-bottom:6px;">#${escapeHtml(t.trackOrder)} ${escapeHtml(t.title)} <span class="card-author">(${Math.round((t.durationMs || 0) / 1000)}s)</span></div>`).join("")}</div>` : ""}
+    `;
+    $("drawerBackdrop").classList.add("open");
+    $("closeDrawerBtn").addEventListener("click", closeDrawer);
+  }
+
+  function closeDrawer() {
+    $("drawerBackdrop").classList.remove("open");
+  }
+
+  $("openFileBtn").addEventListener("click", () => $("fileInput").click());
+  $("dropzone").addEventListener("click", () => $("fileInput").click());
+  $("dropzone").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") $("fileInput").click(); });
+  $("fileInput").addEventListener("change", (e) => loadJsonFile(e.target.files[0]));
+
+  ["dragenter", "dragover"].forEach((ev) => {
+    $("dropzone").addEventListener(ev, (e) => { e.preventDefault(); $("dropzone").classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach((ev) => {
+    $("dropzone").addEventListener(ev, (e) => { e.preventDefault(); $("dropzone").classList.remove("dragover"); });
+  });
+  $("dropzone").addEventListener("drop", (e) => loadJsonFile(e.dataTransfer.files[0]));
+
+  ["searchInput", "mediaFilter", "statusFilter", "sortBy", "showDeletedToggle"].forEach((id) => {
+    $(id).addEventListener("input", () => currentEnvelope && renderWorks());
+    $(id).addEventListener("change", () => currentEnvelope && renderWorks());
+  });
+
+  $("drawerBackdrop").addEventListener("click", (e) => {
+    if (e.target === $("drawerBackdrop")) closeDrawer();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+  $("themeBtn").addEventListener("click", () => {
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+    $("themeBtn").textContent = dark ? "切换暗色" : "切换浅色";
+  });
+})();
+</script>
+</body>
+</html>
