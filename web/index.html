@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>阅痕 ReadTrace · Web 电脑端 MVP</title>
+<style>
+  :root {
+    --bg: #f6f3ed; --surface: #fffdf9; --soft: #efeae0; --ink: #22201d;
+    --muted: #6e675e; --border: #ddd5c8; --accent: #3d5a4c; --accent-soft: #e3ece7;
+    --accent-text: #fffdf9; --danger: #a43b32; --danger-soft: #f7e6e4;
+  }
+  [data-theme="dark"] {
+    --bg: #151412; --surface: #1f1d1a; --soft: #2a2723; --ink: #f1ece4;
+    --muted: #a39b90; --border: #38332d; --accent: #7aa38e; --accent-soft: #26332c;
+    --accent-text: #111512; --danger: #e27d74; --danger-soft: #3a2321;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.5; }
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .bar { max-width: 1120px; margin: 0 auto; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .bar h1 { margin: 0; font-size: 17px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+  .btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  .btn-danger { color: var(--danger); border-color: var(--danger); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .login-box { max-width: 440px; margin: 40px auto; }
+  input, select, textarea { width: 100%; background: var(--soft); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; }
+  .card:hover { border-color: var(--accent); }
+  .note { background: var(--soft); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+  .hidden { display: none !important; }
+  .status { font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+  .status.err { background: var(--danger-soft); color: var(--danger); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div>
+      <h1>阅痕 ReadTrace · Web 电脑端 MVP</h1>
+      <span id="connStatus" class="muted">未登录 · 直连 /auth/* 与 /sync/*（零构建依赖）</span>
+    </div>
+    <div class="row" style="margin:0;">
+      <button id="syncNowBtn" class="btn hidden" type="button">立即同步</button>
+      <button id="exportMdBtn" class="btn hidden" type="button">导出 Markdown</button>
+      <button id="logoutBtn" class="btn hidden" type="button">退出</button>
+      <button id="deleteAccBtn" class="btn btn-danger hidden" type="button">注销账号</button>
+      <button id="themeBtn" class="btn" type="button">暗色</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="banner" class="status hidden" style="margin-bottom:14px;"></div>
+
+  <section id="loginView" class="panel login-box">
+    <h2 style="margin-top:0;">邮箱验证码登录</h2>
+    <p class="muted">复用 <code>server/</code> Spring Boot 后端（默认本地 <code>http://127.0.0.1:8080</code>，同源 Nginx 部署可留空）。</p>
+    <label for="baseUrlInput">后端地址</label>
+    <input id="baseUrlInput" type="url" placeholder="留空表示同源，或填 http://127.0.0.1:8080" />
+    <label for="emailInput">邮箱</label>
+    <input id="emailInput" type="email" placeholder="reader@example.com" />
+    <div class="row">
+      <button id="sendOtpBtn" class="btn" type="button">发送验证码</button>
+    </div>
+    <label for="otpInput">6 位验证码</label>
+    <input id="otpInput" type="text" maxlength="6" placeholder="123456" />
+    <div class="row">
+      <button id="verifyOtpBtn" class="btn btn-primary" type="button">登录并同步</button>
+    </div>
+  </section>
+
+  <section id="appView" class="hidden">
+    <div class="panel">
+      <div class="row" style="margin-top:0;">
+        <input id="searchInput" type="search" placeholder="搜索作品标题、作者或标签…" style="flex:1 1 240px;" />
+        <select id="mediaFilter" style="width:auto;">
+          <option value="all">全部媒介</option>
+          <option value="book">书籍</option>
+          <option value="movie">电影</option>
+          <option value="anime">番剧</option>
+          <option value="game">游戏</option>
+          <option value="music">音乐</option>
+        </select>
+        <button id="newNoteBtn" class="btn btn-primary" type="button">新增笔记</button>
+      </div>
+    </div>
+
+    <div id="worksGrid" class="grid"></div>
+
+    <section id="detailPanel" class="panel hidden" style="margin-top:16px;"></section>
+  </section>
+</main>
+
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
