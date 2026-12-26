@@ -93,9 +93,17 @@ object CoverImageHelper {
         }.getOrDefault(emptyMap()).also { cdnMap = it }
     }
 
-    /** 预置封面键 → 国内可达图源 URL（未收录返回 null，走占位图） */
+    /** 预置封面键 → 国内可达图源 URL（先精确匹配，未命中按文件名 stem 兼容历史 .jpg/.webp 键） */
     fun resolveLanCoverUrl(context: Context, key: String): String? {
-        return loadCdnMap(context)[key.trim()]
+        val trimmed = key.trim()
+        val map = loadCdnMap(context)
+        map[trimmed]?.let { return it }
+        if (!isLanCoverKey(trimmed)) return null
+        val base = trimmed.substring(LAN_COVER_KEY_PREFIX.length)
+        val stem = base.substringBeforeLast('.', base)
+        return map["$LAN_COVER_KEY_PREFIX$stem.webp"]
+            ?: map["$LAN_COVER_KEY_PREFIX$stem.jpg"]
+            ?: map["$LAN_COVER_KEY_PREFIX$stem.png"]
     }
 
     /** 查询封面在本机磁盘缓存中的文件（预置键或网络链接，加载过一次即缓存）。

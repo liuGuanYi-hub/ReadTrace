@@ -35,28 +35,49 @@ class UiEmojiAndCoverAssetsTest {
     }
 
     @Test
-    fun `all lain bgm tv entries in cover_cdn_map have bundled offline cover files`() {
+    fun `cover_cdn_map avoids unbundled lain bgm tv links and covers preset seed keys`() {
         val mapFile = resolveProjectFile("src/main/assets/cover_cdn_map.json")
-        val coversDir = resolveProjectFile("src/main/assets/covers")
+        val coversDir = File(mapFile.parentFile, "covers")
         val json = JSONObject(mapFile.readText(Charsets.UTF_8))
 
-        val missing = mutableListOf<String>()
-        var lainCount = 0
+        val missingBundledLain = mutableListOf<String>()
+        val badReadtraceUrls = mutableListOf<String>()
+        var readtraceCdnCount = 0
+        val mappedStems = mutableSetOf<String>()
         for (key in json.keys()) {
             val url = json.getString(key)
-            if (!url.contains("lain.bgm.tv", ignoreCase = true)) continue
-            lainCount++
             val base = key.removePrefix(CoverImageHelper.LAN_COVER_KEY_PREFIX)
+            mappedStems += base.substringBeforeLast('.', base)
+            if (url.contains("readtrace-content", ignoreCase = true)) {
+                readtraceCdnCount++
+                if (!url.startsWith("https://cdn.jsdelivr.net/gh/liuGuanYi-hub/readtrace-content@main/covers/")) {
+                    badReadtraceUrls += "$key -> $url"
+                }
+            }
+            if (!url.contains("lain.bgm.tv", ignoreCase = true)) continue
             val webpName = base.substringBeforeLast('.', base) + ".webp"
             val exactFile = File(coversDir, base)
             val webpFile = File(coversDir, webpName)
-            val bundled = (exactFile.exists() && exactFile.length() > 0) ||
-                (webpFile.exists() && webpFile.length() > 0)
-            if (!bundled) missing += "$key -> $url"
+            val bundled = coversDir.exists() &&
+                ((exactFile.exists() && exactFile.length() > 0) || (webpFile.exists() && webpFile.length() > 0))
+            if (!bundled) missingBundledLain += "$key -> $url"
         }
 
-        assertTrue("Expected at least 19 lain.bgm.tv entries, found $lainCount", lainCount >= 19)
-        assertTrue("Missing offline bundled covers for lain.bgm.tv entries: $missing", missing.isEmpty())
+        val presetRefRegex = Regex("""covers/[A-Za-z0-9_.\-]+""")
+        val missingPresetKeys = mutableListOf<String>()
+        listOf("src/main/assets/preset_all.json", "src/main/assets/seed_finished_books.json").forEach { rel ->
+            val file = resolveProjectFile(rel)
+            presetRefRegex.findAll(file.readText(Charsets.UTF_8)).map { it.value }.toSet().forEach { ref ->
+                val base = ref.removePrefix(CoverImageHelper.LAN_COVER_KEY_PREFIX)
+                val stem = base.substringBeforeLast('.', base)
+                if (!json.has(ref) && stem !in mappedStems) missingPresetKeys += "$rel:$ref"
+            }
+        }
+
+        assertTrue("Expected migrated readtrace-content CDN entries >= 192, found $readtraceCdnCount", readtraceCdnCount >= 192)
+        assertTrue("Invalid readtrace-content CDN URLs: $badReadtraceUrls", badReadtraceUrls.isEmpty())
+        assertTrue("Unbundled lain.bgm.tv entries found: $missingBundledLain", missingBundledLain.isEmpty())
+        assertTrue("Missing preset cover keys in cover_cdn_map.json: $missingPresetKeys", missingPresetKeys.isEmpty())
     }
 
     @Test
