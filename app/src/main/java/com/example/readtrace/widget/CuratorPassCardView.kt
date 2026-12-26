@@ -133,14 +133,14 @@ class CuratorPassCardView @JvmOverloads constructor(
             text = "READTRACE · 个人档案"
             textSize = 10f
             letterSpacing = 0.14f
-            setTextColor(Color.parseColor("#80FFFFFF"))
+            setTextColor(0x80FFFFFF.toInt())
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         tvPassId = TextView(context).apply {
             text = "#RT-8848-2026"
             textSize = 10.5f
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(Color.parseColor("#C0FFFFFF"))
+            setTextColor(0xC0FFFFFF.toInt())
         }
         headerRow.addView(tvHeader)
         headerRow.addView(tvPassId)
@@ -171,13 +171,13 @@ class CuratorPassCardView @JvmOverloads constructor(
                 marginEnd = dpToPx(14f).toInt()
             }
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#1AFFFFFF"))
+            setBackgroundColor(0x1AFFFFFF.toInt())
         }
         // 头像圆角背景
         val avatarBg = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(Color.parseColor("#20FFFFFF"))
-            setStroke(dpToPx(1f).toInt(), Color.parseColor("#40FFFFFF"))
+            setColor(0x20FFFFFF.toInt())
+            setStroke(dpToPx(1f).toInt(), 0x40FFFFFF.toInt())
         }
         tvAvatar.background = avatarBg
 
@@ -194,7 +194,7 @@ class CuratorPassCardView @JvmOverloads constructor(
         tvTitle = TextView(context).apply {
             text = "未绑定账号"
             textSize = 11.5f
-            setTextColor(Color.parseColor("#E0C9A050"))
+            setTextColor(0xE0C9A050.toInt())
             val mTop = dpToPx(3f).toInt()
             setPadding(0, mTop, 0, 0)
         }
@@ -202,7 +202,7 @@ class CuratorPassCardView @JvmOverloads constructor(
             text = ""
             textSize = 9.5f
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(Color.parseColor("#99FFFFFF"))
+            setTextColor(0x99FFFFFF.toInt())
             letterSpacing = 0.06f
             val mTop = dpToPx(2f).toInt()
             setPadding(0, mTop, 0, 0)
@@ -219,7 +219,7 @@ class CuratorPassCardView @JvmOverloads constructor(
         tvBio = TextView(context).apply {
             text = "仅保存在本机，未绑定账号"
             textSize = 12f
-            setTextColor(Color.parseColor("#B0FFFFFF"))
+            setTextColor(0xB0FFFFFF.toInt())
             maxLines = 2
             val mTop = dpToPx(12f).toInt()
             setPadding(0, mTop, 0, 0)
@@ -236,14 +236,14 @@ class CuratorPassCardView @JvmOverloads constructor(
         tvSyncStatus = TextView(context).apply {
             text = "○ 仅本地保存"
             textSize = 10.5f
-            setTextColor(Color.parseColor("#80FFFFFF"))
+            setTextColor(0x80FFFFFF.toInt())
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         tvJoinedDate = TextView(context).apply {
             text = "SINCE 2026.09"
             textSize = 10f
             letterSpacing = 0.1f
-            setTextColor(Color.parseColor("#70FFFFFF"))
+            setTextColor(0x70FFFFFF.toInt())
         }
         footerRow.addView(tvSyncStatus)
         footerRow.addView(tvJoinedDate)
@@ -301,7 +301,7 @@ class CuratorPassCardView @JvmOverloads constructor(
         headerDivider.background = android.graphics.drawable.ColorDrawable(
             Color.parseColor(if (light) "#181E1D1B" else "#1FFFFFFF"),
         )
-        tvNickname.setTextColor(if (light) Color.parseColor("#1A1917") else Color.parseColor("#F5F3EE"))
+        tvNickname.setTextColor(if (light) 0xFF1A1917.toInt() else 0xFFF5F3EE.toInt())
         tvTitle.setTextColor(Color.parseColor(if (light) "#7A542F" else "#DFBF88"))
         tvBindingBadge.setTextColor(Color.parseColor(if (light) "#6B6860" else "#9C978E"))
         tvBio.setTextColor(Color.parseColor(if (light) "#545049" else "#B5B0A6"))
@@ -360,10 +360,10 @@ class CuratorPassCardView @JvmOverloads constructor(
 
     companion object {
         // T2.9：onDraw 热路径描边色常量化（不再每帧 parseColor）
-        private val STROKE_DARK = Color.parseColor("#1C1E1D1B")
-        private val STROKE_LIGHT = Color.parseColor("#1FFFFFFF")
-        private val NIGHT_PARCHMENT_START = Color.parseColor("#23211E")
-        private val NIGHT_PARCHMENT_END = Color.parseColor("#171513")
-        private val NIGHT_PARCHMENT_ACCENT = Color.parseColor("#D4B074")
+        private val STROKE_DARK = 0x1C1E1D1B.toInt()
+        private val STROKE_LIGHT = 0x1FFFFFFF.toInt()
+        private val NIGHT_PARCHMENT_START = 0xFF23211E.toInt()
+        private val NIGHT_PARCHMENT_END = 0xFF171513.toInt()
+        private val NIGHT_PARCHMENT_ACCENT = 0xFFD4B074.toInt()
     }
 }

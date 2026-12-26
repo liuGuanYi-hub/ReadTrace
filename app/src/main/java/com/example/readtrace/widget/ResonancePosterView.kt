@@ -60,63 +60,63 @@ class ResonancePosterView @JvmOverloads constructor(
     ) {
         OBSIDIAN(
             "黑曜星云",
-            intArrayOf(Color.parseColor("#0E0C0B"), Color.parseColor("#17131A"), Color.parseColor("#0C0E14")),
-            Color.parseColor("#18141C"),
-            Color.parseColor("#201A26"),
-            Color.parseColor("#FFFFFF"),
-            Color.parseColor("#B0A99E"),
-            Color.parseColor("#D9B878"), // 古铜雅金
-            Color.parseColor("#A855F7"), // 幻夜紫
-            Color.parseColor("#131017"),
-            Color.parseColor("#55D9B878"),
-            Color.parseColor("#33FFFFFF"),
-            Color.parseColor("#2C2236"),
-            Color.parseColor("#4DD9B878"),
+            intArrayOf(0xFF0E0C0B.toInt(), 0xFF17131A.toInt(), 0xFF0C0E14.toInt()),
+            0xFF18141C.toInt(),
+            0xFF201A26.toInt(),
+            0xFFFFFFFF.toInt(),
+            0xFFB0A99E.toInt(),
+            0xFFD9B878.toInt(), // 古铜雅金
+            0xFFA855F7.toInt(), // 幻夜紫
+            0xFF131017.toInt(),
+            0x55D9B878.toInt(),
+            0x33FFFFFF.toInt(),
+            0xFF2C2236.toInt(),
+            0x4DD9B878.toInt(),
         ),
         RICE_PAPER(
             "宣纸朱砂",
-            intArrayOf(Color.parseColor("#FAF8F3"), Color.parseColor("#F3ECE0"), Color.parseColor("#EAE1D0")),
-            Color.parseColor("#FFFFFF"),
-            Color.parseColor("#F8F3EA"),
-            Color.parseColor("#1F1C18"),
-            Color.parseColor("#666666"),
-            Color.parseColor("#C84B31"), // 朱砂红
-            Color.parseColor("#2D4263"), // 霁蓝
-            Color.parseColor("#F0E6D8"),
-            Color.parseColor("#55C84B31"),
-            Color.parseColor("#26000000"),
-            Color.parseColor("#F3ECE0"),
-            Color.parseColor("#33C84B31"),
+            intArrayOf(0xFFFAF8F3.toInt(), 0xFFF3ECE0.toInt(), 0xFFEAE1D0.toInt()),
+            0xFFFFFFFF.toInt(),
+            0xFFF8F3EA.toInt(),
+            0xFF1F1C18.toInt(),
+            0xFF666666.toInt(),
+            0xFFC84B31.toInt(), // 朱砂红
+            0xFF2D4263.toInt(), // 霁蓝
+            0xFFF0E6D8.toInt(),
+            0x55C84B31.toInt(),
+            0x26000000.toInt(),
+            0xFFF3ECE0.toInt(),
+            0x33C84B31.toInt(),
         ),
         CYBER(
             "霓虹",
-            intArrayOf(Color.parseColor("#080B10"), Color.parseColor("#0D1424"), Color.parseColor("#140A1E")),
-            Color.parseColor("#0F172A"),
-            Color.parseColor("#16223A"),
-            Color.parseColor("#FFFFFF"),
-            Color.parseColor("#80DEEA"),
-            Color.parseColor("#00F5D4"), // 荧光青
-            Color.parseColor("#F72585"), // 霓虹粉
-            Color.parseColor("#0A101E"),
-            Color.parseColor("#5500F5D4"),
-            Color.parseColor("#3300F5D4"),
-            Color.parseColor("#1E293B"),
-            Color.parseColor("#66F72585"),
+            intArrayOf(0xFF080B10.toInt(), 0xFF0D1424.toInt(), 0xFF140A1E.toInt()),
+            0xFF0F172A.toInt(),
+            0xFF16223A.toInt(),
+            0xFFFFFFFF.toInt(),
+            0xFF80DEEA.toInt(),
+            0xFF00F5D4.toInt(), // 荧光青
+            0xFFF72585.toInt(), // 霓虹粉
+            0xFF0A101E.toInt(),
+            0x5500F5D4.toInt(),
+            0x3300F5D4.toInt(),
+            0xFF1E293B.toInt(),
+            0x66F72585.toInt(),
         ),
         SUNSET(
             "落日余晖",
-            intArrayOf(Color.parseColor("#1E1110"), Color.parseColor("#2C1518"), Color.parseColor("#14101A")),
-            Color.parseColor("#2B181B"),
-            Color.parseColor("#381E23"),
-            Color.parseColor("#FFFFFF"),
-            Color.parseColor("#FFCCBC"),
-            Color.parseColor("#FF7A00"), // 晚霞橙
-            Color.parseColor("#FF007F"), // 玫瑰红
-            Color.parseColor("#201215"),
-            Color.parseColor("#55FF7A00"),
-            Color.parseColor("#33FFCCBC"),
-            Color.parseColor("#42232A"),
-            Color.parseColor("#66FF7A00"),
+            intArrayOf(0xFF1E1110.toInt(), 0xFF2C1518.toInt(), 0xFF14101A.toInt()),
+            0xFF2B181B.toInt(),
+            0xFF381E23.toInt(),
+            0xFFFFFFFF.toInt(),
+            0xFFFFCCBC.toInt(),
+            0xFFFF7A00.toInt(), // 晚霞橙
+            0xFFFF007F.toInt(), // 玫瑰红
+            0xFF201215.toInt(),
+            0x55FF7A00.toInt(),
+            0x33FFCCBC.toInt(),
+            0xFF42232A.toInt(),
+            0x66FF7A00.toInt(),
         ),
     }
 

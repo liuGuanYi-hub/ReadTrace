@@ -196,9 +196,30 @@ class RecentCollectionsActivity : AppCompatActivity() {
         private val items = mutableListOf<RecentCollectionHelper.ListItem>()
 
         fun submitList(newItems: List<RecentCollectionHelper.ListItem>) {
+            val oldItems = items.toList()
+            val diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                object : androidx.recyclerview.widget.DiffUtil.Callback() {
+                    override fun getOldListSize(): Int = oldItems.size
+                    override fun getNewListSize(): Int = newItems.size
+                    override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                        val a = oldItems[oldItemPosition]
+                        val b = newItems[newItemPosition]
+                        return when {
+                            a is RecentCollectionHelper.ListItem.Header && b is RecentCollectionHelper.ListItem.Header ->
+                                a.title == b.title
+                            a is RecentCollectionHelper.ListItem.WorkRow && b is RecentCollectionHelper.ListItem.WorkRow ->
+                                a.book.id == b.book.id
+                            else -> false
+                        }
+                    }
+
+                    override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                        oldItems[oldItemPosition] == newItems[newItemPosition]
+                },
+            )
             items.clear()
             items.addAll(newItems)
-            notifyDataSetChanged()
+            diff.dispatchUpdatesTo(this)
         }
 
         override fun getItemViewType(position: Int): Int =
