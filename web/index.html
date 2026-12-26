@@ -9,11 +9,13 @@
     --bg: #f6f3ed; --surface: #fffdf9; --soft: #efeae0; --ink: #22201d;
     --muted: #6e675e; --border: #ddd5c8; --accent: #3d5a4c; --accent-soft: #e3ece7;
     --accent-text: #fffdf9; --danger: #a43b32; --danger-soft: #f7e6e4;
+    --warn: #8a5a10; --warn-soft: #faf0dc;
   }
   [data-theme="dark"] {
     --bg: #151412; --surface: #1f1d1a; --soft: #2a2723; --ink: #f1ece4;
     --muted: #a39b90; --border: #38332d; --accent: #7aa38e; --accent-soft: #26332c;
     --accent-text: #111512; --danger: #e27d74; --danger-soft: #3a2321;
+    --warn: #e3b868; --warn-soft: #332917;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.5; }
@@ -22,21 +24,28 @@
   .bar h1 { margin: 0; font-size: 17px; }
   .muted { color: var(--muted); font-size: 12px; }
   .btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
   .btn-danger { color: var(--danger); border-color: var(--danger); }
   main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
-  .login-box { max-width: 440px; margin: 40px auto; }
-  input, select, textarea { width: 100%; background: var(--soft); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+  .login-box { max-width: 460px; margin: 40px auto; }
+  input, select, textarea { width: 100%; background: var(--soft); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 14px; font-family: inherit; }
+  textarea { resize: vertical; min-height: 76px; }
   label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; }
-  .card:hover { border-color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; }
+  .card:hover, .card.selected { border-color: var(--accent); }
+  .card-cover { width: 48px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); flex-shrink: 0; background: var(--soft); }
+  .card-body { min-width: 0; flex: 1; }
   .note { background: var(--soft); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
   .hidden { display: none !important; }
-  .status { font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+  .status { font-size: 12px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+  .status.warn { background: var(--warn-soft); color: var(--warn); }
   .status.err { background: var(--danger-soft); color: var(--danger); }
+  .hint-box { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--soft); color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -61,16 +70,23 @@
 
   <section id="loginView" class="panel login-box">
     <h2 style="margin-top:0;">邮箱验证码登录</h2>
-    <p class="muted">复用 <code>server/</code> Spring Boot 后端（默认本地 <code>http://127.0.0.1:8080</code>，同源 Nginx 部署可留空）。</p>
+    <p class="muted">复用 <code>server/</code> Spring Boot 后端（本地联调可填 <code>http://127.0.0.1:8080</code>，云端填 Render 地址，同源 Nginx 部署可留空）。</p>
     <label for="baseUrlInput">后端地址</label>
-    <input id="baseUrlInput" type="url" placeholder="留空表示同源，或填 http://127.0.0.1:8080" />
+    <input id="baseUrlInput" type="url" placeholder="留空表示同源，或填 https://你的服务.onrender.com" />
+    <div class="hint-box">
+      免费云端实例（如 Render）闲置约 15 分钟会休眠，首次请求通常需要 30～60 秒唤醒。登录前可先点下方按钮预热。
+      <div class="row" style="margin-top:8px;">
+        <button id="warmUpBtn" class="btn" type="button">检测 / 唤醒服务</button>
+        <span id="warmUpResult" class="muted"></span>
+      </div>
+    </div>
     <label for="emailInput">邮箱</label>
     <input id="emailInput" type="email" placeholder="reader@example.com" />
     <div class="row">
       <button id="sendOtpBtn" class="btn" type="button">发送验证码</button>
     </div>
     <label for="otpInput">6 位验证码</label>
-    <input id="otpInput" type="text" maxlength="6" placeholder="123456" />
+    <input id="otpInput" type="text" maxlength="6" inputmode="numeric" placeholder="123456" />
     <div class="row">
       <button id="verifyOtpBtn" class="btn btn-primary" type="button">登录并同步</button>
     </div>
@@ -88,9 +104,62 @@
           <option value="game">游戏</option>
           <option value="music">音乐</option>
         </select>
-        <button id="newNoteBtn" class="btn btn-primary" type="button">新增笔记</button>
+        <button id="newWorkBtn" class="btn btn-primary" type="button">新增作品</button>
+        <button id="newNoteBtn" class="btn" type="button">新增笔记</button>
       </div>
     </div>
+
+    <section id="newWorkPanel" class="panel hidden">
+      <h3 style="margin-top:0;">新增作品</h3>
+      <form id="newWorkForm">
+        <div class="form-grid">
+          <div>
+            <label for="workTitleInput" style="margin-top:0;">标题 *</label>
+            <input id="workTitleInput" type="text" maxlength="120" required placeholder="例如：三体" />
+          </div>
+          <div>
+            <label for="workAuthorInput" style="margin-top:0;">作者 / 创作者</label>
+            <input id="workAuthorInput" type="text" maxlength="80" placeholder="例如：刘慈欣" />
+          </div>
+          <div>
+            <label for="workMediaInput" style="margin-top:0;">媒介</label>
+            <select id="workMediaInput">
+              <option value="book">书籍</option>
+              <option value="movie">电影</option>
+              <option value="anime">番剧</option>
+              <option value="game">游戏</option>
+              <option value="music">音乐</option>
+            </select>
+          </div>
+          <div>
+            <label for="workStatusInput" style="margin-top:0;">状态</label>
+            <select id="workStatusInput">
+              <option value="wishlist">想看</option>
+              <option value="reading">在看</option>
+              <option value="finished">看完</option>
+              <option value="paused">暂停</option>
+              <option value="dropped">弃看</option>
+            </select>
+          </div>
+          <div>
+            <label for="workRatingInput" style="margin-top:0;">评分（0～10，可选）</label>
+            <input id="workRatingInput" type="number" min="0" max="10" step="0.1" placeholder="9.2" />
+          </div>
+          <div>
+            <label for="workTagsInput" style="margin-top:0;">标签（逗号分隔，可选）</label>
+            <input id="workTagsInput" type="text" placeholder="科幻, 经典" />
+          </div>
+        </div>
+        <label for="workCoverInput">封面链接（可选，仅支持 http/https）</label>
+        <input id="workCoverInput" type="url" placeholder="https://..." />
+        <label for="workCommentInput">一句话短评（可选）</label>
+        <textarea id="workCommentInput" placeholder="写下此刻的感受…"></textarea>
+        <div class="row">
+          <button id="saveWorkBtn" class="btn btn-primary" type="submit">保存并同步</button>
+          <button id="cancelWorkBtn" class="btn" type="button">取消</button>
+        </div>
+      </form>
+    </section>
 
     <div id="worksGrid" class="grid"></div>
 

@@ -4,8 +4,9 @@
 
 ## 能力
 - 邮箱验证码登录、令牌自动刷新（`401 -> /auth/refresh`）、退出登录、云端账号注销（`DELETE /auth/account`）
-- 游标增量拉取 + 30 秒前台轮询 + 切回标签页立即同步（`syncRecordMerger.js` 与 Android `SyncRecordMerger.kt` 语义严格一致）
-- 藏库搜索/筛选、作品详情、笔记新增与墓碑软删除推送
+- 免费云端实例冷启动唤醒提示（`/health` 预热检测 + 请求超过 2.5 秒自动提示并计时）
+- 游标增量拉取 + 30 秒前台轮询 + 切回标签页立即同步（`syncRecordMerger.js` 与 Android `SyncRecordMerger.kt` 语义严格一致，含冲突合并重试与防丢失待推队列）
+- 藏库搜索/筛选、新增作品、作品软删除、详情页内联新增笔记与墓碑软删除推送
 - 一键导出 Markdown（适配 Obsidian / Notion / Logseq）
 
 ## 本地运行与测试
