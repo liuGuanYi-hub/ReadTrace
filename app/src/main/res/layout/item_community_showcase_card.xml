@@ -16,55 +16,84 @@
         android:clickable="true"
         android:focusable="true">
 
-        <!-- Layer 0：展台玻璃基座 -->
-        <View
-            android:id="@+id/showcasePedestalBase"
+        <!-- Layer 0：展台玻璃基座 + 底部柔和投影光池 -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_showcase_pedestal" />
-
-        <!-- Layer 1：顶部展品序号与媒介分类签 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="14dp"
-            android:paddingEnd="16dp">
-
-            <TextView
-                android:id="@+id/showcaseIndexBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:letterSpacing="0.12"
-                android:textColor="@color/showcase_overlay_top"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="01 / 03" />
+            android:layout_height="match_parent">
 
             <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:id="@+id/showcasePedestalBase"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_showcase_pedestal" />
+
+            <View
+                android:id="@+id/showcaseFloorGlow"
+                android:layout_width="176dp"
+                android:layout_height="26dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="20dp"
+                android:alpha="0.72" />
+        </FrameLayout>
+
+        <!-- Layer 1：顶部展品序号/分类签 + 底部直达详情指引 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp">
+
+                <TextView
+                    android:id="@+id/showcaseIndexBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans"
+                    android:letterSpacing="0.12"
+                    android:textColor="@color/showcase_overlay_top"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    tools:text="01 / 03" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/showcaseMediaChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_dark_chip"
+                    android:fontFamily="sans"
+                    android:paddingStart="9dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="9dp"
+                    android:paddingBottom="3dp"
+                    android:textColor="@color/showcase_overlay_title"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    tools:text="书籍 · 哲学" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/showcaseMediaChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_dark_chip"
-                android:fontFamily="sans"
-                android:paddingStart="9dp"
-                android:paddingTop="3dp"
-                android:paddingEnd="9dp"
-                android:paddingBottom="3dp"
-                android:textColor="@color/showcase_overlay_title"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="书籍 · 哲学" />
-        </LinearLayout>
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="9dp"
+                android:alpha="0.62"
+                android:letterSpacing="0.08"
+                android:text="轻触展品直达详情"
+                android:textColor="@color/studio_ink_soft"
+                android:textSize="10sp" />
+        </FrameLayout>
 
         <!-- Layer 2：2:3 立体封面主体 + 无图典藏版兜底排版 -->
         <FrameLayout

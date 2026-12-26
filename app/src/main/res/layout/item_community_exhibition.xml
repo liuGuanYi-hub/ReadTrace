@@ -6,13 +6,13 @@
     android:layout_marginStart="16dp"
     android:layout_marginTop="8dp"
     android:layout_marginEnd="16dp"
-    android:layout_marginBottom="8dp"
-    android:background="@drawable/bg_glass_panel_soft"
-    android:elevation="4dp"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_card_clean"
+    android:elevation="1.5dp"
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- 顶部作者信息与发布时间 -->
+    <!-- 顶部作者信息与 2.5D 展台入口 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -21,13 +21,15 @@
 
         <TextView
             android:id="@+id/exhibitionAuthorAvatar"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="@drawable/bg_status_pill"
-            android:fontFamily="sans"
+            android:fontFamily="serif"
             android:gravity="center"
-            android:textSize="18sp"
-            tools:text="🌌" />
+            android:textColor="?attr/rtAccentText"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            tools:text="林" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -42,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:textColor="?attr/rtInk"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold"
                 tools:text="林栖阁主" />
 
@@ -59,57 +61,66 @@
         <TextView
             android:id="@+id/exhibition3DBadge"
             android:layout_width="wrap_content"
-            android:layout_height="28dp"
+            android:layout_height="29dp"
             android:background="@drawable/bg_primary_button"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="sans"
             android:gravity="center"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
             android:text="2.5D 展台"
             android:textColor="?attr/rtPrimaryBtnText"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 展厅主题标题 -->
+    <!-- 画刊衬线标题与短导语 -->
     <TextView
         android:id="@+id/exhibitionTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:fontFamily="sans"
+        android:layout_marginTop="13dp"
+        android:fontFamily="serif"
+        android:letterSpacing="0.01"
         android:textColor="?attr/rtInk"
-        android:textSize="17sp"
+        android:textSize="18sp"
         android:textStyle="bold"
         tools:text="荒谬与微光：存在主义思想展台" />
 
-    <!-- 展厅主题描述 / 寄语 -->
     <TextView
         android:id="@+id/exhibitionDesc"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
         android:fontFamily="sans"
-        android:lineSpacingMultiplier="1.2"
+        android:lineSpacingMultiplier="1.28"
+        android:maxLines="2"
         android:textColor="?attr/rtMuted"
-        android:textSize="13sp"
+        android:textSize="12.5sp"
         tools:text="精选加缪、圣埃克苏佩里与毛姆的代表作。在荒谬的世界中寻得内心的平静与热爱。" />
 
-    <!-- 展品微缩胶囊条 -->
+    <!-- 横向三联迷你封面画廊（真实封面 + 典雅书衣排印兜底 + 编号角标） -->
     <LinearLayout
         android:id="@+id/exhibitionBooksContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="13dp"
+        android:baselineAligned="false"
         android:orientation="horizontal" />
 
-    <!-- 底部标签与互动条 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0.6dp"
+        android:layout_marginTop="13dp"
+        android:background="?attr/rtDivider" />
+
+    <!-- 底部标签与轻量互动栏 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="11dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -118,15 +129,17 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:fontFamily="sans"
-            android:textColor="?attr/rtAccent"
-            android:textSize="12sp"
+            android:maxLines="1"
+            android:textColor="?attr/rtMuted"
+            android:textSize="11.5sp"
             tools:text="#哲学 #存在主义" />
 
         <TextView
             android:id="@+id/exhibitionLikeBtn"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="30dp"
             android:background="@drawable/bg_secondary_button"
             android:clickable="true"
             android:drawablePadding="5dp"
@@ -136,13 +149,13 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:textColor="?attr/rtInk"
-            android:textSize="12sp"
-            tools:text="共鸣" />
+            android:textSize="11.5sp"
+            tools:text="喜欢" />
 
         <TextView
             android:id="@+id/exhibitionCommentBtn"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="30dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_secondary_button"
             android:clickable="true"
@@ -153,7 +166,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:textColor="?attr/rtInk"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             tools:text="28" />
     </LinearLayout>
 </LinearLayout>

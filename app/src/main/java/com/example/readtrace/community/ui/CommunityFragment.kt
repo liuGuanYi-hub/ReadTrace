@@ -1,13 +1,22 @@
 package com.example.readtrace.community.ui
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
+import android.text.TextUtils
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -15,7 +24,12 @@ import androidx.fragment.app.Fragment
 import com.example.readtrace.R
 import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.config.FeatureFlags
+import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.ui.common.runOnIo
+import com.example.readtrace.util.CoverImageHelper
+import com.example.readtrace.util.DimensionalScoringEngine
+import com.example.readtrace.util.ThemeHelper
+import java.util.Locale
 
 /**
  * 阅痕云端展览广场 Fragment。
@@ -194,18 +208,45 @@ class CommunityFragment : Fragment() {
         }
         emptyView.visibility = View.GONE
 
+        val isDark = ThemeHelper.isDarkMode(ctx)
+        val localCoversByTitle = BookDatabaseHelper.getInstance(ctx).getCachedBooks()
+            .asSequence()
+            .mapNotNull { b ->
+                val url = b.coverUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                b.title.trim() to url
+            }
+            .toMap()
+        val editionPalettesDay = listOf(
+            intArrayOf(0xFFEAE3D5.toInt(), 0xFFD9CBB4.toInt()) to 0xFF3E3529.toInt(),
+            intArrayOf(0xFFE0E6E0.toInt(), 0xFFC8D3C8.toInt()) to 0xFF28362B.toInt(),
+            intArrayOf(0xFFE5DFDA.toInt(), 0xFFD1C5BC.toInt()) to 0xFF3B3028.toInt(),
+            intArrayOf(0xFFDDE3EA.toInt(), 0xFFC5CFDC.toInt()) to 0xFF253240.toInt(),
+        )
+        val editionPalettesNight = listOf(
+            intArrayOf(0xFF332D24.toInt(), 0xFF211C16.toInt()) to 0xFFE6D6BA.toInt(),
+            intArrayOf(0xFF24312C.toInt(), 0xFF17201C.toInt()) to 0xFFCDE0D5.toInt(),
+            intArrayOf(0xFF2F2826.toInt(), 0xFF1D1817.toInt()) to 0xFFE2CFC7.toInt(),
+            intArrayOf(0xFF232B34.toInt(), 0xFF151A20.toInt()) to 0xFFCBD8E6.toInt(),
+        )
+        val density = resources.displayMetrics.density
+        fun dp(v: Float): Int = (v * density).toInt()
+        val cornerPx = dp(9f).toFloat()
+        val inkDefault = ThemeHelper.resolveColor(ctx, R.attr.rtInk)
+        val mutedDefault = ThemeHelper.resolveColor(ctx, R.attr.rtMuted)
+        val goldText = ContextCompat.getColor(ctx, R.color.readtrace_gold_text)
+
         val inflater = LayoutInflater.from(ctx)
         exhibitions.forEach { exhibition ->
             val item = inflater.inflate(R.layout.item_community_exhibition, exhibitionsContainer, false)
 
             item.findViewById<TextView>(R.id.exhibitionAuthorAvatar).text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition.authorAvatar, exhibition.authorName.trim().take(1).ifEmpty { "阅" })
             item.findViewById<TextView>(R.id.exhibitionAuthorName).text = exhibition.authorName
-            item.findViewById<TextView>(R.id.exhibitionDate).text = exhibition.createdAt
+            item.findViewById<TextView>(R.id.exhibitionDate).text = "${exhibition.createdAt} · ${exhibition.curatedBooks.size} 部"
             item.findViewById<TextView>(R.id.exhibitionTitle).text = exhibition.title
             item.findViewById<TextView>(R.id.exhibitionDesc).text = exhibition.themeDescription
 
             val tagsText = if (exhibition.tags.isNotEmpty()) {
-                exhibition.tags.joinToString(" ") { "#$it" }
+                exhibition.tags.joinToString("  ") { "#$it" }
             } else ""
             item.findViewById<TextView>(R.id.exhibitionTags).text = tagsText
 
@@ -213,12 +254,12 @@ class CommunityFragment : Fragment() {
             fun bindLikeState(liked: Boolean) {
                 val iconRes = if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
                 val icon = ContextCompat.getDrawable(ctx, iconRes)?.mutate()
-                val sizePx = (15 * resources.displayMetrics.density).toInt()
+                val sizePx = dp(14f)
                 icon?.setBounds(0, 0, sizePx, sizePx)
                 likeBtn.setCompoundDrawablesRelative(icon, null, null, null)
                 likeBtn.text = if (liked) "已喜欢" else "喜欢"
                 likeBtn.setTextColor(
-                    com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (liked) R.attr.rtGoldAccent else R.attr.rtInk),
+                    ThemeHelper.resolveColor(ctx, if (liked) R.attr.rtGoldAccent else R.attr.rtInk),
                 )
             }
             // V3：共鸣是纯状态，不再展示无法溯源的数字
@@ -230,7 +271,7 @@ class CommunityFragment : Fragment() {
 
             item.findViewById<TextView>(R.id.exhibitionCommentBtn).apply {
                 val commentIcon = ContextCompat.getDrawable(ctx, R.drawable.ic_comment_line)?.mutate()
-                val sizePx = (15 * resources.displayMetrics.density).toInt()
+                val sizePx = dp(14f)
                 commentIcon?.setBounds(0, 0, sizePx, sizePx)
                 setCompoundDrawablesRelative(commentIcon, null, null, null)
                 text = "${exhibition.commentCount}"
@@ -239,24 +280,134 @@ class CommunityFragment : Fragment() {
                 }
             }
 
-            // 展品微缩胶囊流
+            // 横向三联迷你封面画刊条（真实封面优先 + 典雅书衣排印兜底 + 编号角标）
             val booksContainer = item.findViewById<LinearLayout>(R.id.exhibitionBooksContainer)
             booksContainer.removeAllViews()
-            val density = resources.displayMetrics.density
-            fun dp(v: Int) = (v * density).toInt()
-            exhibition.curatedBooks.take(3).forEach { book ->
-                val pill = TextView(ctx).apply {
-                    text = "${book.mediaType.emoji} ${book.title} ★${book.rating?.div(2.0) ?: "-"}"
-                    textSize = 11f
-                    setPadding(dp(10), dp(4), dp(10), dp(4))
-                    setBackgroundResource(R.drawable.bg_status_pill)
-                    setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk))
+            val previewBooks = exhibition.curatedBooks.take(3)
+            for (slotIdx in 0 until 3) {
+                val slot = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (slotIdx > 0) marginStart = dp(10f)
+                    }
                 }
-                val p = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { marginEnd = dp(6) }
-                booksContainer.addView(pill, p)
+                val book = previewBooks.getOrNull(slotIdx)
+                if (book == null) {
+                    slot.visibility = View.INVISIBLE
+                    booksContainer.addView(slot)
+                    continue
+                }
+                val coverFrame = FrameLayout(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(128f))
+                    elevation = dp(1.5f).toFloat()
+                    outlineProvider = object : ViewOutlineProvider() {
+                        override fun getOutline(v: View, outline: Outline) {
+                            outline.setRoundRect(0, 0, v.width, v.height, cornerPx)
+                        }
+                    }
+                    clipToOutline = true
+                }
+                val (gradColors, jacketInk) = (if (isDark) editionPalettesNight else editionPalettesDay)[slotIdx % 4]
+                val placeholder = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+                    layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                    background = GradientDrawable(GradientDrawable.Orientation.TL_BR, gradColors).apply {
+                        cornerRadius = cornerPx
+                        setStroke(dp(0.6f).coerceAtLeast(1), if (isDark) 0x22FFFFFF else 0x1A1E1D1B)
+                    }
+                }
+                placeholder.addView(
+                    TextView(ctx).apply {
+                        text = book.title
+                        textSize = 11.5f
+                        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                        setTextColor(jacketInk)
+                        gravity = Gravity.CENTER
+                        maxLines = 3
+                        ellipsize = TextUtils.TruncateAt.END
+                    },
+                )
+                placeholder.addView(
+                    View(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(14f), dp(1f)).apply {
+                            topMargin = dp(6f)
+                            bottomMargin = dp(4f)
+                        }
+                        setBackgroundColor(jacketInk)
+                        alpha = 0.45f
+                    },
+                )
+                placeholder.addView(
+                    TextView(ctx).apply {
+                        text = book.author?.takeIf { it.isNotBlank() } ?: "精选"
+                        textSize = 9f
+                        setTextColor(jacketInk)
+                        alpha = 0.72f
+                        gravity = Gravity.CENTER
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                    },
+                )
+                val coverImg = ImageView(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    visibility = View.GONE
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                val resolvedCover = book.coverUrl?.takeIf { it.isNotBlank() } ?: localCoversByTitle[book.title.trim()]
+                if (!resolvedCover.isNullOrBlank()) {
+                    CoverImageHelper.loadCover(coverImg, resolvedCover, placeholderView = placeholder)
+                }
+                val badge = TextView(ctx).apply {
+                    text = String.format(Locale.US, "%02d", slotIdx + 1)
+                    textSize = 9f
+                    setTextColor(Color.WHITE)
+                    letterSpacing = 0.06f
+                    setPadding(dp(4.5f), dp(1f), dp(4.5f), dp(1f))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(4.5f).toFloat()
+                        setColor(Color.argb(if (isDark) 172 else 148, 22, 20, 18))
+                    }
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.TOP or Gravity.START,
+                    ).apply { setMargins(dp(5f), dp(5f), 0, 0) }
+                }
+                coverFrame.addView(placeholder)
+                coverFrame.addView(coverImg)
+                coverFrame.addView(badge)
+                slot.addView(coverFrame)
+
+                slot.addView(
+                    TextView(ctx).apply {
+                        text = book.title
+                        textSize = 11.5f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(inkDefault)
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                            topMargin = dp(6f)
+                        }
+                    },
+                )
+                val metaText = if (book.rating != null && book.rating > 0.0) {
+                    "★ ${DimensionalScoringEngine.formatScore(book.rating)}"
+                } else {
+                    book.mediaType.displayName
+                }
+                slot.addView(
+                    TextView(ctx).apply {
+                        text = metaText
+                        textSize = 10.5f
+                        setTextColor(if (book.rating != null && book.rating > 0.0) goldText else mutedDefault)
+                        maxLines = 1
+                    },
+                )
+                booksContainer.addView(slot)
             }
 
             // 点击 2.5D 展台漫游

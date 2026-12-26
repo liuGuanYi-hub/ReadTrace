@@ -100,7 +100,8 @@ class ShareAndSseIntegrationTest {
                                     "themeDescription": "测试 <b>转义</b>",
                                     "tags": ["哲学"],
                                     "curatedBooks": [
-                                      { "title": "局外人", "author": "加缪", "rating": 9.5, "shortComment": "今天妈妈死了 <img src=x onerror=alert(2)>" }
+                                      { "title": "局外人", "author": "加缪", "rating": 9.5, "coverUrl": "javascript:alert(3)", "shortComment": "今天妈妈死了 <img src=x onerror=alert(2)>" },
+                                      { "title": "小王子", "author": "圣埃克苏佩里", "rating": 9.8, "coverUrl": "https://example.com/prince.jpg", "shortComment": "玫瑰很重要" }
                                     ]
                                   }
                                 }
@@ -127,7 +128,14 @@ class ShareAndSseIntegrationTest {
         assertThat(html1).contains("&lt;script&gt;alert(1)&lt;/script&gt;")
                 .doesNotContain("<script>alert(1)</script>")
                 .doesNotContain("<img src=x onerror=alert(2)>")
+                .doesNotContain("javascript:alert(3)")
                 .doesNotContain("share-alice@example.com")
+                .contains("cover-frame")
+                .contains("cover-jacket jacket-0")
+                .contains("cover-jacket jacket-1")
+                .contains("class=\"index-badge\">01</span>")
+                .contains("class=\"index-badge\">02</span>")
+                .contains("src=\"https://example.com/prince.jpg\"")
                 .contains("阅览 1 次")
                 .contains("prefers-color-scheme:dark");
 

@@ -150,6 +150,10 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                                 put("author", b.author.orEmpty())
                                 put("category", b.category.orEmpty())
                                 if (b.rating != null) put("rating", b.rating)
+                                val safeCover = b.coverUrl?.trim()?.takeIf {
+                                    it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+                                }
+                                if (safeCover != null) put("coverUrl", safeCover)
                                 put("shortComment", b.shortComment.orEmpty())
                                 put("review", b.review.orEmpty())
                             },

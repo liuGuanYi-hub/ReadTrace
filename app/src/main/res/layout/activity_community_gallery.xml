@@ -6,11 +6,19 @@
     android:layout_height="match_parent"
     tools:background="@color/studio_canvas_gallery">
 
-    <!-- 动态展厅氛围渐变背板 -->
+    <!-- 动态展厅氛围渐变背板 + 中央聚光光晕 -->
     <View
         android:id="@+id/communityAmbientBackdrop"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <View
+        android:id="@+id/communityStageSpotlight"
+        android:layout_width="380dp"
+        android:layout_height="380dp"
+        android:layout_gravity="center"
+        android:layout_marginBottom="90dp"
+        android:alpha="0.88" />
 
     <!-- 舞台主布局：顶栏 + 2.5D 横向磁吸展台 + 底部聚焦藏品卡 -->
     <LinearLayout
@@ -187,26 +195,50 @@
                 android:layout_marginTop="8dp"
                 android:ellipsize="end"
                 android:fontFamily="sans"
-                android:maxLines="2"
+                android:lineSpacingMultiplier="1.32"
+                android:maxLines="3"
                 android:textColor="?attr/rtInk"
                 android:textSize="13sp"
                 android:textStyle="italic"
                 tools:text="“今天，妈妈死了。也许是昨天，我不知道。”" />
 
-            <TextView
-                android:id="@+id/communitySaveLocalBtn"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_solid_accent_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="sans"
-                android:gravity="center"
-                android:text="收入我的藏库"
-                android:textColor="?attr/rtOnAccent"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="13dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/communityOpenDetailBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_secondary_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans"
+                    android:gravity="center"
+                    android:text="查看作品详情"
+                    android:textColor="?attr/rtInk"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/communitySaveLocalBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_solid_accent_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans"
+                    android:gravity="center"
+                    android:text="收入我的藏库"
+                    android:textColor="?attr/rtOnAccent"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
