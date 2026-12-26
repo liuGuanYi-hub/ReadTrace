@@ -52,12 +52,8 @@ object AiAssistantEngine {
         existingSummary: String?,
         callback: (AiStoryAnalysis) -> Unit,
     ) {
-        val apiKey = UserPreferencesManager.getAiApiKey(context)
-        val baseUrl = UserPreferencesManager.getAiBaseUrl(context)
-        val model = UserPreferencesManager.getAiModel(context)
-
-        // 未配置 API Key 则直接使用离线高精知识库
-        if (apiKey.isBlank()) {
+        // 未配置可用 AI（本机 Key 或云端安全代理）则直接使用离线高精知识库
+        if (!AiChatClient.hasAvailableAi(context)) {
             val offline = getOfflineAnalysis(title, author, mediaType, existingSummary, context)
             callback(offline)
             return
@@ -85,9 +81,7 @@ object AiAssistantEngine {
             """.trimIndent()
 
             val content = AiChatClient.requestChatCompletion(
-                baseUrl = baseUrl,
-                apiKey = apiKey,
-                model = model,
+                context = context,
                 systemPrompt = "你是一位精通文学、影视、动漫与叙事艺术的资深策展分析助手。请只输出合法纯 JSON。",
                 userPrompt = prompt,
                 temperature = 0.7,
@@ -331,10 +325,6 @@ object AiAssistantEngine {
             return
         }
 
-        val apiKey = UserPreferencesManager.getAiApiKey(context)
-        val baseUrl = UserPreferencesManager.getAiBaseUrl(context)
-        val model = UserPreferencesManager.getAiModel(context)
-
         // 离线名作高精库优先匹配
         val offline = getOfflineAutoFill(cleanTitle, mediaType)
         if (offline.isFromOffline && !offline.author.startsWith("佚名")) {
@@ -342,8 +332,8 @@ object AiAssistantEngine {
             return
         }
 
-        // 无 API Key 则直接降级返回
-        if (apiKey.isBlank()) {
+        // 无可用 AI 通道则直接降级返回
+        if (!AiChatClient.hasAvailableAi(context)) {
             callback(offline)
             return
         }
@@ -365,9 +355,7 @@ object AiAssistantEngine {
             """.trimIndent()
 
             val content = AiChatClient.requestChatCompletion(
-                baseUrl = baseUrl,
-                apiKey = apiKey,
-                model = model,
+                context = context,
                 systemPrompt = "你是一位熟悉跨媒介作品的编辑，只输出合法的纯 JSON 对象。",
                 userPrompt = prompt,
                 temperature = 0.3,

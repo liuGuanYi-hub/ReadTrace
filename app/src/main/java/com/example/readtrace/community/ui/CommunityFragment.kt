@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.readtrace.R
+import com.example.readtrace.auth.CuratorAvatarManager
 import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.config.FeatureFlags
 import com.example.readtrace.data.BookDatabaseHelper
@@ -190,15 +191,24 @@ class CommunityFragment : Fragment() {
         featured.forEach { exhibition ->
             val card = inflater.inflate(R.layout.item_community_featured, featuredContainer, false)
             card.findViewById<TextView>(R.id.featuredAvatar).apply {
-            text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(
-                exhibition.authorAvatar,
-                exhibition.authorName.trim().take(1).ifEmpty { "阅" },
-            )
+            val ownAvatar = if (CommunityRepository.isUserExhibition(exhibition.id)) CuratorAvatarManager.loadAvatarBitmap(ctx) else null
             setPadding(0, 0, 0, 0)
             includeFontPadding = false
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(ThemeHelper.resolveColor(ctx, R.attr.rtChip))
+            if (ownAvatar != null) {
+                text = ""
+                background = android.graphics.drawable.BitmapDrawable(
+                    resources,
+                    CuratorAvatarManager.createCircularBitmap(ownAvatar),
+                )
+            } else {
+                text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(
+                    exhibition.authorAvatar,
+                    exhibition.authorName.trim().take(1).ifEmpty { "阅" },
+                )
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(ThemeHelper.resolveColor(ctx, R.attr.rtChip))
+                }
             }
         }
             card.findViewById<TextView>(R.id.featuredAuthor).text = exhibition.authorName
@@ -296,7 +306,19 @@ class CommunityFragment : Fragment() {
         exhibitions.forEach { exhibition ->
             val item = inflater.inflate(R.layout.item_community_exhibition, exhibitionsContainer, false)
 
-            item.findViewById<TextView>(R.id.exhibitionAuthorAvatar).text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition.authorAvatar, exhibition.authorName.trim().take(1).ifEmpty { "阅" })
+            val ownAvatar = if (CommunityRepository.isUserExhibition(exhibition.id)) CuratorAvatarManager.loadAvatarBitmap(ctx) else null
+            item.findViewById<TextView>(R.id.exhibitionAuthorAvatar).apply {
+                if (ownAvatar != null) {
+                    text = ""
+                    setPadding(0, 0, 0, 0)
+                    background = android.graphics.drawable.BitmapDrawable(
+                        resources,
+                        CuratorAvatarManager.createCircularBitmap(ownAvatar),
+                    )
+                } else {
+                    text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition.authorAvatar, exhibition.authorName.trim().take(1).ifEmpty { "阅" })
+                }
+            }
             item.findViewById<TextView>(R.id.exhibitionAuthorName).text = exhibition.authorName
             item.findViewById<TextView>(R.id.exhibitionDate).text = "${exhibition.createdAt} · ${exhibition.curatedBooks.size} 部"
             item.findViewById<TextView>(R.id.exhibitionTitle).text = exhibition.title

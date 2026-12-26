@@ -28,6 +28,10 @@ object CommunityRepository {
     private const val KEY_PUBLISHED = "published_exhibitions"
     const val USER_EXHIBITION_PREFIX = "user-"
 
+    fun isUserExhibition(exhibitionId: String): Boolean = exhibitionId.startsWith(USER_EXHIBITION_PREFIX)
+
+    fun isUserComment(commentId: String): Boolean = commentId !in SEED_COMMENT_IDS
+
     private var appContext: Context? = null
 
     private fun userPrefs(context: Context? = null): android.content.SharedPreferences? =

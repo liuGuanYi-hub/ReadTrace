@@ -207,6 +207,17 @@ object UserPreferencesManager {
     private const val SECURE_KEY_AI_API_KEY = "ai_api_key"
     private const val KEY_AI_BASE_URL = "ai_base_url"
     private const val KEY_AI_MODEL = "ai_model"
+    private const val KEY_AI_USE_CLOUD_PROXY = "ai_use_cloud_proxy"
+
+    /** 可选走云端 `/ai/chat/completions` 安全代理（默认关闭，API Key 不进 APK） */
+    fun isAiCloudProxyEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_AI, Context.MODE_PRIVATE)
+            .getBoolean(KEY_AI_USE_CLOUD_PROXY, false)
+
+    fun setAiCloudProxyEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_AI, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_AI_USE_CLOUD_PROXY, enabled).apply()
+    }
 
     /** 默认接入 B.AI 聚合网关（OpenAI 兼容），任何同协议中转站均可在设置里改填 */
     const val DEFAULT_AI_BASE_URL = "https://api.b.ai/v1"

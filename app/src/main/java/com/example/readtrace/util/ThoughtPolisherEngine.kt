@@ -54,14 +54,10 @@ object ThoughtPolisherEngine {
         style: PolishingStyle = PolishingStyle.PHILOSOPHICAL,
         callback: (PolishedThought) -> Unit,
     ) {
-        val apiKey = UserPreferencesManager.getAiApiKey(context)
-        val baseUrl = UserPreferencesManager.getAiBaseUrl(context)
-        val model = UserPreferencesManager.getAiModel(context)
-
         val trimmedRaw = rawThought.trim()
 
-        // 未配置 Key 则直接进入高精离线推导
-        if (apiKey.isBlank()) {
+        // 未配置可用 AI 通道则直接进入高精离线推导
+        if (!AiChatClient.hasAvailableAi(context)) {
             val offline = generateOfflinePolishedThought(trimmedRaw, bookTitle, author, mediaType, style)
             callback(offline)
             return
@@ -95,9 +91,7 @@ object ThoughtPolisherEngine {
                 """.trimIndent()
 
                 val content = AiChatClient.requestChatCompletion(
-                    baseUrl = baseUrl,
-                    apiKey = apiKey,
-                    model = model,
+                    context = context,
                     systemPrompt = "你是一位精通叙事学与文学修辞的顶尖文艺评论家。请严格只返回合法纯 JSON，不要包含任何多余解释。",
                     userPrompt = prompt,
                     temperature = 0.75,

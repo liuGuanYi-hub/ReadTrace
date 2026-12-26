@@ -215,4 +215,19 @@ object CuratorAvatarManager {
         }
         return Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
     }
+
+    /** 生成透明底圆形裁切头像 Bitmap（供社区卡片与留言区单 View 零套娃展示本人头像） */
+    fun createCircularBitmap(source: Bitmap): Bitmap {
+        val size = minOf(source.width, source.height).coerceAtLeast(1)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val radius = size / 2f
+        canvas.drawCircle(radius, radius, radius, paint)
+        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+        val left = (source.width - size) / 2
+        val top = (source.height - size) / 2
+        canvas.drawBitmap(source, android.graphics.Rect(left, top, left + size, top + size), android.graphics.Rect(0, 0, size, size), paint)
+        return out
+    }
 }

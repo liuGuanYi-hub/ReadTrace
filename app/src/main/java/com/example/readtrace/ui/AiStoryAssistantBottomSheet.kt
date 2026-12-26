@@ -239,8 +239,8 @@ object AiStoryAssistantBottomSheet {
         }
 
         dialog.show()
-        // 只需粘贴 sk- 密钥即可启用 AI；未配置时先弹配置引导，取消则离线知识库兜底
-        if (UserPreferencesManager.getAiApiKey(activity).isBlank()) {
+        // 已配置本机 Key 或开启云端安全代理时直接分析；否则弹模式选择（取消走离线知识库兜底）
+        if (!com.example.readtrace.util.AiChatClient.hasAvailableAi(activity)) {
             showConfigDialog(activity) { runAnalysis() }
         } else {
             runAnalysis()
@@ -265,6 +265,50 @@ object AiStoryAssistantBottomSheet {
     }
 
     private fun showConfigDialog(activity: Activity, onSaved: () -> Unit) {
+        if (com.example.readtrace.auth.CloudAuthManager.isLoggedIn(activity)) {
+            val proxyOn = UserPreferencesManager.isAiCloudProxyEnabled(activity)
+            com.example.readtrace.util.ElegantChoiceDialog.show(
+                activity = activity,
+                title = "选择 AI 接入方式",
+                choices = listOf(
+                    com.example.readtrace.util.ElegantChoiceDialog.Choice(
+                        label = "云端安全代理（推荐 · 密钥不进手机）",
+                        subtitle = if (proxyOn) "当前已开启 · 调用后端 /ai/chat/completions" else "使用服务端环境变量托管 API Key",
+                    ),
+                    com.example.readtrace.util.ElegantChoiceDialog.Choice(
+                        label = "本机直连 API Key",
+                        subtitle = "自行填写 Base URL、模型与 sk- 密钥",
+                    ),
+                    com.example.readtrace.util.ElegantChoiceDialog.Choice(
+                        label = "暂不使用（离线知识库）",
+                        subtitle = "无需联网与密钥，直接生成参考内容",
+                    ),
+                ),
+            ) { which ->
+                when (which) {
+                    0 -> {
+                        UserPreferencesManager.setAiCloudProxyEnabled(activity, true)
+                        com.example.readtrace.util.AppExecutors.io.execute {
+                            val (_, msg) = com.example.readtrace.util.AiChatClient.checkCloudProxyStatus(activity)
+                            com.example.readtrace.util.AppExecutors.onMain {
+                                Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+                                onSaved()
+                            }
+                        }
+                    }
+                    1 -> {
+                        UserPreferencesManager.setAiCloudProxyEnabled(activity, false)
+                        showLocalKeyDialog(activity, onSaved)
+                    }
+                    else -> onSaved()
+                }
+            }
+            return
+        }
+        showLocalKeyDialog(activity, onSaved)
+    }
+
+    private fun showLocalKeyDialog(activity: Activity, onSaved: () -> Unit) {
         com.example.readtrace.util.ElegantFormDialog.show(
             activity = activity,
             title = "AI 助手模型配置",

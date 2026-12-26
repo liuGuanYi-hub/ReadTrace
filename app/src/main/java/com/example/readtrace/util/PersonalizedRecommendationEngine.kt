@@ -121,11 +121,7 @@ object PersonalizedRecommendationEngine {
         taste: TasteProfile,
         callback: (List<RecommendedWork>) -> Unit,
     ) {
-        val apiKey = UserPreferencesManager.getAiApiKey(context)
-        val baseUrl = UserPreferencesManager.getAiBaseUrl(context)
-        val model = UserPreferencesManager.getAiModel(context)
-
-        if (apiKey.isBlank()) {
+        if (!AiChatClient.hasAvailableAi(context)) {
             callback(getCuratedRecommendations(context, taste))
             return
         }
@@ -153,9 +149,7 @@ object PersonalizedRecommendationEngine {
             """.trimIndent()
 
             val content = AiChatClient.requestChatCompletion(
-                baseUrl = baseUrl,
-                apiKey = apiKey,
-                model = model,
+                context = context,
                 systemPrompt = "你是一位熟悉跨媒介作品的编辑，只输出合法 JSON 数组。",
                 userPrompt = prompt,
                 temperature = 0.7,
