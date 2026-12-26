@@ -1308,6 +1308,7 @@ class BookDetailActivity : AppCompatActivity() {
             title = "《${book.title}》",
             choices = listOf(
                 ElegantChoiceDialog.Choice("编辑作品信息", "修改标题、作者、简介、标签或封面"),
+                ElegantChoiceDialog.Choice("生成只读分享链接", "生成含六维雷达的在线只读页，可在云端随时撤销"),
                 ElegantChoiceDialog.Choice("联网刷新高清封面", "自动匹配官方高清海报并重新取色"),
                 ElegantChoiceDialog.Choice("归档至回收站", "移入回收站，之后可随时恢复"),
             ),
@@ -1315,10 +1316,49 @@ class BookDetailActivity : AppCompatActivity() {
         ) { which ->
             when (which) {
                 0 -> startActivity(AddBookActivity.createEditIntent(this, bookId))
-                1 -> findViewById<View>(R.id.detailCoverDiorama)?.performClick()
-                2 -> confirmArchive()
+                1 -> shareBookAsReadOnlyLink(book)
+                2 -> findViewById<View>(R.id.detailCoverDiorama)?.performClick()
+                3 -> confirmArchive()
             }
         }
+    }
+
+    private fun shareBookAsReadOnlyLink(book: Book) {
+        val mindprint = lastBundle?.mindprint
+        val snapshot = org.json.JSONObject().apply {
+            put("title", book.title)
+            put("author", book.author.orEmpty())
+            put("category", book.category.orEmpty())
+            put("status", book.status.getDisplayName(book.mediaType))
+            val safeCover = book.coverUrl?.trim()?.takeIf {
+                it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+            }
+            if (safeCover != null) put("coverUrl", safeCover)
+            if (book.rating != null && book.rating > 0.0) put("rating", book.rating)
+            put("shortComment", book.shortComment.orEmpty())
+            put("review", book.review.orEmpty())
+            if (mindprint != null) {
+                put(
+                    "mindprint",
+                    org.json.JSONObject().apply {
+                        put("depthScore", mindprint.depthScore)
+                        put("artistryScore", mindprint.artistryScore)
+                        put("emotionScore", mindprint.emotionScore)
+                        put("logicScore", mindprint.logicScore)
+                        put("difficultyScore", mindprint.difficultyScore)
+                        put("healingScore", mindprint.healingScore)
+                    },
+                )
+            }
+        }
+        com.example.readtrace.sync.CloudShareLinkHelper.createAndShare(
+            activity = this,
+            shareType = "book",
+            targetSyncId = "local-book-${book.id}",
+            title = book.title,
+            shareTextPrefix = "阅痕档案",
+            snapshotJson = snapshot,
+        )
     }
 
     private fun showMissingBookAndClose() {

@@ -19,14 +19,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
-import com.example.readtrace.auth.CloudAuthManager
-import com.example.readtrace.auth.RemoteAuthProviders
+import com.example.readtrace.auth.CuratorAvatarManager
 import com.example.readtrace.community.model.CommunityExhibition
 import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.data.BookDatabaseHelper
-import com.example.readtrace.sync.RemoteSyncClient
-import com.example.readtrace.ui.CloudAuthActivity
-import com.example.readtrace.util.AppExecutors
+import com.example.readtrace.sync.CloudShareLinkHelper
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.DimensionalScoringEngine
 import com.example.readtrace.util.EditorialCoverJacketHelper
@@ -130,13 +127,6 @@ class ExhibitionDetailActivity : AppCompatActivity() {
     }
 
     private fun createExhibitionShareLink(ex: CommunityExhibition) {
-        if (!CloudAuthManager.isLoggedIn(this)) {
-            Toast.makeText(this, "请先登录云端账号后再生成在线分享链接", Toast.LENGTH_SHORT).show()
-            startActivity(Intent(this, CloudAuthActivity::class.java))
-            return
-        }
-        val baseUrl = CloudAuthManager.activeBaseUrl(this)
-        val client = RemoteAuthProviders.syncClient(baseUrl) ?: return
         val snapshot = JSONObject().apply {
             put("authorName", ex.authorName)
             put("themeDescription", ex.themeDescription)
@@ -163,51 +153,29 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 },
             )
         }
-        Toast.makeText(this, "正在生成只读分享链接…", Toast.LENGTH_SHORT).show()
-        AppExecutors.io.execute {
-            val first = client.createShareLink(
-                accessToken = CloudAuthManager.accessToken(this),
-                shareType = "exhibition",
-                targetSyncId = ex.id,
-                title = ex.title,
-                snapshotJson = snapshot,
-            )
-            val res = if (first is RemoteSyncClient.Result.Failure && first.httpCode == 401 && CloudAuthManager.refreshSessionSync(this)) {
-                client.createShareLink(
-                    accessToken = CloudAuthManager.accessToken(this),
-                    shareType = "exhibition",
-                    targetSyncId = ex.id,
-                    title = ex.title,
-                    snapshotJson = snapshot,
-                )
-            } else {
-                first
-            }
-            AppExecutors.onMain {
-                if (isFinishing || isDestroyed) return@onMain
-                when (res) {
-                    is RemoteSyncClient.Result.Success -> {
-                        val fullUrl = baseUrl.trimEnd('/') + res.data.sharePath
-                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("ReadTrace Share", fullUrl))
-                        Toast.makeText(this, "已复制只读链接（可在「云端账号」随时撤销）", Toast.LENGTH_LONG).show()
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "阅痕展厅｜${ex.title}\n$fullUrl")
-                        }
-                        startActivity(Intent.createChooser(shareIntent, "分享展厅只读链接"))
-                    }
-                    is RemoteSyncClient.Result.Failure -> {
-                        Toast.makeText(this, "生成失败：${res.message}", Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-        }
+        CloudShareLinkHelper.createAndShare(
+            activity = this,
+            shareType = "exhibition",
+            targetSyncId = ex.id,
+            title = ex.title,
+            shareTextPrefix = "阅痕展厅",
+            snapshotJson = snapshot,
+        )
     }
 
     private fun renderExhibitionInfo() {
         val ex = exhibition ?: return
-        detailAvatar.text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(ex.authorAvatar, ex.authorName.trim().take(1).ifEmpty { "阅" })
+        val ownAvatarBitmap = if (CommunityRepository.isUserExhibition(ex.id)) CuratorAvatarManager.loadAvatarBitmap(this) else null
+        if (ownAvatarBitmap != null) {
+            detailAvatar.text = ""
+            detailAvatar.setPadding(0, 0, 0, 0)
+            detailAvatar.background = android.graphics.drawable.BitmapDrawable(
+                resources,
+                CuratorAvatarManager.createCircularBitmap(ownAvatarBitmap),
+            )
+        } else {
+            detailAvatar.text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(ex.authorAvatar, ex.authorName.trim().take(1).ifEmpty { "阅" })
+        }
         detailAuthor.text = ex.authorName
         detailDate.text = "发布于 ${ex.createdAt} · 已收录 ${curatedDaysLabel(ex.createdAt)}"
         detailTitle.text = ex.title
@@ -419,9 +387,18 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER_VERTICAL
             }
 
-            val avatar = TextView(this).apply {
-                text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(comment.userAvatar, comment.userName.trim().take(1).ifEmpty { "阅" })
-                textSize = 14f
+            val ownCommentBitmap = if (CommunityRepository.isUserComment(comment.id)) CuratorAvatarManager.loadAvatarBitmap(this) else null
+            val avatarView: View = if (ownCommentBitmap != null) {
+                ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageBitmap(CuratorAvatarManager.createCircularBitmap(ownCommentBitmap))
+                }
+            } else {
+                TextView(this).apply {
+                    text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(comment.userAvatar, comment.userName.trim().take(1).ifEmpty { "阅" })
+                    textSize = 14f
+                }
             }
             val name = TextView(this).apply {
                 text = comment.userName
@@ -436,7 +413,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 textSize = 11f
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
             }
-            row.addView(avatar)
+            row.addView(avatarView)
             row.addView(name)
             row.addView(date)
             card.addView(row)

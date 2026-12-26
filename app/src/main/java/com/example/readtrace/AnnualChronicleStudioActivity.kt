@@ -342,6 +342,10 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
                 label = "导出多页矢量画册 (PDF)",
                 subtitle = "排版分章，适合打印与归档",
             ),
+            ElegantChoiceDialog.Choice(
+                label = "生成年度只读分享链接",
+                subtitle = "免登录在线浏览年鉴与六维雷达，可在云端随时撤销",
+            ),
         )
         ElegantChoiceDialog.show(
             activity = this,
@@ -351,6 +355,13 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
             when (which) {
                 0 -> exportChronicle()
                 1 -> exportChronicleAsPdf()
+                2 -> com.example.readtrace.sync.CloudShareLinkHelper.createAndShare(
+                    activity = this,
+                    shareType = "annual",
+                    targetSyncId = "annual-$year",
+                    title = "${year} 年度阅读年鉴",
+                    shareTextPrefix = "阅痕年鉴",
+                )
             }
         }
     }
