@@ -185,8 +185,8 @@
       <span>纯本地只读 · 零联网 · 兼容 schema v2 – v6（含 UUID 与墓碑）</span>
     </div>
     <div class="header-actions">
-      <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
-      <button id="openFileBtn" class="btn btn-primary" type="button">选择 backup.json</button>
+      <input id="fileInput" type="file" accept=".json,.gz,application/json,application/gzip" class="hidden" />
+      <button id="openFileBtn" class="btn btn-primary" type="button">选择 backup.json(.gz)</button>
       <button id="themeBtn" class="btn" type="button">切换暗色</button>
     </div>
   </div>
@@ -296,35 +296,43 @@
     $("errorBanner").textContent = "";
   }
 
-  function loadJsonFile(file) {
+  async function readFileAsTextSupportingGzip(file) {
+    if (file.name.toLowerCase().endsWith(".gz")) {
+      if (typeof DecompressionStream === "undefined") {
+        throw new Error("当前浏览器不支持 DecompressionStream 解压 .gz，请升级浏览器或先手动解压。");
+      }
+      const ds = new DecompressionStream("gzip");
+      const text = await new Response(file.stream().pipeThrough(ds)).text();
+      return text;
+    }
+    return await file.text();
+  }
+
+  async function loadJsonFile(file) {
     if (!file) return;
     clearError();
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || ""));
-        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.works)) {
-          throw new Error("未检测到 works 数组，请确认这是阅痕导出的 backup.json。");
-        }
-        currentEnvelope = {
-          app: parsed.app || "ReadTrace",
-          schemaVersion: parsed.schemaVersion || 3,
-          exportedAt: parsed.exportedAt || "",
-          works: parsed.works,
-          tombstones: Array.isArray(parsed.tombstones) ? parsed.tombstones : [],
-          fileName: file.name,
-        };
-        $("dropzone").classList.add("hidden");
-        $("viewer").classList.remove("hidden");
-        renderStats();
-        renderWorks();
-        renderTombstones();
-      } catch (err) {
-        showError(`读取失败：${err.message || err}`);
+    try {
+      const rawText = await readFileAsTextSupportingGzip(file);
+      const parsed = JSON.parse(String(rawText || ""));
+      if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.works)) {
+        throw new Error("未检测到 works 数组，请确认这是阅痕导出的 backup.json 或 backup.json.gz。");
       }
-    };
-    reader.onerror = () => showError("无法读取所选文件，请重试。");
-    reader.readAsText(file, "utf-8");
+      currentEnvelope = {
+        app: parsed.app || "ReadTrace",
+        schemaVersion: parsed.schemaVersion || 3,
+        exportedAt: parsed.exportedAt || "",
+        works: parsed.works,
+        tombstones: Array.isArray(parsed.tombstones) ? parsed.tombstones : [],
+        fileName: file.name,
+      };
+      $("dropzone").classList.add("hidden");
+      $("viewer").classList.remove("hidden");
+      renderStats();
+      renderWorks();
+      renderTombstones();
+    } catch (err) {
+      showError(`读取失败：${err.message || err}`);
+    }
   }
 
   function renderStats() {

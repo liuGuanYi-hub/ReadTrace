@@ -18,10 +18,10 @@ import com.example.readtrace.ResonancePosterActivity
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
 import com.example.readtrace.model.BookMindprint
+import com.example.readtrace.util.AppExecutors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.Executors
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -53,7 +53,7 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         // P38-G12：全量查库、阅读会话统计与雷达位图绘制移交后台线程，主线程仅派发
-        updateExecutor.execute {
+        AppExecutors.single.execute {
             updateAllWidgets(context.applicationContext, appWidgetManager, appWidgetIds)
         }
     }
@@ -410,6 +410,6 @@ class MindprintDashboardWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private val updateExecutor = Executors.newSingleThreadExecutor()
+        private const val TAG = "MindprintWidget"
     }
 }

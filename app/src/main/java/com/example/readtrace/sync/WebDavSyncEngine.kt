@@ -1,42 +1,30 @@
 package com.example.readtrace.sync
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import com.example.readtrace.data.BookDao
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.data.NoteDao
 import com.example.readtrace.data.UserPreferencesManager
+import com.example.readtrace.util.AppExecutors
 import com.example.readtrace.util.BackupHelper
 import org.json.JSONObject
 import java.io.File
 import java.time.OffsetDateTime
-import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * Local-First WebDAV 增量同步引擎（v6：写后防抖推送 + UUID 墓碑合并 + ETag 防覆盖）
+ * Local-First WebDAV 增量同步引擎（v6：写后防抖推送 + UUID 墓碑合并 + ETag 防覆盖 + 紧凑 gzip 与摘要跳过）
  *
- * 零中心化服务器依赖，数据归属用户自己（坚果云 / Nextcloud / NAS）。
- * 核心改进：
- * 1. **写后防抖推送**：本地写操作后 2.5s 防抖合并并后台推送，不再苦等 12h；
- * 2. **前台拉取**：回到前台时按 60s 节流带 `If-None-Match` ETag 探测（未变更返回 304 零解析）；
- * 3. **UUID 墓碑合并**：通过 `filesDir/webdav_sync_meta.json` 侧车文件维护持久 UUID v4 与墓碑，
- *    不修改生产 SQLite 表结构即可彻底解决删除不传播（删后复活）；
- * 4. **ETag 乐观锁防覆盖**：PUT 携带 `If-Match`（首次创建携带 `If-None-Match: *`），
- *    遭遇 HTTP 412（其他设备抢先上传）自动重拉、重合并、重试（最多 3 次）。
+ * 线程已全部收敛至 [AppExecutors]（不再自建独立线程池）。
+ * 传输格式优先使用 `/readtrace/backup.json.gz`（紧凑 JSON + gzip，体积缩减约 4.4×），
+ * 远端不存在 `.gz` 时自动回退读取旧版 `/readtrace/backup.json`；
+ * 合并结果 SHA-256 摘要与上次上传一致时直接跳过 PUT。
  */
 object WebDavSyncEngine {
 
-    private val executor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "readtrace-webdav-sync").apply { isDaemon = true }
-    }
-    private val scheduler = Executors.newSingleThreadScheduledExecutor { r ->
-        Thread(r, "readtrace-webdav-debounce").apply { isDaemon = true }
-    }
-    private val mainHandler = Handler(Looper.getMainLooper())
     private val metaLock = Any()
+    private val syncLock = Any()
 
     @Volatile
     private var pendingDebounceTask: ScheduledFuture<*>? = null
@@ -45,7 +33,8 @@ object WebDavSyncEngine {
     private var lastForegroundPullAtMs: Long = 0L
 
     private const val REMOTE_DIR = "/readtrace"
-    private const val REMOTE_BACKUP = "/readtrace/backup.json"
+    private const val REMOTE_BACKUP_GZ = "/readtrace/backup.json.gz"
+    private const val REMOTE_BACKUP_LEGACY = "/readtrace/backup.json"
     private const val REMOTE_MANIFEST = "/readtrace/manifest.json"
     private const val META_FILE_NAME = "webdav_sync_meta.json"
 
@@ -85,60 +74,64 @@ object WebDavSyncEngine {
     fun toClientConfig(config: WebDavConfig) =
         WebDavClient.Config(config.serverUrl, config.username, config.password)
 
-    /** 触发一次双向增量同步（后台线程执行，回调统一切主线程） */
     fun performSync(context: Context, onComplete: (SyncResult) -> Unit) {
         val appContext = context.applicationContext
         cancelPendingDebounce()
-        executor.execute {
-            val result = runCatching { doSync(appContext, conditionalPullOnly = false) }
-                .getOrElse {
-                    SyncResult(false, 0, 0, 0, false, "同步失败: ${it.message ?: "网络异常"}")
-                }
-            mainHandler.post { onComplete(result) }
+        AppExecutors.io.execute {
+            val result = synchronized(syncLock) {
+                runCatching { doSync(appContext, conditionalPullOnly = false) }
+                    .getOrElse {
+                        SyncResult(false, 0, 0, 0, false, "同步失败: ${it.message ?: "网络异常"}")
+                    }
+            }
+            AppExecutors.onMain { onComplete(result) }
         }
     }
 
-    /** 静默日常自动同步：配置已就绪且距离上次同步超过 12 小时时在后台执行 */
     fun performAutoSyncIfDue(context: Context, onComplete: ((SyncResult) -> Unit)? = null) {
         val appContext = context.applicationContext
-        executor.execute {
+        AppExecutors.io.execute {
             if (!isAutoSyncAllowed(appContext)) return@execute
             val lastSync = UserPreferencesManager.getWebDavLastSyncAt(appContext)
             val elapsedHours = (System.currentTimeMillis() - lastSync) / (1000 * 3600)
             if (elapsedHours < 12 && lastSync > 0) return@execute
 
-            val result = runCatching { doSync(appContext, conditionalPullOnly = false) }
-                .getOrElse {
-                    SyncResult(false, 0, 0, 0, false, "静默同步异常: ${it.message ?: "网络波动"}")
-                }
+            val result = synchronized(syncLock) {
+                runCatching { doSync(appContext, conditionalPullOnly = false) }
+                    .getOrElse {
+                        SyncResult(false, 0, 0, 0, false, "静默同步异常: ${it.message ?: "网络波动"}")
+                    }
+            }
             if (onComplete != null) {
-                mainHandler.post { onComplete(result) }
+                AppExecutors.onMain { onComplete(result) }
             }
         }
     }
 
-    /** 前台回到应用时按 60s 节流执行条件拉取（带 `If-None-Match`，未变更返回 304 零写入） */
     fun pullIfForegroundDue(context: Context) {
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
         if (now - lastForegroundPullAtMs < FOREGROUND_PULL_INTERVAL_MS) return
         lastForegroundPullAtMs = now
-        executor.execute {
+        AppExecutors.io.execute {
             if (!isAutoSyncAllowed(appContext)) return@execute
-            runCatching { doSync(appContext, conditionalPullOnly = true) }
+            synchronized(syncLock) {
+                runCatching { doSync(appContext, conditionalPullOnly = true) }
+            }
         }
     }
 
-    /** 写操作后防抖推送：2.5s 内连续修改自动合并为一次双向同步 */
     fun scheduleDebouncedPush(context: Context) {
         val appContext = context.applicationContext
         synchronized(this) {
             pendingDebounceTask?.cancel(false)
-            pendingDebounceTask = scheduler.schedule(
+            pendingDebounceTask = AppExecutors.scheduled.schedule(
                 {
-                    executor.execute {
+                    AppExecutors.io.execute {
                         if (!isAutoSyncAllowed(appContext)) return@execute
-                        runCatching { doSync(appContext, conditionalPullOnly = false) }
+                        synchronized(syncLock) {
+                            runCatching { doSync(appContext, conditionalPullOnly = false) }
+                        }
                     }
                 },
                 DEBOUNCE_DELAY_MS,
@@ -147,14 +140,12 @@ object WebDavSyncEngine {
         }
     }
 
-    fun notifyLocalDataChanged(context: Context) {
-        scheduleDebouncedPush(context)
-    }
+    fun notifyLocalDataChanged(context: Context) = scheduleDebouncedPush(context)
 
     fun notifyBookEdited(context: Context, title: String, author: String?) {
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
-        executor.execute {
+        AppExecutors.io.execute {
             runCatching {
                 updateMetadataStore(appContext) { store ->
                     WebDavSyncCoordinator.recordBookEdited(store, title, author, now)
@@ -167,7 +158,7 @@ object WebDavSyncEngine {
     fun notifyBookDeleted(context: Context, title: String, author: String?) {
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
-        executor.execute {
+        AppExecutors.io.execute {
             runCatching {
                 updateMetadataStore(appContext) { store ->
                     WebDavSyncCoordinator.recordBookDeleted(store, title, author, now)
@@ -180,7 +171,7 @@ object WebDavSyncEngine {
     fun notifyNoteEdited(context: Context, bookTitle: String, bookAuthor: String?, content: String) {
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
-        executor.execute {
+        AppExecutors.io.execute {
             runCatching {
                 updateMetadataStore(appContext) { store ->
                     WebDavSyncCoordinator.recordNoteEdited(store, bookTitle, bookAuthor, content, now)
@@ -193,7 +184,7 @@ object WebDavSyncEngine {
     fun notifyNoteDeleted(context: Context, bookTitle: String, bookAuthor: String?, content: String) {
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
-        executor.execute {
+        AppExecutors.io.execute {
             runCatching {
                 updateMetadataStore(appContext) { store ->
                     WebDavSyncCoordinator.recordNoteDeleted(store, bookTitle, bookAuthor, content, now)
@@ -250,33 +241,47 @@ object WebDavSyncEngine {
         val dbHelper = BookDatabaseHelper.getInstance(context)
         val store = loadMetadataStore(context)
 
-        // 0. 确保远端目录存在（避免首次 PUT 409）
         WebDavClient.makeCollection(clientConfig, REMOTE_DIR)
 
         var lastError: String? = null
         for (attempt in 1..MAX_ETAG_RETRIES) {
             val knownEtag = if (conditionalPullOnly && attempt == 1) store.lastRemoteEtag else null
-            val remote = WebDavClient.getText(clientConfig, REMOTE_BACKUP, ifNoneMatchEtag = knownEtag)
+            var remote = WebDavClient.getBytes(clientConfig, REMOTE_BACKUP_GZ, ifNoneMatchEtag = knownEtag)
+            var remoteGzExists = remote.success && remote.httpCode != 404
+            var remoteBodyText: String? = null
+
             if (!remote.success) {
                 val msg = "远端不可达: ${remote.message ?: "HTTP ${remote.httpCode}"}"
                 UserPreferencesManager.setWebDavLastSyncError(context, msg)
                 return SyncResult(false, 0, 0, 0, false, msg)
             }
-            // 前台条件拉取命中 304：云端未变更，零下载零合并直接返回
             if (remote.notModified) {
                 UserPreferencesManager.setWebDavLastSyncAt(context, System.currentTimeMillis())
                 UserPreferencesManager.setWebDavLastSyncError(context, null)
                 return SyncResult(true, 0, 0, 0, false, "云端无新变更（ETag 未变）")
             }
 
-            val firstSync = remote.body == null
-            val remoteEnvelope = remote.body?.let { body ->
+            if (remoteGzExists && remote.rawBytes != null) {
+                remoteBodyText = runCatching { BackupHelper.gzipDecompress(remote.rawBytes) }.getOrNull()
+            } else if (!remoteGzExists) {
+                // 向下兼容旧版明文 backup.json
+                val legacy = WebDavClient.getText(clientConfig, REMOTE_BACKUP_LEGACY)
+                if (!legacy.success) {
+                    val msg = "远端不可达: ${legacy.message ?: "HTTP ${legacy.httpCode}"}"
+                    UserPreferencesManager.setWebDavLastSyncError(context, msg)
+                    return SyncResult(false, 0, 0, 0, false, msg)
+                }
+                remoteBodyText = legacy.body
+                remote = legacy
+            }
+
+            val firstSync = remoteBodyText == null
+            val remoteEnvelope = remoteBodyText?.let { body ->
                 runCatching { BackupHelper.parseJsonBackupV6(body) }.getOrNull()
             }
             val localWorks = NoteDao.getAllFullWorkBackups(dbHelper.readableDatabase)
             val nowMs = System.currentTimeMillis()
 
-            // 1. UUID + 墓碑双向合并
             val plan = WebDavSyncCoordinator.mergeSnapshots(
                 localWorks = localWorks,
                 remoteEnvelope = remoteEnvelope,
@@ -284,7 +289,6 @@ object WebDavSyncEngine {
                 nowMs = nowMs,
             )
 
-            // 2. 应用远端胜出变更（直走 DAO，不触发递归防抖推送）
             var dbChanged = false
             val db = dbHelper.writableDatabase
             if (plan.bookSemanticKeysToDeleteLocally.isNotEmpty() || plan.noteKeysToDeleteLocally.isNotEmpty()) {
@@ -323,29 +327,49 @@ object WebDavSyncEngine {
                 dbHelper.invalidateBookCacheForSync()
             }
 
-            // 3. 条件 PUT（If-Match 旧 ETag；首次创建 If-None-Match: * 防双端并发覆盖）
-            val pushJson = BackupHelper.generateJsonBackup(plan.mergedWorksForUpload, plan.mergedTombstones)
-            var put = WebDavClient.putText(
-                config = clientConfig,
-                path = REMOTE_BACKUP,
-                content = pushJson,
-                ifMatchEtag = if (!firstSync) remote.etag else null,
-                ifNoneMatchStar = firstSync,
+            // 机器同步一律紧凑 JSON + gzip，并用 SHA-256 摘要跳过无实质变化上传
+            val compactJson = BackupHelper.generateJsonBackup(
+                items = plan.mergedWorksForUpload,
+                tombstones = plan.mergedTombstones,
+                pretty = false,
             )
-
-            // 409 可能是父目录缺失，重建后再带同一条件重试一次
-            if (!put.success && put.httpCode == 409) {
-                WebDavClient.makeCollection(clientConfig, REMOTE_DIR)
-                put = WebDavClient.putText(
-                    config = clientConfig,
-                    path = REMOTE_BACKUP,
-                    content = pushJson,
-                    ifMatchEtag = if (!firstSync) remote.etag else null,
-                    ifNoneMatchStar = firstSync,
+            val contentSha256 = BackupHelper.sha256Hex(compactJson)
+            if (remoteGzExists && contentSha256 == store.lastUploadedSha256) {
+                saveMetadataStore(context, store)
+                UserPreferencesManager.setWebDavLastSyncAt(context, System.currentTimeMillis())
+                UserPreferencesManager.setWebDavLastSyncError(context, null)
+                return SyncResult(
+                    success = true,
+                    pulledWorks = pulledWorks,
+                    pulledNotes = pulledNotes,
+                    pushedWorks = plan.mergedWorksForUpload.size,
+                    firstSync = false,
+                    message = "同步完成：内容摘要未变化，已跳过上传",
                 )
             }
 
-            // HTTP 412 Precondition Failed：其他设备抢先写入 → 重拉合并重试
+            val compressedBytes = BackupHelper.gzipCompress(compactJson)
+            var put = WebDavClient.putBytes(
+                config = clientConfig,
+                path = REMOTE_BACKUP_GZ,
+                bytes = compressedBytes,
+                contentType = "application/gzip",
+                ifMatchEtag = if (remoteGzExists) remote.etag else null,
+                ifNoneMatchStar = !remoteGzExists,
+            )
+
+            if (!put.success && put.httpCode == 409) {
+                WebDavClient.makeCollection(clientConfig, REMOTE_DIR)
+                put = WebDavClient.putBytes(
+                    config = clientConfig,
+                    path = REMOTE_BACKUP_GZ,
+                    bytes = compressedBytes,
+                    contentType = "application/gzip",
+                    ifMatchEtag = if (remoteGzExists) remote.etag else null,
+                    ifNoneMatchStar = !remoteGzExists,
+                )
+            }
+
             if (put.isPreconditionFailed) {
                 lastError = put.message
                 continue
@@ -357,16 +381,15 @@ object WebDavSyncEngine {
                 return SyncResult(false, pulledWorks, pulledNotes, 0, firstSync, message)
             }
 
-            // 4. 保存最新 ETag（若服务器 PUT 未返回 ETag，补做一次 HEAD）
-            val newEtag = put.etag ?: WebDavClient.head(clientConfig, REMOTE_BACKUP).etag
+            val newEtag = put.etag ?: WebDavClient.head(clientConfig, REMOTE_BACKUP_GZ).etag
             store.lastRemoteEtag = newEtag
+            store.lastUploadedSha256 = contentSha256
             saveMetadataStore(context, store)
 
-            // 5. 更新远端清单（v6）
             WebDavClient.putText(
                 clientConfig,
                 REMOTE_MANIFEST,
-                buildManifest(plan.mergedWorksForUpload.size, plan.mergedTombstones.size, newEtag),
+                buildManifest(plan.mergedWorksForUpload.size, plan.mergedTombstones.size, newEtag, contentSha256, compressedBytes.size),
             )
             UserPreferencesManager.setWebDavLastSyncAt(context, System.currentTimeMillis())
             UserPreferencesManager.setWebDavLastSyncError(context, null)
@@ -378,9 +401,9 @@ object WebDavSyncEngine {
                 pushedWorks = plan.mergedWorksForUpload.size,
                 firstSync = firstSync,
                 message = if (firstSync) {
-                    "首次上传完成：${plan.mergedWorksForUpload.size} 部藏品已备份至云端"
+                    "首次上传完成：${plan.mergedWorksForUpload.size} 部（gzip ${compressedBytes.size / 1024} KB）"
                 } else {
-                    "同步完成：拉入 $pulledWorks 部作品 / $pulledNotes 条笔记，云端共 ${plan.mergedWorksForUpload.size} 部（墓碑 ${plan.mergedTombstones.size}）"
+                    "同步完成：拉入 $pulledWorks 部 / $pulledNotes 条，上传 gzip ${compressedBytes.size / 1024} KB"
                 },
             )
         }
@@ -390,14 +413,22 @@ object WebDavSyncEngine {
         return SyncResult(false, 0, 0, 0, false, message)
     }
 
-    private fun buildManifest(worksCount: Int, tombstonesCount: Int, etag: String?): String =
-        JSONObject().apply {
-            put("app", "ReadTrace")
-            put("schemaVersion", BackupHelper.CURRENT_SCHEMA_VERSION)
-            put("worksCount", worksCount)
-            put("tombstonesCount", tombstonesCount)
-            if (!etag.isNullOrBlank()) put("etag", etag)
-            put("lastSyncAt", OffsetDateTime.now().toString())
-            put("device", android.os.Build.MODEL ?: "Android")
-        }.toString()
+    private fun buildManifest(
+        worksCount: Int,
+        tombstonesCount: Int,
+        etag: String?,
+        contentSha256: String,
+        gzipBytes: Int,
+    ): String = JSONObject().apply {
+        put("app", "ReadTrace")
+        put("schemaVersion", BackupHelper.CURRENT_SCHEMA_VERSION)
+        put("format", "json.gz")
+        put("worksCount", worksCount)
+        put("tombstonesCount", tombstonesCount)
+        put("gzipBytes", gzipBytes)
+        put("contentSha256", contentSha256)
+        if (!etag.isNullOrBlank()) put("etag", etag)
+        put("lastSyncAt", OffsetDateTime.now().toString())
+        put("device", android.os.Build.MODEL ?: "Android")
+    }.toString()
 }

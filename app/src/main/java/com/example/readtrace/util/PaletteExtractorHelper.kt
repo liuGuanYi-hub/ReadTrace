@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import androidx.core.graphics.ColorUtils
 import java.io.File
-import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.min
 
@@ -18,7 +17,6 @@ import kotlin.math.min
  */
 object PaletteExtractorHelper {
 
-    private val executor = Executors.newFixedThreadPool(2)
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val posterThemeCache = android.util.LruCache<String, DetailPosterTheme>(48)
 
@@ -84,7 +82,7 @@ object PaletteExtractorHelper {
             reqWidth = 96,
             reqHeight = 144,
         ) { bitmap ->
-            executor.execute {
+            AppExecutors.io.execute {
                 val theme = if (bitmap != null && !bitmap.isRecycled) {
                     runCatching { extractPosterTheme(bitmap) }
                         .getOrDefault(defaultPosterTheme(isNightFallback = true))
@@ -343,7 +341,7 @@ object PaletteExtractorHelper {
             return
         }
 
-        executor.execute {
+        AppExecutors.io.execute {
             val result = extractFromPath(imagePath)
             mainHandler.post { onSuccess(result) }
         }

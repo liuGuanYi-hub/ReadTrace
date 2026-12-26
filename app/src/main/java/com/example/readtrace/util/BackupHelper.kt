@@ -13,8 +13,13 @@ import com.example.readtrace.model.NoteType
 import com.example.readtrace.model.ReadingSession
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
 object BackupHelper {
 
@@ -69,10 +74,12 @@ object BackupHelper {
 
     /**
      * 生成全量 JSON 备份字符串（schemaVersion 6，含 6 大高阶维度资产与可选 UUID/墓碑元数据）
+     * @param pretty 人工导出保持缩进排版（true）；机器同步（如 WebDAV gzip）传 false 减少约 24% 原始体积
      */
     fun generateJsonBackup(
         items: List<WorkBackup>,
         tombstones: List<TombstoneRecord> = emptyList(),
+        pretty: Boolean = true,
     ): String {
         val root = JSONObject().apply {
             put("app", "ReadTrace")
@@ -246,8 +253,34 @@ object BackupHelper {
             put("tombstones", tombstonesArray)
         }
 
-        return root.toString(2)
+        return if (pretty) root.toString(2) else root.toString()
     }
+
+    /** 机器同步用：UTF-8 字符串 gzip 压缩 */
+    fun gzipCompress(text: String): ByteArray {
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        return out.toByteArray()
+    }
+
+    /** 机器同步用：gzip 字节解压为 UTF-8 字符串 */
+    fun gzipDecompress(bytes: ByteArray): String =
+        GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+
+    /** 计算内容 SHA-256 十六进制摘要，用于同步内容未变时跳过上传 */
+    fun sha256Hex(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        val hex = CharArray(digest.size * 2)
+        val chars = "0123456789abcdef"
+        for (i in digest.indices) {
+            val v = digest[i].toInt() and 0xFF
+            hex[i * 2] = chars[v ushr 4]
+            hex[i * 2 + 1] = chars[v and 0x0F]
+        }
+        return String(hex)
+    }
+
+    fun sha256Hex(text: String): String = sha256Hex(text.toByteArray(Charsets.UTF_8))
 
     /**
      * 解析 JSON 备份文件（向下兼容 v2–v5 备份）

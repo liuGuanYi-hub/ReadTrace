@@ -4,8 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import com.example.readtrace.BuildConfig
 import com.example.readtrace.util.AliyunSmsClient
+import com.example.readtrace.util.AppExecutors
 import java.security.SecureRandom
-import java.util.concurrent.Executors
 
 /**
  * 手机号 6 位先锋验证码速登管理器
@@ -48,7 +48,6 @@ class PhoneAuthManager private constructor() {
         data class Failure(val reason: String) : VerifyResult()
     }
 
-    private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val secureRandom = SecureRandom()
 
@@ -104,7 +103,7 @@ class PhoneAuthManager private constructor() {
             return
         }
 
-        executor.execute {
+        AppExecutors.io.execute {
             val code = generateCode()
             val now = System.currentTimeMillis()
             pendingPhone = phone

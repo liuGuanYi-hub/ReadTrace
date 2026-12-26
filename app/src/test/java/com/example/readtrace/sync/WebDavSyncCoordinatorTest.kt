@@ -154,14 +154,37 @@ class WebDavSyncCoordinatorTest {
 
     @Test
     fun metadataStoreJsonRoundTrip_preservesEtagAndTombstones() {
-        val store = SyncMetadataStore(lastRemoteEtag = "\"abc-123\"")
+        val store = SyncMetadataStore(lastRemoteEtag = "\"abc-123\"", lastUploadedSha256 = "deadbeef")
         WebDavSyncCoordinator.recordBookEdited(store, "沙丘", "弗兰克·赫伯特", nowMs = 12_345L)
         WebDavSyncCoordinator.recordBookDeleted(store, "旧书", "佚名", nowMs = 23_456L)
 
         val restored = SyncMetadataStore.fromJson(store.toJson())
         assertEquals("\"abc-123\"", restored.lastRemoteEtag)
+        assertEquals("deadbeef", restored.lastUploadedSha256)
         assertFalse(restored.bookMetaByKey.isEmpty())
         assertEquals(1, restored.tombstones.size)
         assertEquals(23_456L, restored.tombstones.values.first().deletedAtEpochMs)
+    }
+
+    @Test
+    fun compactGzipAndSha256_shrinkPayloadAndRoundTripCleanly() {
+        val works = (1..40).map { idx ->
+            work(
+                title = "作品 $idx",
+                author = "作者 $idx",
+                syncId = "uuid-$idx",
+                updatedAtMs = 10_000L + idx,
+                notes = listOf(Note(bookId = 0, content = "这是一段用于测试紧凑 JSON 与 gzip 压缩比率的重复摘录内容 #$idx")),
+            )
+        }
+        val pretty = BackupHelper.generateJsonBackup(works, pretty = true)
+        val compact = BackupHelper.generateJsonBackup(works, pretty = false)
+        val gz = BackupHelper.gzipCompress(compact)
+
+        assertTrue("compact should be smaller than pretty", compact.toByteArray().size < pretty.toByteArray().size)
+        assertTrue("gzip should be < 30% of pretty size", gz.size * 10 < pretty.toByteArray().size * 3)
+        assertEquals(compact, BackupHelper.gzipDecompress(gz))
+        assertEquals(BackupHelper.sha256Hex(compact), BackupHelper.sha256Hex(BackupHelper.gzipDecompress(gz)))
+        assertEquals(64, BackupHelper.sha256Hex(compact).length)
     }
 }

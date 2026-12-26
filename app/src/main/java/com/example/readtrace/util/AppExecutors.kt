@@ -4,40 +4,42 @@ import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 全应用统一的后台派工窗口。
- *
- * 背景：`BookDao` 的每个函数都是 `fun xxx(db: SQLiteDatabase, ...)` 同步返回，
- * 线程边界完全靠调用点自觉。改造前 UI 层散落着 32 处裸 `Thread {}`，既没有
- * 统一的线程上限，也没有统一的销毁判活——页面退出后回调仍可能写已销毁的 View。
+ * 全应用统一的后台派工窗口（收口散落的独立线程池，全仓仅保留 io / single / scheduled 3 个池）。
  *
  * 约定：
- * - [io]    网络、图片解码、绘图等可并行的重活
- * - [single] 写库、导入导出等必须串行的活；进程启动时的预开库也排在这里，
- *            保证它在后续所有写操作之前完成
- * - 结果回主线程一律走 [onMain]，不要在业务代码里各自 new Handler
- *
- * 这不是 MVVM 的替代品，只保证「这行代码在哪个线程跑」有唯一答案。
+ * - [io]        网络、图片解码、绘图、音频合成等可并行的任务（有界守护线程池）
+ * - [single]    写库、导入导出、小组件读取等必须串行的任务
+ * - [scheduled] 防抖推送、延迟调度等定时任务（单守护线程，勿直接跑长阻塞 IO）
+ * - 结果回主线程一律走 [onMain]
  */
 object AppExecutors {
 
-    private const val IO_THREADS = 4
+    private val ioThreads = maxOf(4, minOf(6, Runtime.getRuntime().availableProcessors()))
 
     private val seq = AtomicInteger(0)
 
-    /** 可并行的后台任务，固定 4 线程；守护线程，进程退出时不阻塞 */
+    /** 可并行的后台任务，4–6 线程；守护线程，进程退出时不阻塞 */
     val io: ExecutorService by lazy {
-        Executors.newFixedThreadPool(IO_THREADS) { runnable ->
+        Executors.newFixedThreadPool(ioThreads) { runnable ->
             Thread(runnable, "rt-io-${seq.incrementAndGet()}").apply { isDaemon = true }
         }
     }
 
-    /** 必须串行的后台任务，单线程队列 */
+    /** 必须串行的后台任务，单守护线程队列 */
     val single: ExecutorService by lazy {
         Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "rt-serial").apply { isDaemon = true }
+        }
+    }
+
+    /** 定时/防抖调度器，单守护线程；到期任务应立即转投 [io] 或 [single] 执行 */
+    val scheduled: ScheduledExecutorService by lazy {
+        Executors.newSingleThreadScheduledExecutor { runnable ->
+            Thread(runnable, "rt-sched").apply { isDaemon = true }
         }
     }
 

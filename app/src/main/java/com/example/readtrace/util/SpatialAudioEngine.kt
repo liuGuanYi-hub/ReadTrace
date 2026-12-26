@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
-import java.util.concurrent.Executors
 import kotlin.math.sin
 
 /**
@@ -24,7 +23,6 @@ import kotlin.math.sin
  */
 object SpatialAudioEngine {
 
-    private val audioExecutor = Executors.newFixedThreadPool(2)
     private val mainHandler = Handler(Looper.getMainLooper())
     private const val SAMPLE_RATE = 44100
 
@@ -33,7 +31,7 @@ object SpatialAudioEngine {
      */
     fun playStampThud(pan: Float = 0f) {
         if (QuietMode.isQuiet()) return
-        audioExecutor.execute {
+        AppExecutors.io.execute {
             val durationMs = 120
             val numSamples = (SAMPLE_RATE * (durationMs / 1000.0)).toInt()
             val buffer = ShortArray(numSamples * 2)
@@ -60,7 +58,7 @@ object SpatialAudioEngine {
      */
     fun playTicketTear(pan: Float = 0f) {
         if (QuietMode.isQuiet()) return
-        audioExecutor.execute {
+        AppExecutors.io.execute {
             val durationMs = 90
             val numSamples = (SAMPLE_RATE * (durationMs / 1000.0)).toInt()
             val buffer = ShortArray(numSamples * 2)
@@ -88,7 +86,7 @@ object SpatialAudioEngine {
      */
     fun playPageTurn(pan: Float = 0f) {
         if (QuietMode.isQuiet()) return
-        audioExecutor.execute {
+        AppExecutors.io.execute {
             val durationMs = 140
             val numSamples = (SAMPLE_RATE * (durationMs / 1000.0)).toInt()
             val buffer = ShortArray(numSamples * 2)
@@ -115,7 +113,7 @@ object SpatialAudioEngine {
      */
     fun playNeedleDrop(pan: Float = 0f) {
         if (QuietMode.isQuiet()) return
-        audioExecutor.execute {
+        AppExecutors.io.execute {
             val durationMs = 80
             val numSamples = (SAMPLE_RATE * (durationMs / 1000.0)).toInt()
             val buffer = ShortArray(numSamples * 2)
@@ -142,7 +140,7 @@ object SpatialAudioEngine {
      */
     fun playCartridgeSnap(pan: Float = 0f) {
         if (QuietMode.isQuiet()) return
-        audioExecutor.execute {
+        AppExecutors.io.execute {
             val durationMs = 100
             val numSamples = (SAMPLE_RATE * (durationMs / 1000.0)).toInt()
             val buffer = ShortArray(numSamples * 2)
@@ -170,7 +168,7 @@ object SpatialAudioEngine {
      */
     fun playCelestialTone(pan: Float = 0f, frequencyHz: Double = 528.0) {
         if (QuietMode.isQuiet()) return
-        audioExecutor.execute {
+        AppExecutors.io.execute {
             val durationMs = 280
             val numSamples = (SAMPLE_RATE * (durationMs / 1000.0)).toInt()
             val buffer = ShortArray(numSamples * 2)

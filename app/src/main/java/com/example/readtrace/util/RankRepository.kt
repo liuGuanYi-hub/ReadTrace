@@ -6,7 +6,6 @@ import android.os.Looper
 import android.util.Log
 import com.example.readtrace.model.BangumiSubject
 import com.example.readtrace.model.MediaType
-import java.util.concurrent.Executors
 
 /** 数据源单页抓取结果：items 为空表示该页合法为空或解析失败（网络彻底失败时调用方收到 null） */
 data class SourcePage(
@@ -49,7 +48,6 @@ object RankRepository {
     /** 单个服务页最多消耗的 Bangumi 补位页数（限速保护：30 req/min） */
     private const val MAX_FILL_PAGES = 2
 
-    private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /** 一次「分类 + 关键词」浏览的有状态会话：游标、去重集、耗尽标记都在这里 */
@@ -94,7 +92,7 @@ object RankRepository {
     /** 加载会话的下一页；会话不存在时回调 null */
     fun loadPage(context: Context, token: Long, forceRefresh: Boolean, onResult: (RankPage?) -> Unit) {
         val appContext = context.applicationContext
-        executor.execute {
+        AppExecutors.io.execute {
             val session = sessionOf(token)
             if (session == null) {
                 mainHandler.post { onResult(null) }

@@ -44,6 +44,8 @@ object WebDavSyncCoordinator {
         /** key = "$entityType$KEY_SEPARATOR$syncId" */
         val tombstones: MutableMap<String, TombstoneRecord> = linkedMapOf(),
         var lastRemoteEtag: String? = null,
+        /** 上次成功上传内容的 SHA-256 摘要，内容未变化时跳过 WebDAV PUT */
+        var lastUploadedSha256: String? = null,
     ) {
         fun tombstoneKey(entityType: String, syncId: String): String =
             "$entityType$KEY_SEPARATOR$syncId"
@@ -51,6 +53,7 @@ object WebDavSyncCoordinator {
         fun toJson(): String = JSONObject().apply {
             put("version", 1)
             put("lastRemoteEtag", lastRemoteEtag.orEmpty())
+            put("lastUploadedSha256", lastUploadedSha256.orEmpty())
 
             val booksObj = JSONObject()
             bookMetaByKey.forEach { (k, v) ->
@@ -85,6 +88,7 @@ object WebDavSyncCoordinator {
                     val root = JSONObject(json)
                     val store = SyncMetadataStore(
                         lastRemoteEtag = root.optString("lastRemoteEtag").trim().takeIf { it.isNotEmpty() },
+                        lastUploadedSha256 = root.optString("lastUploadedSha256").trim().takeIf { it.isNotEmpty() },
                     )
                     root.optJSONObject("books")?.let { obj ->
                         val keys = obj.keys()
