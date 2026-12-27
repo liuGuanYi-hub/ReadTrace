@@ -189,19 +189,25 @@ object PaletteExtractorHelper {
                 val domSat = (hueSatSum[bestBin] / hueCount[bestBin]).coerceIn(0.22f, 0.90f)
                 val domVal = (hueValSum[bestBin] / hueCount[bestBin]).coerceIn(0.15f, 0.98f)
 
+                val isPinkRedOrMagenta = domHue >= 280f || domHue <= 25f
                 val isWarmYellowOrLime = domHue in 38f..78f && domSat >= 0.40f && domVal >= 0.62f
-                val isBrightPoster = isWarmYellowOrLime || (domVal >= 0.72f && darkRatio < 0.30f && avgVal >= 0.52f)
-                val isLightPastel = domVal >= 0.58f && darkRatio < 0.25f && avgVal >= 0.58f
+                val isBrightPoster = !isPinkRedOrMagenta &&
+                    (isWarmYellowOrLime || (domVal >= 0.72f && darkRatio < 0.30f && avgVal >= 0.52f))
+                val isLightPastel = !isPinkRedOrMagenta &&
+                    (domVal >= 0.58f && darkRatio < 0.25f && avgVal >= 0.58f)
 
                 canvasColor = when {
+                    isPinkRedOrMagenta -> {
+                        // 红/粉/玫紫封面统一沉入深邃暗调（对标《人间椅子》深酒炭褐），杜绝整屏芭比粉/荧光紫
+                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.24f, 0.42f), 0.14f))
+                    }
                     isWarmYellowOrLime -> {
-                        // 对标《上瘾》：保留通透温暖的杂志明黄，仅轻微克制过曝荧光感
-                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.58f, 0.74f), domVal.coerceIn(0.90f, 0.96f)))
+                        // 对标《上瘾》：保留通透温暖的杂志明黄，适度收敛饱和度防刺眼
+                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.48f, 0.64f), domVal.coerceIn(0.90f, 0.95f)))
                     }
                     isBrightPoster || isLightPastel -> {
-                        // 鲜明中浅色封面：舒展柔和的整屏色纸感（浅粉/红压低饱和度避免艳粉刺眼，蓝/绿保留通透感）
-                        val maxSat = if (domHue in 325f..360f || domHue in 0f..25f) 0.32f else 0.44f
-                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.18f, maxSat), 0.92f))
+                        // 其余鲜明中浅色封面（蓝/绿/青/靛）：收紧饱和度营造克制的色纸质感，避免荧光糖果色
+                        Color.HSVToColor(floatArrayOf(domHue, domSat.coerceIn(0.14f, 0.28f), 0.92f))
                     }
                     else -> {
                         // 深邃/浓烈暗调封面（如《火旺》《影之刃零》《进击的巨人》）：深色带色调的海报底
@@ -210,7 +216,7 @@ object PaletteExtractorHelper {
                 }
 
                 // 01 强调徽章色：亮黄配珊瑚红、亮蓝/绿配琥珀/朱红、深底配暖金/柔橙
-                accentHint = pickEditorialAccent(domHue, isLightCanvasGuess = isWarmYellowOrLime || isBrightPoster || isLightPastel)
+                accentHint = pickEditorialAccent(domHue, isLightCanvasGuess = isBrightPoster || isLightPastel)
             } else {
                 // 素色/黑白/高对比极简封面
                 val isDarkCover = darkRatio > 0.36f || avgVal < 0.48f
@@ -272,8 +278,20 @@ object PaletteExtractorHelper {
         val canvasBottom = Color.HSVToColor(bottomHsv)
 
         val inkPrimary = if (isLight) darkInkCandidate else lightInkCandidate
-        val inkSecondary = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0xB8 else 0xC2)
-        val inkTertiary = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x80 else 0x8A)
+        val inkSecondary = ensureMinAlphaContrast(
+            inkColor = inkPrimary,
+            bgTop = canvasColor,
+            bgBottom = canvasBottom,
+            preferredAlpha = if (isLight) 0xC4 else 0xC6,
+            minContrast = 4.5,
+        )
+        val inkTertiary = ensureMinAlphaContrast(
+            inkColor = inkPrimary,
+            bgTop = canvasColor,
+            bgBottom = canvasBottom,
+            preferredAlpha = if (isLight) 0x9E else 0x96,
+            minContrast = 4.5,
+        )
         val dividerColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x22 else 0x24)
         val chipStrokeColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x48 else 0x4A)
         val chipFillColor = ColorUtils.setAlphaComponent(inkPrimary, if (isLight) 0x10 else 0x16)
@@ -319,6 +337,26 @@ object PaletteExtractorHelper {
             radarCompareColor = radarCompare,
             radarCompareFillColor = radarCompareFill,
         )
+    }
+
+    private fun ensureMinAlphaContrast(
+        inkColor: Int,
+        bgTop: Int,
+        bgBottom: Int,
+        preferredAlpha: Int,
+        minContrast: Double,
+    ): Int {
+        var alpha = preferredAlpha.coerceIn(0, 255)
+        while (alpha < 255) {
+            val candidate = ColorUtils.setAlphaComponent(inkColor, alpha)
+            val topContrast = ColorUtils.calculateContrast(ColorUtils.compositeColors(candidate, bgTop), bgTop)
+            val bottomContrast = ColorUtils.calculateContrast(ColorUtils.compositeColors(candidate, bgBottom), bgBottom)
+            if (min(topContrast, bottomContrast) >= minContrast) {
+                return candidate
+            }
+            alpha = (alpha + 8).coerceAtMost(255)
+        }
+        return ColorUtils.setAlphaComponent(inkColor, 255)
     }
 
     /** 构建详情页全屏纯感渐变背景（上下仅 3% 微落差） */
