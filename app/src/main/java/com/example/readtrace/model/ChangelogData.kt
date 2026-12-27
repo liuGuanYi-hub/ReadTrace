@@ -15,9 +15,20 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
+            versionName = "v1.0.17",
+            releaseDate = "2026-12-27",
+            isLatest = true,
+            tagTitle = "高对比底部导航、防重复刷新与跨端封面补全",
+            highlights = listOf(
+                "底部导航栏升级为高对比实底胶囊，并拦截当前 Tab 的重复刷新",
+                "Web 电脑端支持解析预置 covers/ 键到 CDN .webp（多镜像自动回退 + 文字封套兜底），右侧详情栏同步补齐封面展示",
+                "服务端只读分享页同步支持 covers/ 相对键解析，避免预置作品分享仅显示纯文字封套",
+            ),
+        ),
+        ChangelogVersion(
             versionName = "v1.0.16",
             releaseDate = "2026-12-26",
-            isLatest = true,
+            isLatest = false,
             tagTitle = "异步防ANR、隐私合规与工程瘦身",
             highlights = listOf(
                 "四类海报导出全面异步防 ANR：作品护照（异步读库、限高 8192px）、游戏卡带、电影票根与藏书票均迁出主线程并独立渲染",
