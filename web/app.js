@@ -62,8 +62,13 @@ function formatTime(epochMs) {
   }
 }
 
+const DEFAULT_CLOUD_BASE_URL = "https://readtrace-sync-server.onrender.com";
+
 let session = loadJson(STORAGE_SESSION, null);
-let state = loadJson(STORAGE_STATE, { baseUrl: "", cursor: 0, records: [], pending: [] });
+let state = loadJson(STORAGE_STATE, { baseUrl: DEFAULT_CLOUD_BASE_URL, cursor: 0, records: [], pending: [] });
+if (!state.baseUrl || !String(state.baseUrl).trim()) {
+  state.baseUrl = DEFAULT_CLOUD_BASE_URL;
+}
 let selectedBookSyncId = null;
 let activeAuthTab = "otp";
 let selectedAvatarKey = session?.user?.avatarKey || "default_yue";
@@ -111,13 +116,13 @@ function hideBanner() {
 }
 
 function apiUrl(path) {
-  const base = (state.baseUrl || "").trim().replace(/\/+$/, "");
+  const base = (state.baseUrl || DEFAULT_CLOUD_BASE_URL).trim().replace(/\/+$/, "");
   return `${base}${path}`;
 }
 
 function syncConnSummary() {
-  const base = (state.baseUrl || "").trim();
-  $("connSummary").textContent = base ? base.replace(/^https?:\/\//i, "") : "同源后端";
+  const base = (state.baseUrl || DEFAULT_CLOUD_BASE_URL).trim();
+  $("connSummary").textContent = base.replace(/^https?:\/\//i, "");
 }
 
 function friendlyFetchError(err) {
@@ -1029,7 +1034,7 @@ function finishAuthSuccess(auth, msg) {
 
 // 初始化主题与地址
 applyTheme(localStorage.getItem(STORAGE_THEME) || "light");
-$("baseUrlInput").value = state.baseUrl || "";
+$("baseUrlInput").value = state.baseUrl || DEFAULT_CLOUD_BASE_URL;
 syncConnSummary();
 
 // 事件绑定

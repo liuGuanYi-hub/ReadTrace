@@ -48,6 +48,11 @@ class CloudAuthManagerTest {
     }
 
     @Test
+    fun `activeBaseUrl defaults to production Render backend without override`() {
+        assertEquals("https://readtrace-sync-server.onrender.com", CloudAuthManager.activeBaseUrl(context))
+    }
+
+    @Test
     fun `reconcileStaleCloudPass resets orphaned CLOUD pass to guest and clears sync meta`() {
         seedStaleCloudPass("CLOUD-1")
         assertEquals(AuthStatus.AUTHENTICATED, CuratorAccountManager.getInstance(context).authStatus)

@@ -24,8 +24,11 @@ val aliyunSmsAccessKeySecret: String = (project.findProperty("ALIYUN_SMS_ACCESS_
 val aliyunSmsSignName: String = (project.findProperty("ALIYUN_SMS_SIGN_NAME") as String?).orEmpty()
 val aliyunSmsTemplateCode: String = (project.findProperty("ALIYUN_SMS_TEMPLATE_CODE") as String?).orEmpty()
 
-// 云端账号与增量同步后端地址（留空时保持游客离线模式，联调 Render 后传入如 https://xxx.onrender.com）
-val cloudBaseUrl: String = (project.findProperty("CLOUD_BASE_URL") as String?).orEmpty()
+// 云端账号与增量同步后端地址（默认直连线上 Render 服务，亦可通过 Gradle 属性 CLOUD_BASE_URL 覆盖）
+val cloudBaseUrl: String = (project.findProperty("CLOUD_BASE_URL") as String?)
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: "https://readtrace-sync-server.onrender.com"
 
 // 国内首版上架合规开关：置为 false 时隐藏广场公开发布入口，仅保留本地/精选浏览
 val publicCommunityEnabled: Boolean =
