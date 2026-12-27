@@ -3,12 +3,16 @@ package com.example.readtrace.auth
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.util.Log
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.ByteBuffer
 
 /**
  * 策展人自定义头像管理器：
@@ -135,30 +139,57 @@ object CuratorAvatarManager {
         CuratorAccountManager.getInstance(appContext).notifyAvatarChanged()
     }
 
-    /** 读取相册图片 Uri → 纠正 EXIF 旋转 → 居中裁切正方形 → 缩放 256×256 → 压缩为 JPEG 字节数组 */
-    fun decodeAndCompressAvatar(context: Context, uri: Uri): ByteArray? {
-        val resolver = context.applicationContext.contentResolver
-        return runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                ?: return null
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    private const val MAX_SOURCE_BYTES = 16 * 1024 * 1024
+    private const val TAG = "CuratorAvatarManager"
 
-            val orientation = resolver.openInputStream(uri)?.use { stream ->
-                runCatching {
-                    ExifInterface(stream).getAttributeInt(
+    /** 读取相册图片 Uri → 单次读入内存（兼容 Android 16 Photo Picker）→ 纠正旋转 → 居中裁切 256×256 JPEG */
+    fun decodeAndCompressAvatar(context: Context, uri: Uri): ByteArray? {
+        val resolver = context.contentResolver
+        return runCatching {
+            val rawBytes = resolver.openInputStream(uri)?.use { stream ->
+                readBounded(stream, MAX_SOURCE_BYTES)
+            } ?: return null
+            if (rawBytes.isEmpty()) return null
+            decodeAndCompressBytes(rawBytes)
+        }.onFailure {
+            Log.w(TAG, "decodeAndCompressAvatar failed for $uri", it)
+        }.getOrNull()
+    }
+
+    /** 解码并裁切压缩原始图片字节数组（不依赖 Uri 重开，可单测覆盖完整链路） */
+    internal fun decodeAndCompressBytes(rawBytes: ByteArray): ByteArray? {
+        return runCatching {
+            if (rawBytes.isEmpty()) return null
+
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            // 注意：inJustDecodeBounds = true 时 decodeByteArray/decodeStream 契约恒返回 null，只能检查 outWidth/outHeight
+            BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+
+            val sampled: Bitmap
+            val orientation: Int
+            if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                orientation = runCatching {
+                    ExifInterface(ByteArrayInputStream(rawBytes)).getAttributeInt(
                         ExifInterface.TAG_ORIENTATION,
                         ExifInterface.ORIENTATION_NORMAL,
                     )
                 }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-            } ?: ExifInterface.ORIENTATION_NORMAL
 
-            val decodeOpts = BitmapFactory.Options().apply {
-                inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, AVATAR_SIZE_PX)
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, AVATAR_SIZE_PX)
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                sampled = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts)
+                    ?: return null
+            } else {
+                // 兼容 HEIC/AVIF 等 BitmapFactory 无法直接探测尺寸的格式（ImageDecoder 自动处理 EXIF 旋转）
+                orientation = ExifInterface.ORIENTATION_NORMAL
+                sampled = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(rawBytes))) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val sample = computeSampleSize(info.size.width, info.size.height, AVATAR_SIZE_PX)
+                    if (sample > 1) decoder.setTargetSampleSize(sample)
+                }
             }
-            val sampled = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
-                ?: return null
 
             val oriented = applyExifOrientation(sampled, orientation)
             if (oriented !== sampled) sampled.recycle()
@@ -180,7 +211,23 @@ object CuratorAvatarManager {
             } finally {
                 scaled.recycle()
             }
+        }.onFailure {
+            Log.w(TAG, "decodeAndCompressBytes failed", it)
         }.getOrNull()
+    }
+
+    private fun readBounded(stream: java.io.InputStream, maxBytes: Int): ByteArray? {
+        val out = ByteArrayOutputStream(minOf(64 * 1024, maxBytes))
+        val buf = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val n = stream.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > maxBytes) return null
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
 
     private fun compressJpegUnderLimit(bitmap: Bitmap, maxBytes: Int): ByteArray? {
