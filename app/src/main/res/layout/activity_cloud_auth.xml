@@ -184,22 +184,77 @@
                         android:background="?attr/rtAccentText" />
                 </LinearLayout>
 
-                <!-- 柔和状态与唤醒提示条 -->
-                <TextView
-                    android:id="@+id/tvCloudStatusBanner"
+                <!-- 柔和状态、冷启动进度与一键重试提示条 -->
+                <LinearLayout
+                    android:id="@+id/layoutCloudStatusBanner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="14dp"
                     android:background="@drawable/bg_auth_banner"
-                    android:lineSpacingExtra="3dp"
+                    android:orientation="vertical"
                     android:paddingStart="14dp"
                     android:paddingTop="11dp"
-                    android:paddingEnd="14dp"
+                    android:paddingEnd="12dp"
                     android:paddingBottom="11dp"
-                    android:text=""
-                    android:textColor="?attr/rtInk"
-                    android:textSize="12.5sp"
-                    android:visibility="gone" />
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ProgressBar
+                            android:id="@+id/pbCloudWakeProgress"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="9dp"
+                            android:indeterminate="true"
+                            android:indeterminateTint="?attr/rtAccentText"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvCloudStatusBanner"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:lineSpacingExtra="3dp"
+                            android:text=""
+                            android:textColor="?attr/rtInk"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/btnCloudBannerRetry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingStart="8dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="4dp"
+                            android:paddingBottom="4dp"
+                            android:text="重试"
+                            android:textColor="?attr/rtAccentText"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/pbCloudWakeBar"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="3dp"
+                        android:layout_marginTop="9dp"
+                        android:max="65"
+                        android:progress="0"
+                        android:progressBackgroundTint="?attr/rtDivider"
+                        android:progressTint="?attr/rtAccentText"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <!-- 未登录主卡：单层轻盈纸面，去掉灰轨道套娃与大黑块 -->
                 <LinearLayout

@@ -17,6 +17,7 @@ import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -70,7 +71,11 @@ class CloudAuthActivity : AppCompatActivity() {
     private lateinit var authSealStamp: SealStampView
     private lateinit var tvCloudCardTitle: TextView
     private lateinit var tvCloudCardSubtitle: TextView
+    private lateinit var layoutCloudStatusBanner: View
+    private lateinit var pbCloudWakeProgress: ProgressBar
+    private lateinit var pbCloudWakeBar: ProgressBar
     private lateinit var tvCloudStatusBanner: TextView
+    private lateinit var btnCloudBannerRetry: TextView
     private lateinit var layoutAuthFooter: View
 
     // 未登录视图
@@ -145,7 +150,13 @@ class CloudAuthActivity : AppCompatActivity() {
     private var activeTab: Int = TAB_PASSWORD
     private var selectedAvatarKey: String = "default_yue"
     private var connSheet: BottomSheetDialog? = null
-    private var lastHealthOk: Boolean? = null
+    private var connState: ConnState = ConnState.UNCONFIGURED
+    private var prewarmGen: Int = 0
+    private var prewarmStartMs: Long = 0L
+    private var prewarmTickRunnable: Runnable? = null
+    private var isAuthRequestInFlight: Boolean = false
+    private var activeRetryAction: (() -> Unit)? = null
+    private var lastBannerWasRetryableError: Boolean = false
 
     private val pickAvatarLauncher = registerForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -177,6 +188,7 @@ class CloudAuthActivity : AppCompatActivity() {
         CloudAuthManager.reconcileStaleCloudPass(this)
         renderState()
         restoreCooldownIfNeeded()
+        prewarmCloudIfConfigured()
     }
 
     private fun initViews() {
@@ -191,7 +203,11 @@ class CloudAuthActivity : AppCompatActivity() {
         authSealStamp = findViewById(R.id.authSealStamp)
         tvCloudCardTitle = findViewById(R.id.tvCloudCardTitle)
         tvCloudCardSubtitle = findViewById(R.id.tvCloudCardSubtitle)
+        layoutCloudStatusBanner = findViewById(R.id.layoutCloudStatusBanner)
+        pbCloudWakeProgress = findViewById(R.id.pbCloudWakeProgress)
+        pbCloudWakeBar = findViewById(R.id.pbCloudWakeBar)
         tvCloudStatusBanner = findViewById(R.id.tvCloudStatusBanner)
+        btnCloudBannerRetry = findViewById(R.id.btnCloudBannerRetry)
         layoutAuthFooter = findViewById(R.id.layoutAuthFooter)
 
         layoutCloudLoginSection = findViewById(R.id.layoutCloudLoginSection)
@@ -269,6 +285,7 @@ class CloudAuthActivity : AppCompatActivity() {
         btnCloudDeleteAccount = findViewById(R.id.btnCloudDeleteAccount)
 
         authSealStamp.bind("阅", SealStampView.Tier.BRONZE, unlocked = true)
+        connState = if (CloudAuthManager.isConfigured(this)) ConnState.CHECKING else ConnState.UNCONFIGURED
         updateConnSummary(CloudAuthManager.activeBaseUrl(this))
 
         val lastEmail = CloudAuthManager.lastInputEmail(this)
@@ -308,35 +325,12 @@ class CloudAuthActivity : AppCompatActivity() {
 
         btnToggleConnDrawer.setOnClickListener { showConnectionSheet() }
 
-        btnCloudSendOtp.setOnClickListener {
-            if (!ensureServerConfigured()) return@setOnClickListener
-            val email = etCloudEmail.text.toString().trim()
-            if (email.isEmpty() || !email.contains('@')) {
-                showBanner("请填写有效的邮箱地址", isError = true)
-                return@setOnClickListener
-            }
-            CloudAuthManager.saveLastInputEmail(this, email)
-            setActionEnabled(btnCloudSendOtp, false)
-            showBanner("正在发送验证码…", isError = false)
-            startWakeHintTimer()
-            CloudAuthManager.requestOtp(this, email) { result ->
-                stopWakeHintTimer()
-                if (isFinishing || isDestroyed) return@requestOtp
-                when (result) {
-                    is RemoteAuthProvider.Result.Success -> {
-                        layoutCloudOtpSection.visibility = View.VISIBLE
-                        cloudOtpInputView.clear()
-                        cloudOtpInputView.requestInputFocus()
-                        startCountdown(result.data.cooldownSeconds.toInt().coerceAtLeast(1))
-                        showBanner("验证码已发送至邮箱（5 分钟内有效）", isError = false)
-                    }
-                    is RemoteAuthProvider.Result.Failure -> {
-                        setActionEnabled(btnCloudSendOtp, true)
-                        showBanner("发送失败：${result.message}", isError = true)
-                    }
-                }
-            }
+        btnCloudBannerRetry.setOnClickListener {
+            val action = activeRetryAction ?: return@setOnClickListener
+            action()
         }
+
+        btnCloudSendOtp.setOnClickListener { performSendOtp() }
 
         cloudOtpInputView.onComplete = { code -> verifyOtp(code) }
         btnCloudVerifyLogin.setOnClickListener {
@@ -348,53 +342,9 @@ class CloudAuthActivity : AppCompatActivity() {
             verifyOtp(code)
         }
 
-        btnCloudPwLogin.setOnClickListener {
-            if (!ensureServerConfigured()) return@setOnClickListener
-            val email = etPwEmail.text.toString().trim()
-            val password = etPwPassword.text.toString()
-            if (!email.contains('@') || password.isEmpty()) {
-                showBanner("请填写邮箱和登录密码", isError = true)
-                return@setOnClickListener
-            }
-            CloudAuthManager.saveLastInputEmail(this, email)
-            setActionEnabled(btnCloudPwLogin, false)
-            showBanner("正在登录…", isError = false)
-            startWakeHintTimer()
-            CloudAuthManager.loginWithPassword(this, email, password) { result ->
-                stopWakeHintTimer()
-                if (isFinishing || isDestroyed) return@loginWithPassword
-                setActionEnabled(btnCloudPwLogin, true)
-                when (result) {
-                    is RemoteAuthProvider.Result.Success -> onLoginSucceeded("密码登录成功，正在执行首次双向同步…")
-                    is RemoteAuthProvider.Result.Failure -> showBanner("登录失败：${result.message}", isError = true)
-                }
-            }
-        }
+        btnCloudPwLogin.setOnClickListener { performPasswordLogin() }
 
-        btnCloudRegister.setOnClickListener {
-            if (!ensureServerConfigured()) return@setOnClickListener
-            val invite = etRegInvite.text.toString().trim()
-            val nickname = etRegNickname.text.toString().trim().ifEmpty { null }
-            val email = etRegEmail.text.toString().trim()
-            val password = etRegPassword.text.toString()
-            if (invite.isEmpty() || !email.contains('@') || password.length < 8) {
-                showBanner("请填写邀请码、邮箱和至少 8 位密码", isError = true)
-                return@setOnClickListener
-            }
-            CloudAuthManager.saveLastInputEmail(this, email)
-            setActionEnabled(btnCloudRegister, false)
-            showBanner("正在创建账号…", isError = false)
-            startWakeHintTimer()
-            CloudAuthManager.registerWithPassword(this, email, password, invite, nickname) { result ->
-                stopWakeHintTimer()
-                if (isFinishing || isDestroyed) return@registerWithPassword
-                setActionEnabled(btnCloudRegister, true)
-                when (result) {
-                    is RemoteAuthProvider.Result.Success -> onLoginSucceeded("账号创建成功，正在同步数据…")
-                    is RemoteAuthProvider.Result.Failure -> showBanner("注册失败：${result.message}", isError = true)
-                }
-            }
-        }
+        btnCloudRegister.setOnClickListener { performRegister() }
 
         btnCloudSyncNow.setOnClickListener {
             if (!ensureServerConfigured()) return@setOnClickListener
@@ -546,7 +496,7 @@ class CloudAuthActivity : AppCompatActivity() {
             TAB_REGISTER -> "凭内测邀请码创建个人云端账号"
             else -> "与电脑端静谧同步藏库与随想"
         }
-        tvCloudStatusBanner.visibility = View.GONE
+        if (!isAuthRequestInFlight) hideBanner()
     }
 
     private fun showConnectionSheet(initialError: String? = null) {
@@ -593,25 +543,33 @@ class CloudAuthActivity : AppCompatActivity() {
                 return false
             }
             val nextUrl = CloudAuthManager.activeBaseUrl(this)
-            lastHealthOk = null
-            updateConnSummary(nextUrl)
-            if (prevUrl.isNotEmpty() && !CloudAuthManager.isSameServerUrl(prevUrl, nextUrl)) {
+            val changed = prevUrl.isNotEmpty() && !CloudAuthManager.isSameServerUrl(prevUrl, nextUrl)
+            if (changed) {
+                connState = if (nextUrl.isBlank()) ConnState.UNCONFIGURED else ConnState.CHECKING
+                updateConnSummary(nextUrl)
                 renderState()
                 showBanner("已切换云端地址，请使用该服务的账号重新登录", isError = false)
+                prewarmCloudIfConfigured()
+            } else {
+                updateConnSummary(nextUrl)
             }
             return true
         }
 
         btnWake.setOnClickListener {
             if (!applyUrlInput()) return@setOnClickListener
+            val gen = ++prewarmGen
+            stopPrewarmTicker()
+            connState = ConnState.CHECKING
+            updateConnSummary(CloudAuthManager.activeBaseUrl(this))
             setActionEnabled(btnWake, false)
             tvStatus.visibility = View.VISIBLE
             tvStatus.setTextColor(ThemeHelper.resolveColor(this, R.attr.rtMuted))
             tvStatus.text = "正在检测 / 唤醒云端服务…"
             CloudAuthManager.healthCheck(this) { ok, msg, elapsedMs ->
-                if (isFinishing || isDestroyed) return@healthCheck
+                if (isFinishing || isDestroyed || gen != prewarmGen) return@healthCheck
                 setActionEnabled(btnWake, true)
-                lastHealthOk = ok
+                connState = if (ok) ConnState.ONLINE else ConnState.OFFLINE
                 updateConnSummary(CloudAuthManager.activeBaseUrl(this))
                 val sec = String.format(Locale.getDefault(), "%.1f", elapsedMs / 1000.0)
                 tvStatus.text = if (ok) "$msg · 耗时 ${sec}s" else msg
@@ -646,22 +604,182 @@ class CloudAuthActivity : AppCompatActivity() {
         return true
     }
 
-    private fun updateConnSummary(url: String) {
+    private fun updateConnSummary(url: String, elapsedSec: Int? = null) {
+        val effectiveState = if (url.isBlank()) ConnState.UNCONFIGURED else connState
         val isDark = ThemeHelper.isDarkMode(this)
-        val dotColor = when {
-            url.isBlank() -> if (isDark) 0xFFD4A054.toInt() else 0xFFC0862E.toInt()
-            lastHealthOk == false -> ContextCompat.getColor(this, R.color.readtrace_danger)
-            lastHealthOk == true -> if (isDark) 0xFF63B3A3.toInt() else 0xFF2E6A5E.toInt()
-            else -> if (isDark) 0xFF63B3A3.toInt() else 0xFF3A7B5C.toInt()
+        val dotColor = when (effectiveState) {
+            ConnState.UNCONFIGURED, ConnState.CHECKING -> if (isDark) 0xFFD4A054.toInt() else 0xFFC0862E.toInt()
+            ConnState.OFFLINE -> ContextCompat.getColor(this, R.color.readtrace_danger)
+            ConnState.ONLINE -> if (isDark) 0xFF63B3A3.toInt() else 0xFF2E6A5E.toInt()
         }
         vConnStatusDot.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(dotColor)
         }
-        tvCloudConnSummary.text = when {
-            !BuildConfig.DEBUG && url.isNotBlank() -> if (lastHealthOk == false) "连接异常" else "云端服务"
-            url.isBlank() -> "配置后端"
-            else -> url.removePrefix("https://").removePrefix("http://")
+        tvCloudConnSummary.text = resolveConnStateLabel(effectiveState, url, BuildConfig.DEBUG, elapsedSec)
+    }
+
+    private fun prewarmCloudIfConfigured() {
+        val url = CloudAuthManager.activeBaseUrl(this)
+        if (url.isBlank()) {
+            connState = ConnState.UNCONFIGURED
+            updateConnSummary(url)
+            return
+        }
+        val gen = ++prewarmGen
+        stopPrewarmTicker()
+        connState = ConnState.CHECKING
+        prewarmStartMs = System.currentTimeMillis()
+        updateConnSummary(url)
+
+        val ticker = object : Runnable {
+            override fun run() {
+                if (isFinishing || isDestroyed || gen != prewarmGen || connState != ConnState.CHECKING) return
+                val sec = wakeProgressSeconds(System.currentTimeMillis() - prewarmStartMs)
+                updateConnSummary(CloudAuthManager.activeBaseUrl(this@CloudAuthActivity), elapsedSec = sec)
+                handler.postDelayed(this, 1000L)
+            }
+        }
+        prewarmTickRunnable = ticker
+        handler.postDelayed(ticker, 3000L)
+
+        CloudAuthManager.healthCheck(this) { ok, _, _ ->
+            if (isFinishing || isDestroyed || gen != prewarmGen) return@healthCheck
+            stopPrewarmTicker()
+            connState = if (ok) ConnState.ONLINE else ConnState.OFFLINE
+            updateConnSummary(CloudAuthManager.activeBaseUrl(this))
+            if (ok && lastBannerWasRetryableError && !isAuthRequestInFlight) {
+                showBanner("云端服务已唤醒，可以继续操作了", isError = false)
+            }
+        }
+    }
+
+    private fun stopPrewarmTicker() {
+        prewarmTickRunnable?.let { handler.removeCallbacks(it) }
+        prewarmTickRunnable = null
+    }
+
+    private fun markServerResult(errorCode: String?, errorMessage: String?) {
+        connState = if (errorCode == null && errorMessage == null) {
+            ConnState.ONLINE
+        } else if (isRetryableCloudError(errorCode, errorMessage)) {
+            ConnState.OFFLINE
+        } else {
+            ConnState.ONLINE
+        }
+        updateConnSummary(CloudAuthManager.activeBaseUrl(this))
+    }
+
+    private fun performSendOtp() {
+        if (!ensureServerConfigured()) return
+        val email = etCloudEmail.text.toString().trim()
+        if (email.isEmpty() || !email.contains('@')) {
+            showBanner("请填写有效的邮箱地址", isError = true)
+            return
+        }
+        CloudAuthManager.saveLastInputEmail(this, email)
+        isAuthRequestInFlight = true
+        setActionEnabled(btnCloudSendOtp, false)
+        showBanner("正在发送验证码…", isError = false, showProgress = true)
+        startWakeHintTimer()
+        CloudAuthManager.requestOtp(this, email) { result ->
+            isAuthRequestInFlight = false
+            stopWakeHintTimer()
+            if (isFinishing || isDestroyed) return@requestOtp
+            when (result) {
+                is RemoteAuthProvider.Result.Success -> {
+                    markServerResult(null, null)
+                    layoutCloudOtpSection.visibility = View.VISIBLE
+                    cloudOtpInputView.clear()
+                    cloudOtpInputView.requestInputFocus()
+                    startCountdown(result.data.cooldownSeconds.toInt().coerceAtLeast(1))
+                    showBanner("验证码已发送至邮箱（5 分钟内有效）", isError = false)
+                }
+                is RemoteAuthProvider.Result.Failure -> {
+                    setActionEnabled(btnCloudSendOtp, true)
+                    markServerResult(result.errorCode, result.message)
+                    val retry = if (isRetryableCloudError(result.errorCode, result.message)) {
+                        { performSendOtp() }
+                    } else {
+                        null
+                    }
+                    showBanner("发送失败：${result.message}", isError = true, onRetry = retry)
+                }
+            }
+        }
+    }
+
+    private fun performPasswordLogin() {
+        if (!ensureServerConfigured()) return
+        val email = etPwEmail.text.toString().trim()
+        val password = etPwPassword.text.toString()
+        if (!email.contains('@') || password.isEmpty()) {
+            showBanner("请填写邮箱和登录密码", isError = true)
+            return
+        }
+        CloudAuthManager.saveLastInputEmail(this, email)
+        isAuthRequestInFlight = true
+        setActionEnabled(btnCloudPwLogin, false)
+        showBanner("正在登录…", isError = false, showProgress = true)
+        startWakeHintTimer()
+        CloudAuthManager.loginWithPassword(this, email, password) { result ->
+            isAuthRequestInFlight = false
+            stopWakeHintTimer()
+            if (isFinishing || isDestroyed) return@loginWithPassword
+            setActionEnabled(btnCloudPwLogin, true)
+            when (result) {
+                is RemoteAuthProvider.Result.Success -> {
+                    markServerResult(null, null)
+                    onLoginSucceeded("密码登录成功，正在执行首次双向同步…")
+                }
+                is RemoteAuthProvider.Result.Failure -> {
+                    markServerResult(result.errorCode, result.message)
+                    val retry = if (isRetryableCloudError(result.errorCode, result.message)) {
+                        { performPasswordLogin() }
+                    } else {
+                        null
+                    }
+                    showBanner("登录失败：${result.message}", isError = true, onRetry = retry)
+                }
+            }
+        }
+    }
+
+    private fun performRegister() {
+        if (!ensureServerConfigured()) return
+        val invite = etRegInvite.text.toString().trim()
+        val nickname = etRegNickname.text.toString().trim().ifEmpty { null }
+        val email = etRegEmail.text.toString().trim()
+        val password = etRegPassword.text.toString()
+        if (invite.isEmpty() || !email.contains('@') || password.length < 8) {
+            showBanner("请填写邀请码、邮箱和至少 8 位密码", isError = true)
+            return
+        }
+        CloudAuthManager.saveLastInputEmail(this, email)
+        isAuthRequestInFlight = true
+        setActionEnabled(btnCloudRegister, false)
+        showBanner("正在创建账号…", isError = false, showProgress = true)
+        startWakeHintTimer()
+        CloudAuthManager.registerWithPassword(this, email, password, invite, nickname) { result ->
+            isAuthRequestInFlight = false
+            stopWakeHintTimer()
+            if (isFinishing || isDestroyed) return@registerWithPassword
+            setActionEnabled(btnCloudRegister, true)
+            when (result) {
+                is RemoteAuthProvider.Result.Success -> {
+                    markServerResult(null, null)
+                    onLoginSucceeded("账号创建成功，正在同步数据…")
+                }
+                is RemoteAuthProvider.Result.Failure -> {
+                    markServerResult(result.errorCode, result.message)
+                    val retry = if (isRetryableCloudError(result.errorCode, result.message)) {
+                        { performRegister() }
+                    } else {
+                        null
+                    }
+                    showBanner("注册失败：${result.message}", isError = true, onRetry = retry)
+                }
+            }
         }
     }
 
@@ -693,19 +811,30 @@ class CloudAuthActivity : AppCompatActivity() {
             return
         }
         CloudAuthManager.saveLastInputEmail(this, email)
+        isAuthRequestInFlight = true
         setActionEnabled(btnCloudVerifyLogin, false)
-        showBanner("正在验证并登录…", isError = false)
+        showBanner("正在验证并登录…", isError = false, showProgress = true)
         startWakeHintTimer()
         CloudAuthManager.verifyOtp(this, email, code) { result ->
+            isAuthRequestInFlight = false
             stopWakeHintTimer()
             if (isFinishing || isDestroyed) return@verifyOtp
             setActionEnabled(btnCloudVerifyLogin, true)
             when (result) {
-                is RemoteAuthProvider.Result.Success -> onLoginSucceeded("登录成功，正在执行首次双向同步…")
+                is RemoteAuthProvider.Result.Success -> {
+                    markServerResult(null, null)
+                    onLoginSucceeded("登录成功，正在执行首次双向同步…")
+                }
                 is RemoteAuthProvider.Result.Failure -> {
+                    markServerResult(result.errorCode, result.message)
                     cloudOtpInputView.flashError()
                     cloudOtpInputView.clear()
-                    showBanner("验证失败：${result.message}", isError = true)
+                    val retry = if (isRetryableCloudError(result.errorCode, result.message)) {
+                        { verifyOtp(code) }
+                    } else {
+                        null
+                    }
+                    showBanner("验证失败：${result.message}", isError = true, onRetry = retry)
                 }
             }
         }
@@ -715,20 +844,28 @@ class CloudAuthActivity : AppCompatActivity() {
         HapticFeedbackEngine.stampImpact(this)
         setResult(Activity.RESULT_OK)
         renderState()
-        showBanner(msg, isError = false)
+        showBanner(msg, isError = false, showProgress = true)
         triggerSync()
     }
 
     private fun triggerSync() {
+        isAuthRequestInFlight = true
         setActionEnabled(btnCloudSyncNow, false)
         btnCloudSyncNow.text = "同步中…"
         startWakeHintTimer("正在双向同步藏库至云端（首次全量可能需数十秒")
         CloudSyncEngine.performSync(this) { result ->
+            isAuthRequestInFlight = false
             stopWakeHintTimer()
             if (isFinishing || isDestroyed) return@performSync
             setActionEnabled(btnCloudSyncNow, true)
             btnCloudSyncNow.text = "立即双向同步"
-            showBanner(result.message, isError = !result.success)
+            val retryable = !result.success && isRetryableCloudError(null, result.message)
+            if (result.success) {
+                markServerResult(null, null)
+            } else if (retryable) {
+                markServerResult("NETWORK_ERROR", result.message)
+            }
+            showBanner(result.message, isError = !result.success, onRetry = if (retryable) ({ triggerSync() }) else null)
             renderState()
         }
     }
@@ -987,8 +1124,13 @@ class CloudAuthActivity : AppCompatActivity() {
         val runnable = object : Runnable {
             override fun run() {
                 if (isFinishing || isDestroyed) return
-                val sec = ((System.currentTimeMillis() - slowStartMs) / 1000L).coerceAtLeast(1L)
-                showBanner("$prefix，已等待 ${sec}s），请稍候…", isError = false)
+                val sec = wakeProgressSeconds(System.currentTimeMillis() - slowStartMs)
+                showBanner(
+                    "$prefix，已等待 ${sec}s / ${WAKE_TIMEOUT_SECONDS}s），请稍候…",
+                    isError = false,
+                    showProgress = true,
+                    progressSec = sec,
+                )
                 handler.postDelayed(this, 1000L)
             }
         }
@@ -1022,8 +1164,34 @@ class CloudAuthActivity : AppCompatActivity() {
         if (remain > 0) startCountdown(remain)
     }
 
-    private fun showBanner(message: String, isError: Boolean) {
-        tvCloudStatusBanner.visibility = View.VISIBLE
+    private fun hideBanner() {
+        activeRetryAction = null
+        lastBannerWasRetryableError = false
+        pbCloudWakeProgress.visibility = View.GONE
+        pbCloudWakeBar.visibility = View.GONE
+        btnCloudBannerRetry.visibility = View.GONE
+        layoutCloudStatusBanner.visibility = View.GONE
+    }
+
+    private fun showBanner(
+        message: String,
+        isError: Boolean,
+        showProgress: Boolean = false,
+        progressSec: Int? = null,
+        onRetry: (() -> Unit)? = null,
+    ) {
+        activeRetryAction = onRetry
+        lastBannerWasRetryableError = isError && onRetry != null
+        layoutCloudStatusBanner.visibility = View.VISIBLE
+        pbCloudWakeProgress.visibility = if (showProgress) View.VISIBLE else View.GONE
+        if (progressSec != null) {
+            pbCloudWakeBar.visibility = View.VISIBLE
+            pbCloudWakeBar.max = WAKE_TIMEOUT_SECONDS
+            pbCloudWakeBar.progress = progressSec.coerceIn(0, WAKE_TIMEOUT_SECONDS)
+        } else {
+            pbCloudWakeBar.visibility = View.GONE
+        }
+        btnCloudBannerRetry.visibility = if (onRetry != null) View.VISIBLE else View.GONE
         tvCloudStatusBanner.text = message
         val color = if (isError) {
             ContextCompat.getColor(this, R.color.readtrace_danger)
@@ -1105,15 +1273,59 @@ class CloudAuthActivity : AppCompatActivity() {
     override fun onDestroy() {
         connSheet?.dismiss()
         connSheet = null
+        stopPrewarmTicker()
         stopWakeHintTimer()
         countdownTimer?.cancel()
         countdownTimer = null
         super.onDestroy()
     }
 
+    internal enum class ConnState {
+        UNCONFIGURED,
+        CHECKING,
+        ONLINE,
+        OFFLINE,
+    }
+
     companion object {
         private const val TAB_PASSWORD = 0
         private const val TAB_OTP = 1
         private const val TAB_REGISTER = 2
+        internal const val WAKE_TIMEOUT_SECONDS = 65
+
+        internal fun wakeProgressSeconds(elapsedMs: Long): Int =
+            (elapsedMs / 1000L).toInt().coerceIn(1, WAKE_TIMEOUT_SECONDS)
+
+        internal fun resolveConnStateLabel(
+            state: ConnState,
+            url: String,
+            isDebug: Boolean,
+            elapsedSec: Int? = null,
+        ): String {
+            if (url.isBlank() || state == ConnState.UNCONFIGURED) return "配置后端"
+            return when (state) {
+                ConnState.CHECKING -> if (elapsedSec != null && elapsedSec > 0) "唤醒中 ${elapsedSec}s" else "唤醒中…"
+                ConnState.OFFLINE -> if (isDebug) "连接异常" else "暂未连通"
+                ConnState.ONLINE -> if (isDebug) {
+                    url.removePrefix("https://").removePrefix("http://")
+                } else {
+                    "云端在线"
+                }
+                ConnState.UNCONFIGURED -> "配置后端"
+            }
+        }
+
+        internal fun isRetryableCloudError(errorCode: String?, message: String?): Boolean {
+            if (errorCode in setOf("NETWORK_ERROR", "HTTP_408", "HTTP_502", "HTTP_503", "HTTP_504")) {
+                return true
+            }
+            val msg = message.orEmpty()
+            return msg.contains("超时") ||
+                msg.contains("中断") ||
+                msg.contains("唤醒") ||
+                msg.contains("休眠") ||
+                msg.contains("暂无法连接") ||
+                msg.contains("无法解析")
+        }
     }
 }
