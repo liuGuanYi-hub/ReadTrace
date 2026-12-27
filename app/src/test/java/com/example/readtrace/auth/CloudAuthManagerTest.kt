@@ -1,0 +1,91 @@
+package com.example.readtrace.auth
+
+import android.app.Application
+import android.content.Context
+import com.example.readtrace.model.AuthStatus
+import com.example.readtrace.model.LoginType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class CloudAuthManagerTest {
+
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("readtrace_cloud_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("curator_account_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        CuratorAccountManager.getInstance(context).logout()
+    }
+
+    private fun seedStaleCloudPass(userId: String = "CLOUD-1") {
+        val manager = CuratorAccountManager.getInstance(context)
+        manager.login(
+            email = "demo@example.com",
+            nickname = "测试馆长",
+            loginType = LoginType.MANUAL,
+            curatorTitle = "云端同步账号",
+        ) { created ->
+            manager.updateAccount(created.copy(userId = userId))
+        }
+        CloudAuthManager.updateSyncStats(context, cursor = 2859L, summary = "ok", error = null, timestampMs = 123456L)
+    }
+
+    @Test
+    fun `isSameServerUrl ignores case and trailing slash`() {
+        assertTrue(CloudAuthManager.isSameServerUrl("https://Example.com/", "https://example.com"))
+        assertFalse(CloudAuthManager.isSameServerUrl("http://10.0.2.2:18080", "https://example.com"))
+    }
+
+    @Test
+    fun `reconcileStaleCloudPass resets orphaned CLOUD pass to guest and clears sync meta`() {
+        seedStaleCloudPass("CLOUD-1")
+        assertEquals(AuthStatus.AUTHENTICATED, CuratorAccountManager.getInstance(context).authStatus)
+        assertEquals(2859L, CloudAuthManager.lastCursor(context))
+
+        val cleaned = CloudAuthManager.reconcileStaleCloudPass(context)
+        assertTrue(cleaned)
+        assertEquals(AuthStatus.GUEST, CuratorAccountManager.getInstance(context).authStatus)
+        assertEquals(0L, CloudAuthManager.lastCursor(context))
+        assertEquals(0L, CloudAuthManager.lastSyncAt(context))
+    }
+
+    @Test
+    fun `reconcileStaleCloudPass preserves local non-cloud account`() {
+        val manager = CuratorAccountManager.getInstance(context)
+        manager.login(email = "local@example.com", nickname = "本地馆长", loginType = LoginType.MANUAL) { created ->
+            manager.updateAccount(created.copy(userId = "RT-1234-2026"))
+        }
+
+        val cleaned = CloudAuthManager.reconcileStaleCloudPass(context)
+        assertFalse(cleaned)
+        assertEquals(AuthStatus.AUTHENTICATED, manager.authStatus)
+        assertEquals("RT-1234-2026", manager.currentAccount?.userId)
+    }
+
+    @Test
+    fun `saveBaseUrlOverride clears stale cloud pass when switching to another server`() {
+        assertTrue(CloudAuthManager.saveBaseUrlOverride(context, "https://server-a.example.com"))
+        seedStaleCloudPass("CLOUD-1")
+
+        // 同一地址仅差斜杠：不误清
+        assertTrue(CloudAuthManager.saveBaseUrlOverride(context, "https://server-a.example.com/"))
+        assertEquals(AuthStatus.AUTHENTICATED, CuratorAccountManager.getInstance(context).authStatus)
+        assertEquals(2859L, CloudAuthManager.lastCursor(context))
+
+        // 切换不同地址：立即清理残留 CLOUD-* 通行卡与游标
+        assertTrue(CloudAuthManager.saveBaseUrlOverride(context, "https://server-b.example.com"))
+        assertEquals(AuthStatus.GUEST, CuratorAccountManager.getInstance(context).authStatus)
+        assertEquals(0L, CloudAuthManager.lastCursor(context))
+    }
+}

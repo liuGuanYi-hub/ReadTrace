@@ -174,6 +174,7 @@ class CloudAuthActivity : AppCompatActivity() {
         initViews()
         bindListeners()
         switchAuthTab(TAB_PASSWORD)
+        CloudAuthManager.reconcileStaleCloudPass(this)
         renderState()
         restoreCooldownIfNeeded()
     }
@@ -580,14 +581,20 @@ class CloudAuthActivity : AppCompatActivity() {
                 tvStatus.setTextColor(ContextCompat.getColor(this, R.color.readtrace_danger))
                 return false
             }
+            val prevUrl = CloudAuthManager.activeBaseUrl(this)
             if (!CloudAuthManager.saveBaseUrlOverride(this, raw)) {
                 tvStatus.visibility = View.VISIBLE
                 tvStatus.text = "正式包仅支持 https:// 地址（调试包可使用 http://）"
                 tvStatus.setTextColor(ContextCompat.getColor(this, R.color.readtrace_danger))
                 return false
             }
+            val nextUrl = CloudAuthManager.activeBaseUrl(this)
             lastHealthOk = null
-            updateConnSummary(CloudAuthManager.activeBaseUrl(this))
+            updateConnSummary(nextUrl)
+            if (prevUrl.isNotEmpty() && !CloudAuthManager.isSameServerUrl(prevUrl, nextUrl)) {
+                renderState()
+                showBanner("已切换云端地址，请使用该服务的账号重新登录", isError = false)
+            }
             return true
         }
 

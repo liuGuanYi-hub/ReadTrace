@@ -68,6 +68,7 @@ class CuratorProfileEditActivity : AppCompatActivity() {
         }
 
         accountManager = CuratorAccountManager.getInstance(this)
+        CloudAuthManager.reconcileStaleCloudPass(this)
 
         initViews()
         FloatingBack.install(this, lightInDayMode = true)

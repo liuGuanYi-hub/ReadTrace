@@ -149,6 +149,8 @@ class ProfileFragment : Fragment() {
         tvStatBadgeCount.text = "$unlockedCount/${badges.size}"
         profileBadgeSummary.text = "$unlockedCount / ${badges.size}"
 
+        // 先对账云端会话：若 Token 失效或已切服但通行卡仍残留 CLOUD-*，立即恢复访客态
+        com.example.readtrace.auth.CloudAuthManager.reconcileStaleCloudPass(ctx)
         // 渲染策展人通行卡与认证状态
         val account = accountManager.currentAccount ?: com.example.readtrace.model.CuratorAccount()
         val authStatus = accountManager.authStatus

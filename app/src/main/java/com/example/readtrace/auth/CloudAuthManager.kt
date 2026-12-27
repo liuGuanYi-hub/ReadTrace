@@ -60,21 +60,76 @@ object CloudAuthManager {
         return if (validScheme) trimmed else ""
     }
 
+    internal fun isSameServerUrl(a: String?, b: String?): Boolean {
+        val na = a?.trim()?.trimEnd('/').orEmpty().lowercase()
+        val nb = b?.trim()?.trimEnd('/').orEmpty().lowercase()
+        return na == nb
+    }
+
     fun activeBaseUrl(context: Context): String {
         val override = prefs(context).getString(KEY_BASE_URL, "").orEmpty().trim()
         return normalizeUrl(override.ifBlank { BuildConfig.CLOUD_BASE_URL })
     }
 
     fun saveBaseUrlOverride(context: Context, rawUrl: String): Boolean {
+        val appContext = context.applicationContext
+        val prevUrl = activeBaseUrl(appContext)
         val trimmed = rawUrl.trim().trimEnd('/')
         if (trimmed.isEmpty()) {
-            prefs(context).edit().remove(KEY_BASE_URL).apply()
+            prefs(appContext).edit().remove(KEY_BASE_URL).apply()
+            val nextUrl = activeBaseUrl(appContext)
+            if (prevUrl.isNotEmpty() && !isSameServerUrl(prevUrl, nextUrl)) {
+                invalidateSessionForServerChange(appContext)
+            }
             return true
         }
         val normalized = normalizeUrl(trimmed)
         if (normalized.isEmpty()) return false
-        prefs(context).edit().putString(KEY_BASE_URL, normalized).apply()
+        prefs(appContext).edit().putString(KEY_BASE_URL, normalized).apply()
+        if (prevUrl.isNotEmpty() && !isSameServerUrl(prevUrl, normalized)) {
+            invalidateSessionForServerChange(appContext)
+        }
         return true
+    }
+
+    /**
+     * 当云端 Token 缺失/失效但本地通行卡仍残留 `CLOUD-*` 账号状态时，
+     * 立即清理残留云端元数据并将通行卡恢复为访客态，杜绝假 `#CLOUD-1 / ● 已同步` 误导。
+     */
+    fun reconcileStaleCloudPass(context: Context): Boolean {
+        val appContext = context.applicationContext
+        if (isLoggedIn(appContext)) return false
+        val manager = CuratorAccountManager.getInstance(appContext)
+        val hasStalePass = manager.currentAccount?.userId?.startsWith("CLOUD-") == true
+        val hasStaleMeta = currentUserId(appContext).isNotBlank() ||
+            lastSyncAt(appContext) > 0L ||
+            lastCursor(appContext) > 0L ||
+            !lastSyncError(appContext).isNullOrBlank() ||
+            lastSyncSummary(appContext).isNotBlank()
+        if (!hasStalePass && !hasStaleMeta) return false
+        invalidateSessionForServerChange(appContext)
+        return true
+    }
+
+    private fun invalidateSessionForServerChange(context: Context) {
+        clearLocalCloudSession(context)
+        CloudSyncEngine.clearSyncState(context)
+        resetCloudPassIfBound(context)
+    }
+
+    private fun resetCloudPassIfBound(context: Context) {
+        val appContext = context.applicationContext
+        val action = {
+            val manager = CuratorAccountManager.getInstance(appContext)
+            if (manager.currentAccount?.userId?.startsWith("CLOUD-") == true) {
+                manager.logout()
+            }
+        }
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            action()
+        } else {
+            AppExecutors.onMain(action)
+        }
     }
 
     fun isConfigured(context: Context): Boolean = activeBaseUrl(context).isNotEmpty()
@@ -449,7 +504,7 @@ object CloudAuthManager {
             }
             is RemoteAuthProvider.Result.Failure -> {
                 if (isRefreshTokenInvalid(result.errorCode)) {
-                    clearLocalCloudSession(appContext)
+                    invalidateSessionForServerChange(appContext)
                 }
                 false
             }
@@ -462,15 +517,8 @@ object CloudAuthManager {
         val provider = RemoteAuthProviders.resolve(activeBaseUrl(appContext))
         AppExecutors.io.execute {
             if (token.isNotBlank()) runCatching { provider.logout(token) }
-            clearLocalCloudSession(appContext)
-            CloudSyncEngine.clearSyncState(appContext)
-            AppExecutors.onMain {
-                val manager = CuratorAccountManager.getInstance(appContext)
-                if (manager.currentAccount?.userId?.startsWith("CLOUD-") == true) {
-                    manager.logout()
-                }
-                onComplete()
-            }
+            invalidateSessionForServerChange(appContext)
+            AppExecutors.onMain { onComplete() }
         }
     }
 
@@ -480,15 +528,8 @@ object CloudAuthManager {
         AppExecutors.io.execute {
             val result = callWithRefresh(appContext) { token -> provider.deleteAccount(token) }
             if (result is RemoteAuthProvider.Result.Success) {
-                clearLocalCloudSession(appContext)
-                CloudSyncEngine.clearSyncState(appContext)
-                AppExecutors.onMain {
-                    val manager = CuratorAccountManager.getInstance(appContext)
-                    if (manager.currentAccount?.userId?.startsWith("CLOUD-") == true) {
-                        manager.logout()
-                    }
-                    onComplete(result)
-                }
+                invalidateSessionForServerChange(appContext)
+                AppExecutors.onMain { onComplete(result) }
             } else {
                 AppExecutors.onMain { onComplete(result) }
             }
