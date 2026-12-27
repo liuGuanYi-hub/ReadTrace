@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 class Phase1VisualFixesTest {
 
     @Test
-    fun `passport header shader resets paint alpha to 255`() {
+    fun `passport filled shader draws reset paint alpha to 255`() {
         val view = CulturalPassportView(RuntimeEnvironment.getApplication())
         view.setData(
             listOf(
@@ -36,6 +36,13 @@ class Phase1VisualFixesTest {
         val bitmap = Bitmap.createBitmap(1080, 1600, Bitmap.Config.ARGB_8888)
         val recordedShaderAlphas = mutableListOf<Int>()
         val canvas = object : Canvas(bitmap) {
+            override fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint) {
+                if (paint.shader != null && paint.style == Paint.Style.FILL) {
+                    recordedShaderAlphas += paint.alpha
+                }
+                super.drawRect(left, top, right, bottom, paint)
+            }
+
             override fun drawRoundRect(rect: RectF, rx: Float, ry: Float, paint: Paint) {
                 if (paint.shader != null && paint.style == Paint.Style.FILL) {
                     recordedShaderAlphas += paint.alpha
@@ -47,9 +54,9 @@ class Phase1VisualFixesTest {
         view.drawPassport(canvas, 1080f, 1600f, isExport = false)
         bitmap.recycle()
 
-        assertTrue("Expected passport header shader round rect to be drawn", recordedShaderAlphas.isNotEmpty())
+        assertTrue("Expected passport gradient fills to be drawn", recordedShaderAlphas.size >= 2)
         assertTrue(
-            "Passport header shader must draw at full opacity (255), actual=$recordedShaderAlphas",
+            "Passport gradient fills must draw at full opacity (255), actual=$recordedShaderAlphas",
             recordedShaderAlphas.all { it == 255 },
         )
     }
@@ -89,11 +96,24 @@ class Phase1VisualFixesTest {
         view.drawPassport(canvas, 1080f, 1600f, isExport = false)
         bitmap.recycle()
 
-        assertTrue("Expected passport stamp cards to be drawn", drawCount > 3)
+        assertTrue("Expected passport cover tiles to be drawn", drawCount >= 3)
         assertTrue(
-            "Passport stamp cards should sit upright without rotation/skew, but got $skewedDraws",
+            "Passport cover tiles should sit upright without rotation/skew, but got $skewedDraws",
             skewedDraws.isEmpty(),
         )
+    }
+
+    @Test
+    fun `passport initial tab respects game extra and borderless grid gives wide covers`() {
+        assertEquals(MediaType.GAME, CulturalPassportActivity.resolveInitialTab(MediaType.GAME.name))
+        assertEquals(MediaType.ANIME, CulturalPassportActivity.resolveInitialTab(MediaType.ANIME.name))
+        assertEquals(MediaType.ANIME, CulturalPassportActivity.resolveInitialTab(MediaType.BOOK.name))
+        assertEquals(MediaType.ANIME, CulturalPassportActivity.resolveInitialTab(null))
+
+        val view = CulturalPassportView(RuntimeEnvironment.getApplication())
+        val metrics = view.computeMetrics(1080f, 9, isExport = false)
+        assertTrue("Borderless 3-column cover width should exceed 26% of canvas width, actual=${metrics.coverW}", metrics.coverW > 1080f * 0.26f)
+        assertTrue("Passport export height must exceed screen preview height due to colophon", view.computeMetrics(1080f, 9, isExport = true).totalH > metrics.totalH)
     }
 
     @Test
