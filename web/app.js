@@ -70,6 +70,7 @@ if (!state.baseUrl || !String(state.baseUrl).trim()) {
   state.baseUrl = DEFAULT_CLOUD_BASE_URL;
 }
 let selectedBookSyncId = null;
+let displayedBookIds = [];
 let activeAuthTab = "otp";
 let selectedAvatarKey = session?.user?.avatarKey || "default_yue";
 let avatarObjectUrl = null;
@@ -680,6 +681,7 @@ function renderWorks() {
     return true;
   });
   const grid = $("worksGrid");
+  displayedBookIds = books.map((r) => r.syncId);
   if (!books.length) {
     grid.innerHTML = `<div class="muted" style="padding:20px 4px;">暂无匹配作品，点击上方「新增作品」或在手机端同步过来。</div>`;
     return;
@@ -708,12 +710,43 @@ function renderWorks() {
   });
   grid.querySelectorAll(".card").forEach((el) => {
     el.addEventListener("click", () => {
-      selectedBookSyncId = el.dataset.id;
-      renderWorks();
-      renderDetail(selectedBookSyncId);
-      $("detailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+      openBookDetail(el.dataset.id);
     });
   });
+}
+
+function updateSelectedCardHighlight() {
+  $("worksGrid").querySelectorAll(".card").forEach((card) => {
+    card.classList.toggle("selected", card.dataset.id === selectedBookSyncId);
+  });
+}
+
+function setDetailVisibility(open) {
+  $("detailPanel").classList.toggle("hidden", !open);
+  $("detailBackdrop").classList.toggle("hidden", !open);
+  $("workspaceSplit").classList.toggle("has-detail", open);
+}
+
+function openBookDetail(syncId, scrollCardIntoView = false) {
+  if (!syncId) return;
+  const changed = selectedBookSyncId !== syncId;
+  selectedBookSyncId = syncId;
+  updateSelectedCardHighlight();
+  renderDetail(syncId);
+  if (changed) {
+    $("detailPanel").scrollTop = 0;
+  }
+  if (scrollCardIntoView) {
+    const safeId = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(syncId) : syncId.replace(/"/g, '\\"');
+    const card = $("worksGrid").querySelector(`.card[data-id="${safeId}"]`);
+    card?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function closeBookDetail() {
+  selectedBookSyncId = null;
+  updateSelectedCardHighlight();
+  setDetailVisibility(false);
 }
 
 function formatDurationMs(ms) {
@@ -767,7 +800,10 @@ function buildMindprintSvg(mp) {
 function renderDetail(syncId) {
   const book = liveRecords("books").find((r) => r.syncId === syncId);
   const panel = $("detailPanel");
-  if (!book) { panel.classList.add("hidden"); return; }
+  if (!book) { setDetailVisibility(false); return; }
+  const idx = displayedBookIds.indexOf(syncId);
+  const prevId = idx > 0 ? displayedBookIds[idx - 1] : null;
+  const nextId = idx >= 0 && idx < displayedBookIds.length - 1 ? displayedBookIds[idx + 1] : null;
   const p = book.payload || {};
   const byBook = (et) => liveRecords(et).filter((item) => item.payload?.bookSyncId === syncId);
   const notes = byBook("notes");
@@ -787,8 +823,16 @@ function renderDetail(syncId) {
     ? `<span class="fav-badge">最爱 #${escapeHtml(favorite.rankOrder ?? 0)}${favorite.customTagline ? ` · ${escapeHtml(favorite.customTagline)}` : ""}</span>` : "";
   const totalMinutes = sessions.reduce((acc, s) => acc + Number(s.payload?.durationMinutes || 0), 0);
 
-  panel.classList.remove("hidden");
+  setDetailVisibility(true);
   panel.innerHTML = `
+    <div class="row-between" style="align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);">
+      <div class="detail-nav-group">
+        <button id="prevBookBtn" class="btn btn-ghost btn-sm" type="button"${prevId ? "" : " disabled"} title="上一部">‹ 上一部</button>
+        <button id="nextBookBtn" class="btn btn-ghost btn-sm" type="button"${nextId ? "" : " disabled"} title="下一部">下一部 ›</button>
+        ${idx >= 0 ? `<span class="muted" style="margin-left:4px;">${idx + 1} / ${displayedBookIds.length}</span>` : ""}
+      </div>
+      <button id="closeDetailBtn" class="btn btn-ghost btn-sm" type="button" title="关闭详情 (Esc)">关闭 ×</button>
+    </div>
     <div class="row-between" style="align-items:flex-start;">
       <div>
         <h3 style="margin:0;font-size:19px;">${escapeHtml(p.title || "未命名")}${favBadge}</h3>
@@ -883,6 +927,9 @@ function renderDetail(syncId) {
       </div>` : ""}
   `;
 
+  $("closeDetailBtn")?.addEventListener("click", closeBookDetail);
+  $("prevBookBtn")?.addEventListener("click", () => { if (prevId) openBookDetail(prevId, true); });
+  $("nextBookBtn")?.addEventListener("click", () => { if (nextId) openBookDetail(nextId, true); });
   $("toggleEditBookBtn").addEventListener("click", () => $("editWorkForm").classList.toggle("hidden"));
   $("cancelEditBookBtn").addEventListener("click", () => $("editWorkForm").classList.add("hidden"));
   $("editWorkForm").addEventListener("submit", async (e) => {
@@ -929,9 +976,8 @@ function renderDetail(syncId) {
     if (!confirm(`确认软删除《${p.title || "未命名"}》？该删除会同步到其他设备。`)) return;
     const now = Date.now();
     queueLocalChange({ entityType: "books", syncId: book.syncId, baseRev: book.rev || 0, updatedAtEpochMs: now, deletedAtEpochMs: now, payload: {} });
-    selectedBookSyncId = null;
+    closeBookDetail();
     renderWorks();
-    panel.classList.add("hidden");
     await syncNow();
   });
 
@@ -1262,9 +1308,8 @@ $("logoutBtn").addEventListener("click", async () => {
   saveSession(null);
   state = { baseUrl: state.baseUrl, cursor: 0, records: [], pending: [] };
   saveState();
-  selectedBookSyncId = null;
   closeAccountModal();
-  $("detailPanel").classList.add("hidden");
+  closeBookDetail();
   renderAuthGate();
 });
 
@@ -1276,9 +1321,8 @@ $("deleteAccBtn").addEventListener("click", async () => {
     saveSession(null);
     state = { baseUrl: state.baseUrl, cursor: 0, records: [], pending: [] };
     saveState();
-    selectedBookSyncId = null;
     closeAccountModal();
-    $("detailPanel").classList.add("hidden");
+    closeBookDetail();
     banner("云端账号与同步数据已清空");
     renderAuthGate();
   } catch (err) {
@@ -1341,6 +1385,12 @@ $("newNoteBtn").addEventListener("click", () => {
 });
 
 $("searchInput").addEventListener("input", renderWorks);
+$("detailBackdrop")?.addEventListener("click", closeBookDetail);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && selectedBookSyncId && $("accountModal").classList.contains("hidden")) {
+    closeBookDetail();
+  }
+});
 $("mediaFilter").addEventListener("change", renderWorks);
 $("themeBtn").addEventListener("click", () => {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";

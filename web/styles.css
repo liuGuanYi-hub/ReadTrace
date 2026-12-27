@@ -221,7 +221,7 @@ header {
 
 /* 主容器 */
 main {
-  max-width: 1120px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 24px 20px 72px;
 }
@@ -444,10 +444,35 @@ textarea { resize: vertical; min-height: 76px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 
+/* 主从分栏工作区：选中作品时详情固定在右侧（桌面端）/ 底部抽屉（窄屏），无需上下反复滚动 */
+.workspace-split { display: block; }
+.workspace-split.has-detail {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(420px, 480px);
+  gap: 18px;
+  align-items: start;
+}
+.detail-pane {
+  margin-bottom: 0;
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.detail-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.detail-backdrop {
+  display: none;
+}
+
 /* 作品卡片 */
 .card {
   background: var(--surface);
-  border: 1px solid var(--card-stroke);
+  border: 1.5px solid var(--card-stroke);
   border-radius: 18px;
   padding: 15px;
   cursor: pointer;
@@ -455,11 +480,15 @@ textarea { resize: vertical; min-height: 76px; }
   gap: 13px;
   align-items: flex-start;
   box-shadow: var(--shadow-sm);
-  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
 .card:hover { transform: translateY(-1px); border-color: var(--line); box-shadow: var(--shadow); }
-.card.selected { border-color: var(--accent); }
+.card.selected {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+  box-shadow: 0 0 0 3px var(--accent-tint), var(--shadow-sm);
+}
 
 .card-cover {
   width: 50px;
@@ -705,6 +734,33 @@ textarea { resize: vertical; min-height: 76px; }
   border-radius: 14px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
+}
+
+@media (max-width: 959px) {
+  .workspace-split.has-detail {
+    display: block;
+  }
+  .detail-pane {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 46;
+    max-height: 86vh;
+    border-radius: 24px 24px 0 0;
+    border-bottom: none;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.24);
+  }
+  .detail-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(15, 14, 13, 0.36);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
 }
 
 @media (max-width: 520px) {
