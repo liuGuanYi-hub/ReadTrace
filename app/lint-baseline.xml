@@ -30,9 +30,6 @@
     <issue id="InflateParams" message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout's root element)" errorLine1="        val view = layoutInflater.inflate(R.layout.dialog_book_hologram_peek, null)" errorLine2="                                                                              ~~~~">
         <location file="src/main/java/com/example/readtrace/MediaHubActivity.kt" line="562" column="79" />
     </issue>
-    <issue id="InflateParams" message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout's root element)" errorLine1="        val view = layoutInflater.inflate(R.layout.dialog_book_hologram_peek, null)" errorLine2="                                                                              ~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="207" column="79" />
-    </issue>
     <issue id="InflateParams" message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout's root element)" errorLine1="        val view = LayoutInflater.from(activity).inflate(R.layout.dialog_personalized_discovery_bottom_sheet, null)" errorLine2="                                                                                                              ~~~~">
         <location file="src/main/java/com/example/readtrace/ui/PersonalizedDiscoveryBottomSheet.kt" line="27" column="111" />
     </issue>
@@ -114,9 +111,6 @@
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#10141C` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#10141C&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_game_cartridge_poster.xml" line="7" column="5" />
     </issue>
-    <issue id="Overdraw" message="Possible overdraw: Root element paints background `#05070B` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#05070B&quot;&gt;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="6" column="5" />
-    </issue>
     <issue id="Overdraw" message="Possible overdraw: Root element paints background `#121113` with a theme that also paints a background (inferred theme is `@style/Theme.Readtrace`)" errorLine1="    android:background=&quot;#121113&quot;" errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_movie_ticket_poster.xml" line="7" column="5" />
     </issue>
@@ -155,9 +149,6 @@
     </issue>
     <issue id="UselessParent" message="This `ScrollView` layout or its `FrameLayout` parent is unnecessary; transfer the `background` attribute to the other view" errorLine1="    &lt;ScrollView" errorLine2="     ~~~~~~~~~~">
         <location file="src/main/res/layout/activity_curator_profile_edit.xml" line="8" column="6" />
-    </issue>
-    <issue id="UselessParent" message="This `LinearLayout` layout or its `LinearLayout` parent is unnecessary; transfer the `background` attribute to the other view" errorLine1="            &lt;LinearLayout" errorLine2="             ~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="141" column="14" />
     </issue>
     <issue id="UselessParent" message="This `ScrollView` layout or its `FrameLayout` parent is unnecessary; transfer the `background` attribute to the other view" errorLine1="    &lt;ScrollView" errorLine2="     ~~~~~~~~~~">
         <location file="src/main/res/layout/activity_phone_auth.xml" line="8" column="6" />
@@ -1041,42 +1032,6 @@
     <issue id="UseKtx" message="Use the KTX extension function `Canvas.withClip` instead?" errorLine1="            canvas.save()" errorLine2="            ~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/widget/HapticSwipeRatingBar.kt" line="217" column="13" />
     </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#20FFFFFF&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="53" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#20FFFFFF&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="53" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#40FFFFFF&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="63" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#40FFFFFF&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="63" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#804DEEEA&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="69" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#804DEEEA&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="69" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#4DEEEA&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="80" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        color = Color.parseColor(&quot;#4DEEEA&quot;)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="80" column="17" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="            intArrayOf(Color.parseColor(&quot;#4DEEEA&quot;), Color.parseColor(&quot;#FFE700&quot;))," errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="102" column="24" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="            intArrayOf(Color.parseColor(&quot;#4DEEEA&quot;), Color.parseColor(&quot;#FFE700&quot;))," errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="102" column="24" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="            intArrayOf(Color.parseColor(&quot;#4DEEEA&quot;), Color.parseColor(&quot;#FFE700&quot;))," errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="102" column="53" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="            intArrayOf(Color.parseColor(&quot;#4DEEEA&quot;), Color.parseColor(&quot;#FFE700&quot;))," errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="102" column="53" />
-    </issue>
     <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="    private val LABEL_DIM_COLOR = Color.parseColor(&quot;#A89F91&quot;)" errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/widget/HolographicRatingView.kt" line="50" column="35" />
     </issue>
@@ -1514,63 +1469,6 @@
     </issue>
     <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="            compareScoreTextPaint.color = Color.parseColor(&quot;#0284C7&quot;)" errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/widget/MindprintRadarView.kt" line="158" column="43" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `Int.toDrawable` instead?" errorLine1="        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))" errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="209" column="46" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="    private val SKY_TOP = Color.parseColor(&quot;#05070B&quot;)" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="102" column="27" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="    private val SKY_BOTTOM = Color.parseColor(&quot;#0C111C&quot;)" errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="103" column="30" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                    MediaType.BOOK -&gt; Color.parseColor(&quot;#4DEEEA&quot;)" errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="421" column="39" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                    MediaType.ANIME -&gt; Color.parseColor(&quot;#FF2A85&quot;)" errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="422" column="40" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                    MediaType.MOVIE -&gt; Color.parseColor(&quot;#FFE700&quot;)" errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="423" column="40" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                    MediaType.GAME -&gt; Color.parseColor(&quot;#74EE15&quot;)" errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="424" column="39" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                    MediaType.MUSIC -&gt; Color.parseColor(&quot;#F000FF&quot;)" errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="425" column="40" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                    textPaint.color = if (isSelected) Color.WHITE else Color.parseColor(&quot;#D5DFEE&quot;)" errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="443" column="72" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                    textPaint.color = if (isSelected) Color.WHITE else Color.parseColor(&quot;#D5DFEE&quot;)" errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="443" column="72" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX function `createBitmap` instead?" errorLine1="        val bmp = android.graphics.Bitmap.createBitmap(targetW, targetH, android.graphics.Bitmap.Config.ARGB_8888)" errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="461" column="19" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        paint.shader = LinearGradient(0f, 0f, 0f, targetH.toFloat(), Color.parseColor(&quot;#05070B&quot;), Color.parseColor(&quot;#0C111C&quot;), Shader.TileMode.CLAMP)" errorLine2="                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="465" column="70" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        paint.shader = LinearGradient(0f, 0f, 0f, targetH.toFloat(), Color.parseColor(&quot;#05070B&quot;), Color.parseColor(&quot;#0C111C&quot;), Shader.TileMode.CLAMP)" errorLine2="                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="465" column="70" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        paint.shader = LinearGradient(0f, 0f, 0f, targetH.toFloat(), Color.parseColor(&quot;#05070B&quot;), Color.parseColor(&quot;#0C111C&quot;), Shader.TileMode.CLAMP)" errorLine2="                                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="465" column="99" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        paint.shader = LinearGradient(0f, 0f, 0f, targetH.toFloat(), Color.parseColor(&quot;#05070B&quot;), Color.parseColor(&quot;#0C111C&quot;), Shader.TileMode.CLAMP)" errorLine2="                                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="465" column="99" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        textPaint.color = Color.parseColor(&quot;#4DEEEA&quot;)" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="486" column="27" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        textPaint.color = Color.parseColor(&quot;#4DEEEA&quot;)" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="486" column="27" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        textPaint.color = Color.parseColor(&quot;#8F9CAE&quot;)" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="492" column="27" />
-    </issue>
-    <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="        textPaint.color = Color.parseColor(&quot;#8F9CAE&quot;)" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="492" column="27" />
     </issue>
     <issue id="UseKtx" message="Use the KTX extension function `String.toColorInt` instead?" errorLine1="                setTextColor(if (isSelected) Color.WHITE else Color.parseColor(&quot;#E0D8C8&quot;))" errorLine2="                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/MovieTicketPosterActivity.kt" line="170" column="63" />
@@ -2517,14 +2415,8 @@
     <issue id="ClickableViewAccessibility" message="Custom view `HapticSwipeRatingBar` overrides `onTouchEvent` but not `performClick`" errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {" errorLine2="                 ~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/widget/HapticSwipeRatingBar.kt" line="249" column="18" />
     </issue>
-    <issue id="ClickableViewAccessibility" message="Custom view `HapticTickSlider` overrides `onTouchEvent` but not `performClick`" errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {" errorLine2="                 ~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/HapticTickSlider.kt" line="163" column="18" />
-    </issue>
     <issue id="ClickableViewAccessibility" message="Custom view `HolographicRatingView` overrides `onTouchEvent` but not `performClick`" errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {" errorLine2="                 ~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/widget/HolographicRatingView.kt" line="141" column="18" />
-    </issue>
-    <issue id="ClickableViewAccessibility" message="Custom view `MindprintTopologyView` overrides `onTouchEvent` but not `performClick`" errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {" errorLine2="                 ~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/widget/MindprintTopologyView.kt" line="212" column="18" />
     </issue>
     <issue id="ClickableViewAccessibility" message="Custom view `MovieTicketPosterView` overrides `onTouchEvent` but not `performClick`" errorLine1="    override fun onTouchEvent(event: MotionEvent): Boolean {" errorLine2="                 ~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/widget/MovieTicketPosterView.kt" line="692" column="18" />
@@ -2913,24 +2805,6 @@
     <issue id="SetTextI18n" message="Do not concatenate text displayed with `setText`. Use resource string with placeholders." errorLine1="        root.findViewById&lt;TextView&gt;(R.id.animeTimelineCountBadge)?.text = &quot;✨ ${allBooks.size} 部典藏&quot;" errorLine2="                                                                          ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/ui/fragment/MemoirFragment.kt" line="173" column="75" />
     </issue>
-    <issue id="SetTextI18n" message="Do not concatenate text displayed with `setText`. Use resource string with placeholders." errorLine1="        tvStatHighestPeak.text = &quot;8848m 《$peakTitle》&quot;" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="137" column="34" />
-    </issue>
-    <issue id="SetTextI18n" message="String literal in `setText` can not be translated. Use Android resources instead." errorLine1="        tvStatHighestPeak.text = &quot;8848m 《$peakTitle》&quot;" errorLine2="                                  ~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="137" column="35" />
-    </issue>
-    <issue id="SetTextI18n" message="Do not concatenate text displayed with `setText`. Use resource string with placeholders." errorLine1="        tvStatBeaconCount.text = &quot;${minOf(16, allBooks.size)} 座&quot;" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="138" column="34" />
-    </issue>
-    <issue id="SetTextI18n" message="Do not concatenate text displayed with `setText`. Use resource string with placeholders." errorLine1="            tvSliceLabel.text = &quot;🏔️ 精神海拔切片: ${meters}m&quot;" errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="158" column="33" />
-    </issue>
-    <issue id="SetTextI18n" message="Do not concatenate text displayed with `setText`. Use resource string with placeholders." errorLine1="        authorText.text = &quot;${book.category.orEmpty()} · ${book.author.orEmpty()}&quot;" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="227" column="27" />
-    </issue>
-    <issue id="SetTextI18n" message="Do not concatenate text displayed with `setText`. Use resource string with placeholders." errorLine1="        ratingText.text = &quot;★ ${book.rating ?: 5.0} · 精神海拔 ${altitudeMeters}m&quot;" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/example/readtrace/MindprintTopologyActivity.kt" line="230" column="27" />
-    </issue>
     <issue id="SetTextI18n" message="Do not concatenate text displayed with `setText`. Use resource string with placeholders." errorLine1="        tvTicketSummary.text = &quot;🎬 《${currentMovie!!.title}》· 电影透光票根&quot;" errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/java/com/example/readtrace/MovieTicketPosterActivity.kt" line="158" column="32" />
     </issue>
@@ -3266,21 +3140,6 @@
     </issue>
     <issue id="HardcodedText" message="Hardcoded string &quot;换个筛选条件看看，或点击右上角添加新作品&quot;, should use `@string` resource" errorLine1="                    android:text=&quot;换个筛选条件看看，或点击右上角添加新作品&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_media_hub.xml" line="379" column="21" />
-    </issue>
-    <issue id="HardcodedText" message="Hardcoded string &quot;导出长图&quot;, should use `@string` resource" errorLine1="                    android:contentDescription=&quot;导出长图&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="82" column="21" />
-    </issue>
-    <issue id="HardcodedText" message="Hardcoded string &quot;8848m&quot;, should use `@string` resource" errorLine1="                        android:text=&quot;8848m&quot;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="160" column="25" />
-    </issue>
-    <issue id="HardcodedText" message="Hardcoded string &quot;16 座&quot;, should use `@string` resource" errorLine1="                        android:text=&quot;16 座&quot;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="191" column="25" />
-    </issue>
-    <issue id="HardcodedText" message="Hardcoded string &quot;浪漫与哲思&quot;, should use `@string` resource" errorLine1="                        android:text=&quot;浪漫与哲思&quot;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="222" column="25" />
-    </issue>
-    <issue id="HardcodedText" message="Hardcoded string &quot;主导情绪大陆&quot;, should use `@string` resource" errorLine1="                        android:text=&quot;主导情绪大陆&quot;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/layout/activity_mindprint_topology.xml" line="230" column="25" />
     </issue>
     <issue id="HardcodedText" message="Hardcoded string &quot;返回&quot;, should use `@string` resource" errorLine1="                    android:contentDescription=&quot;返回&quot;" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/layout/activity_phone_auth.xml" line="32" column="21" />

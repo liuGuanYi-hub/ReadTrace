@@ -120,15 +120,8 @@
     <color name="studio_ink_muted_slate">#9AA6B8</color>
     <color name="studio_ink_subtle">#8E99AB</color>
 
-    <!-- 3D 心智拓扑深空色板 -->
+    <!-- 深空底色（待机禅意复用） -->
     <color name="topology_canvas">#05070B</color>
-    <color name="topology_ink">#F2F1EC</color>
-    <color name="topology_ink_soft">#D5DFEE</color>
-    <color name="topology_muted">#8F9CAE</color>
-    <color name="topology_divider">#22FFFFFF</color>
-    <color name="topology_accent_blue">#8FA8C2</color>
-    <color name="topology_accent_green">#7FB28C</color>
-    <color name="topology_accent_amber">#C49A6C</color>
 
     <!-- 金句海报宣纸画布专用色板 -->
     <color name="quote_poster_paper">#FAF8F5</color>

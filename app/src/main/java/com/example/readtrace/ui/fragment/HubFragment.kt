@@ -18,7 +18,6 @@ import com.example.readtrace.BookDetailActivity
 import com.example.readtrace.CulturalPassportActivity
 import com.example.readtrace.GameCartridgePosterActivity
 import com.example.readtrace.MediaTimelineScrollActivity
-import com.example.readtrace.MindprintTopologyActivity
 import com.example.readtrace.MovieTicketPosterActivity
 import com.example.readtrace.R
 import com.example.readtrace.ResonancePosterActivity
@@ -111,7 +110,6 @@ class HubFragment : Fragment() {
     private lateinit var capsuleVinylPlayer: View
     private lateinit var capsuleExLibris: View
     private lateinit var capsuleMediaTimeline: View
-    private lateinit var capsuleMindprintTopology: View
 
     // 时光深处的回响
     private lateinit var memoryPanel: View
@@ -354,7 +352,6 @@ class HubFragment : Fragment() {
         capsuleVinylPlayer = view.findViewById(R.id.capsuleVinylPlayer)
         capsuleExLibris = view.findViewById(R.id.capsuleExLibris)
         capsuleMediaTimeline = view.findViewById(R.id.capsuleMediaTimeline)
-        capsuleMindprintTopology = view.findViewById(R.id.capsuleMindprintTopology)
 
         // 📜 羊皮纸便签
         parchmentQuoteRibbon = view.findViewById(R.id.parchmentQuoteRibbon)
@@ -505,16 +502,13 @@ class HubFragment : Fragment() {
         capsuleMediaTimeline.setOnClickListener {
             startActivity(MediaTimelineScrollActivity.createIntent(requireContext()))
         }
-        capsuleMindprintTopology.setOnClickListener {
-            startActivity(Intent(requireContext(), MindprintTopologyActivity::class.java))
-        }
 
         // 弹簧阻尼微触觉反馈
         listOf(
             addBtn, importPresetBtn, backupBtn, trashBtn, themeToggleButton,
             heroBtnRead, heroBtnDetail,
             capsulePersonalizedDiscovery, capsuleStandByClock, capsuleVinylPlayer,
-            capsuleExLibris, capsuleMediaTimeline, capsuleMindprintTopology,
+            capsuleExLibris, capsuleMediaTimeline,
             btnRefreshParchmentQuote,
         ).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
