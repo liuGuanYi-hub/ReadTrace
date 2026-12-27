@@ -49,6 +49,7 @@ class MainActivity : AppCompatActivity() {
 
     private val fragments = mutableMapOf<Int, Fragment>()
     private var currentTabIndex = TAB_HUB
+    private var hasPositionedIndicator = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         com.example.readtrace.util.ThemeHelper.applyTheme(this)
@@ -71,7 +72,7 @@ class MainActivity : AppCompatActivity() {
         val targetTab = intent.getIntExtra(EXTRA_TAB_INDEX, -1)
         if (targetTab in 0..4) {
             currentTabIndex = targetTab
-            selectTab(targetTab)
+            selectTab(targetTab, force = true)
         } else if (savedInstanceState != null) {
             currentTabIndex = savedInstanceState.getInt(KEY_TAB_INDEX, TAB_HUB)
             for (i in 0..4) {
@@ -80,9 +81,9 @@ class MainActivity : AppCompatActivity() {
                     fragments[i] = f
                 }
             }
-            selectTab(currentTabIndex)
+            selectTab(currentTabIndex, force = true)
         } else {
-            selectTab(TAB_HUB)
+            selectTab(TAB_HUB, force = true)
         }
 
         // 🏛️ 极简画刊 · 人文微缩呼吸启动揭幕系统（冷启动展示，支持全屏瞬切跳过）
@@ -140,11 +141,11 @@ class MainActivity : AppCompatActivity() {
         tabMemoirIcon = findViewById(R.id.tabMemoirIcon)
         tabProfileIcon = findViewById(R.id.tabProfileIcon)
 
-        tabHub.setOnClickListener { selectTab(TAB_HUB) }
-        tabLibrary.setOnClickListener { selectTab(TAB_LIBRARY) }
-        tabPlaza.setOnClickListener { selectTab(TAB_PLAZA) }
-        tabMemoir.setOnClickListener { selectTab(TAB_MEMOIR) }
-        tabProfile.setOnClickListener { selectTab(TAB_PROFILE) }
+        tabHub.setOnClickListener { if (currentTabIndex != TAB_HUB) selectTab(TAB_HUB) }
+        tabLibrary.setOnClickListener { if (currentTabIndex != TAB_LIBRARY) selectTab(TAB_LIBRARY) }
+        tabPlaza.setOnClickListener { if (currentTabIndex != TAB_PLAZA) selectTab(TAB_PLAZA) }
+        tabMemoir.setOnClickListener { if (currentTabIndex != TAB_MEMOIR) selectTab(TAB_MEMOIR) }
+        tabProfile.setOnClickListener { if (currentTabIndex != TAB_PROFILE) selectTab(TAB_PROFILE) }
 
         listOf(tabHub, tabLibrary, tabPlaza, tabMemoir, tabProfile).forEach {
             ViewAnimationHelper.attachSpringTouch(it, 0.92f)
@@ -153,10 +154,16 @@ class MainActivity : AppCompatActivity() {
         navIndicator = findViewById(R.id.navIndicator)
         val bottomNavBarShell = findViewById<FluidSpotlightNavBar>(R.id.bottomNavBarShell)
         bottomNavBarShell?.onTabSelectedListener = { tabIndex ->
-            selectTab(tabIndex)
+            if (tabIndex != currentTabIndex) selectTab(tabIndex)
         }
 
-        // 布局完成后把指示胶囊定位到初始 Tab（不动画）
+        // 布局完成或尺寸变化后立即同步指示胶囊位置与宽度（首帧即显示，避免冷启动白字压白底）
+        findViewById<View>(R.id.bottomNavBar)?.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            val widthChanged = (right - left) != (oldRight - oldLeft)
+            if (widthChanged || !hasPositionedIndicator) {
+                moveNavIndicator(currentTabIndex, animate = false)
+            }
+        }
         tabHub.post { moveNavIndicator(currentTabIndex, animate = false) }
     }
 
@@ -170,30 +177,42 @@ class MainActivity : AppCompatActivity() {
             TAB_MEMOIR -> tabMemoir
             else -> tabProfile
         }
-        tab.post {
-            if (!::navIndicator.isInitialized) return@post
-            val lp = navIndicator.layoutParams as? FrameLayout.LayoutParams ?: return@post
-            val insetX = dp(3)
+        val applyPosition = {
+            val lp = navIndicator.layoutParams as? FrameLayout.LayoutParams
+            val insetX = dp(5)
             val targetWidth = tab.width - insetX * 2
-            if (targetWidth <= 0) return@post
-            if (lp.width != targetWidth) {
-                lp.width = targetWidth
-                navIndicator.layoutParams = lp
+            if (lp != null && targetWidth > 0) {
+                if (lp.width != targetWidth) {
+                    lp.width = targetWidth
+                    navIndicator.layoutParams = lp
+                }
+                // 计算 Tab 在导航外壳中的真实几何中心 X
+                val bottomNavBar = tab.parent as? View
+                val tabCenterXInShell = (bottomNavBar?.x ?: 0f) + tab.x + tab.width / 2f
+                // 让指示胶囊的几何中心与 Tab / 图标几何中心严格对齐，并减除 lp.leftMargin
+                val targetX = tabCenterXInShell - targetWidth / 2f - lp.leftMargin
+                if (animate && hasPositionedIndicator) {
+                    navIndicator.animate()
+                        .cancel()
+                    navIndicator.animate()
+                        .translationX(targetX)
+                        .setDuration(MotionTokens.Duration.EMPHASIS)
+                        // 指示胶囊吸附：一点克制的过冲让"吸附"有手感
+                        .setInterpolator(MotionTokens.Easing.EMPHASIS)
+                        .start()
+                } else {
+                    navIndicator.animate().cancel()
+                    navIndicator.translationX = targetX
+                }
+                hasPositionedIndicator = true
             }
-            // 计算 Tab 在导航外壳中的真实几何中心 X
-            val bottomNavBar = tab.parent as? View
-            val tabCenterXInShell = (bottomNavBar?.x ?: 0f) + tab.x + tab.width / 2f
-            // 让指示胶囊的几何中心与 Tab / 图标几何中心严格对齐，并减除 lp.leftMargin
-            val targetX = tabCenterXInShell - targetWidth / 2f - lp.leftMargin
-            if (animate) {
-                navIndicator.animate()
-                    .translationX(targetX)
-                    .setDuration(MotionTokens.Duration.EMPHASIS)
-                    // 指示胶囊吸附：一点克制的过冲让"吸附"有手感
-                    .setInterpolator(MotionTokens.Easing.EMPHASIS)
-                    .start()
-            } else {
-                navIndicator.translationX = targetX
+        }
+        if (tab.width > 0) {
+            applyPosition()
+        } else {
+            tab.post {
+                if (!::navIndicator.isInitialized) return@post
+                applyPosition()
             }
         }
     }
@@ -214,7 +233,13 @@ class MainActivity : AppCompatActivity() {
         libraryFragment?.applyOverviewFilter(status, expandFilterDrawer)
     }
 
-    private fun selectTab(index: Int) {
+    private fun selectTab(index: Int, force: Boolean = false) {
+        val existingTarget = fragments[index] ?: supportFragmentManager.findFragmentByTag("tag_tab_$index")
+        // 已停留在当前可见 Tab 时直接忽略，避免重复触发显示/隐藏与淡入刷新闪动
+        if (!force && index == currentTabIndex && existingTarget != null && existingTarget.isAdded && !existingTarget.isHidden) {
+            return
+        }
+
         val transaction = supportFragmentManager.beginTransaction()
 
         // 1. 隐藏所有非目标 Tab Fragment，杜绝任何页面穿透叠影
@@ -297,15 +322,18 @@ class MainActivity : AppCompatActivity() {
             TabItem(tabProfile, tabProfileIcon, tabProfileLabel, TAB_PROFILE),
         )
 
-        val activeColor = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText)
+        val activeColor = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent)
         val mutedColor = com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtMuted)
 
         tabViews.forEach { tab ->
             val isSelected = tab.index == selectedIndex
             val color = if (isSelected) activeColor else mutedColor
+            tab.layout.isSelected = isSelected
             tab.layout.setBackgroundResource(0)
             tab.label.setTextColor(color)
             tab.label.typeface = if (isSelected) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            tab.label.alpha = if (isSelected) 1f else 0.78f
+            tab.icon.alpha = if (isSelected) 1f else 0.78f
             ImageViewCompat.setImageTintList(tab.icon, ColorStateList.valueOf(color))
         }
     }
