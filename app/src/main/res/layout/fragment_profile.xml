@@ -882,7 +882,7 @@
                     android:fontFeatureSettings="tnum"
                     android:textColor="?attr/rtMuted"
                     android:textSize="13sp"
-                    tools:text="v1.0.18" />
+                    tools:text="v1.0.19" />
 
                 <ImageView
                     android:layout_width="16dp"
@@ -959,7 +959,7 @@
             android:letterSpacing="0.04"
             android:textColor="?attr/rtMuted"
             android:textSize="11.5sp"
-            tools:text="阅痕 ReadTrace v1.0.18" />
+            tools:text="阅痕 ReadTrace v1.0.19" />
 
     </LinearLayout>
 </ScrollView>

@@ -15,9 +15,20 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
-            versionName = "v1.0.18",
+            versionName = "v1.0.19",
             releaseDate = "2026-12-27",
             isLatest = true,
+            tagTitle = "无框画刊护照、清理地形图与登录预热",
+            highlights = listOf(
+                "作品护照重做为全出血无框画刊排版，适配日夜多套主题并去掉白边与逐卡彩框套娃，修复从游戏详情页打开时的初始 Tab 路由",
+                "彻底移除 3D 情绪地形图页面、入口胶囊、HapticTickSlider 及冗余色值与 Lint 基线残留",
+                "云端登录页进页静默预热 /health，右上角状态点实时反映唤醒中 / 在线 / 离线状态，补齐冷启动进度条与一键重试",
+            ),
+        ),
+        ChangelogVersion(
+            versionName = "v1.0.18",
+            releaseDate = "2026-12-27",
+            isLatest = false,
             tagTitle = "自选本地封面跨端同步",
             highlights = listOf(
                 "手机相册自选封面同步时自动压缩（≤480×720 / 256 KB）并按内容寻址上传云端（rtcover://）",
