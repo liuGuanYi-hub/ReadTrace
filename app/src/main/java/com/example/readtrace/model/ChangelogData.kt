@@ -15,9 +15,20 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
-            versionName = "v1.0.17",
+            versionName = "v1.0.18",
             releaseDate = "2026-12-27",
             isLatest = true,
+            tagTitle = "自选本地封面跨端同步",
+            highlights = listOf(
+                "手机相册自选封面同步时自动压缩（≤480×720 / 256 KB）并按内容寻址上传云端（rtcover://）",
+                "多端与 Web 工作台支持鉴权拉取并缓存自选封面，本机拉回同一封面保留原高清本地图",
+                "服务端新增 V5 user_book_covers 表，严格按账号隔离并限制单账号配额（200 张 / 25 MB），注销时级联清理",
+            ),
+        ),
+        ChangelogVersion(
+            versionName = "v1.0.17",
+            releaseDate = "2026-12-27",
+            isLatest = false,
             tagTitle = "高对比底部导航、防重复刷新与跨端封面补全",
             highlights = listOf(
                 "底部导航栏升级为高对比实底胶囊，并拦截当前 Tab 的重复刷新",
