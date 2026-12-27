@@ -6,7 +6,7 @@
             <stroke
                 android:width="1.2dp"
                 android:color="?attr/rtAccentText" />
-            <corners android:radius="14dp" />
+            <corners android:radius="?attr/rtInputRadius" />
         </shape>
     </item>
     <item>
@@ -15,7 +15,7 @@
             <stroke
                 android:width="0.8dp"
                 android:color="?attr/rtDivider" />
-            <corners android:radius="14dp" />
+            <corners android:radius="?attr/rtInputRadius" />
         </shape>
     </item>
 </selector>

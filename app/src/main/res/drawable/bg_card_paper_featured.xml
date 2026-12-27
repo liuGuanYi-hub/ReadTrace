@@ -9,5 +9,8 @@
         android:angle="315"
         android:endColor="?attr/rtCardPaperFeaturedEnd"
         android:startColor="?attr/rtCardPaperFeaturedStart" />
-    <corners android:radius="26dp" />
+    <stroke
+        android:width="?attr/rtCardStrokeWidth"
+        android:color="?attr/rtGlassStroke" />
+    <corners android:radius="?attr/rtCardFeaturedRadius" />
 </shape>

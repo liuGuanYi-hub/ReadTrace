@@ -107,10 +107,31 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
         phase: com.example.readtrace.util.CircadianLightingEngine.CircadianPhase,
         darkMode: Boolean,
     ): IntArray {
+        val style = com.example.readtrace.util.ThemeHelper.getThemeStyle(context)
         if (darkMode) {
-            return com.example.readtrace.util.CircadianLightingEngine.getCircadianColors(phase, isDark = true)
+            return when (style) {
+                com.example.readtrace.util.AppThemeStyle.AURORA -> intArrayOf(
+                    Color.parseColor("#1C2C54"),
+                    Color.parseColor("#2A1F4A"),
+                    Color.parseColor("#15324B"),
+                    Color.parseColor("#0B0F1B"),
+                )
+                com.example.readtrace.util.AppThemeStyle.TERMINAL -> intArrayOf(
+                    Color.parseColor("#0B2A26"),
+                    Color.parseColor("#0E2028"),
+                    Color.parseColor("#132820"),
+                    Color.parseColor("#080C0C"),
+                )
+                com.example.readtrace.util.AppThemeStyle.PRUSSIAN -> intArrayOf(
+                    Color.parseColor("#2D1E13"),
+                    Color.parseColor("#241914"),
+                    Color.parseColor("#352216"),
+                    Color.parseColor("#15100C"),
+                )
+                else -> com.example.readtrace.util.CircadianLightingEngine.getCircadianColors(phase, isDark = true)
+            }
         }
-        return when (com.example.readtrace.util.ThemeHelper.getThemeStyle(context)) {
+        return when (style) {
             com.example.readtrace.util.AppThemeStyle.MIST_BLUE ->
                 com.example.readtrace.util.CircadianLightingEngine.getCircadianColors(phase, isDark = false)
             com.example.readtrace.util.AppThemeStyle.MOSS -> intArrayOf(
@@ -120,16 +141,28 @@ class AuroraFluidBackgroundView @JvmOverloads constructor(
                 Color.parseColor("#F5F2EB"),
             )
             com.example.readtrace.util.AppThemeStyle.INK_PAPER -> intArrayOf(
-                Color.parseColor("#EAE6DC"),
-                Color.parseColor("#F0ECE4"),
-                Color.parseColor("#E8E1D6"),
-                Color.parseColor("#F4F2EC"),
+                Color.parseColor("#EAE3D7"),
+                Color.parseColor("#F0EAE0"),
+                Color.parseColor("#E6DDD0"),
+                Color.parseColor("#F4EFE6"),
             )
             com.example.readtrace.util.AppThemeStyle.PRUSSIAN -> intArrayOf(
-                Color.parseColor("#DFDBD3"),
-                Color.parseColor("#EAE6DE"),
-                Color.parseColor("#E4E0D7"),
-                Color.parseColor("#F1EFEA"),
+                Color.parseColor("#E8D8C8"),
+                Color.parseColor("#EFE3D6"),
+                Color.parseColor("#E6D4C2"),
+                Color.parseColor("#F2EAE0"),
+            )
+            com.example.readtrace.util.AppThemeStyle.TERMINAL -> intArrayOf(
+                Color.parseColor("#D8E6E2"),
+                Color.parseColor("#E2ECEA"),
+                Color.parseColor("#DDE8E5"),
+                Color.parseColor("#EAF0EE"),
+            )
+            com.example.readtrace.util.AppThemeStyle.AURORA -> intArrayOf(
+                Color.parseColor("#D6E3FB"),
+                Color.parseColor("#E6DDF8"),
+                Color.parseColor("#D4EAF7"),
+                Color.parseColor("#ECF1FA"),
             )
         }
     }

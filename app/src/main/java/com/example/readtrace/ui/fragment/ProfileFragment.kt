@@ -477,9 +477,9 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    /** 苹果式极简双色圆点胶囊主题切换器，替代原厚重粗框方块 */
+    /** 苹果式极简双色圆点胶囊主题切换器（3 列 × 2 行网格，每个选项直接预览该主题真实圆角与边框粗细） */
     private fun setupThemeStyleSelector(root: View) {
-        val row = root.findViewById<LinearLayout>(R.id.themeStyleOptionsRow) ?: return
+        val container = root.findViewById<LinearLayout>(R.id.themeStyleOptionsRow) ?: return
         val currentLabel = root.findViewById<TextView>(R.id.tvCurrentThemeStyle) ?: return
         val ctx = context ?: return
         val density = resources.displayMetrics.density
@@ -495,70 +495,100 @@ class ProfileFragment : Fragment() {
         val hairlineColor = ThemeHelper.resolveColor(ctx, R.attr.rtDivider)
 
         currentLabel.text = activeStyle.displayName
-        row.removeAllViews()
+        container.removeAllViews()
+        container.orientation = LinearLayout.VERTICAL
 
-        AppThemeStyle.entries.forEachIndexed { idx, style ->
-            val isSelected = style == activeStyle
-            val pill = LinearLayout(ctx).apply {
+        val columns = 3
+        AppThemeStyle.entries.chunked(columns).forEachIndexed { rowIdx, rowItems ->
+            val rowLayout = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                isClickable = true
-                isFocusable = true
-                contentDescription = style.displayName
-                tag = "theme_style_${style.id}"
-                setPadding(dp(8f), dp(10f), dp(8f), dp(10f))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(12f).toFloat()
-                    setColor(if (isSelected) cardBgColor else softBgColor)
-                    setStroke(dp(if (isSelected) 1.3f else 0.7f), if (isSelected) accentTextColor else hairlineColor)
-                }
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) marginStart = dp(8f)
-                }
-            }
-
-            // 双色微缩圆点（底色圆 + 中心强调色圆芯）
-            val dotContainer = FrameLayout(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(18f), dp(18f))
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (isDark) style.previewNightBg else style.previewDayBg)
-                    setStroke(1, hairlineColor)
-                }
-            }
-            dotContainer.addView(
-                View(ctx).apply {
-                    layoutParams = FrameLayout.LayoutParams(dp(8f), dp(8f), Gravity.CENTER)
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(if (isDark) style.previewNightAccent else style.previewDayAccent)
-                    }
-                },
-            )
-
-            val nameView = TextView(ctx).apply {
-                text = style.shortName
-                textSize = 12.5f
-                maxLines = 1
                 layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { marginStart = dp(5f) }
-                typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (isSelected) (if (isDark) accentTextColor else inkColor) else mutedColor)
-            }
-
-            pill.addView(dotContainer)
-            pill.addView(nameView)
-
-            pill.setOnClickListener {
-                com.example.readtrace.util.HapticFeedbackEngine.lightClick(ctx)
-                if (style != activeStyle) {
-                    ThemeTransitionPlayer.changeStyleFromScreenCenter(requireActivity(), style)
+                ).apply {
+                    if (rowIdx > 0) topMargin = dp(8f)
                 }
             }
-            ViewAnimationHelper.attachSpringTouch(pill, 0.95f)
-            row.addView(pill)
+
+            rowItems.forEachIndexed { colIdx, style ->
+                val isSelected = style == activeStyle
+                val pillCornerPx = if (style.previewCornerDp >= 900f) 999f * density else style.previewCornerDp * density
+                val pillStrokePx = dp(if (isSelected) (style.previewStrokeDp + 0.6f) else style.previewStrokeDp).coerceAtLeast(1)
+                val pill = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = style.displayName
+                    tag = "theme_style_${style.id}"
+                    setPadding(dp(10f), dp(11f), dp(10f), dp(11f))
+                    background = GradientDrawable().apply {
+                        cornerRadius = pillCornerPx
+                        setColor(if (isSelected) cardBgColor else softBgColor)
+                        setStroke(pillStrokePx, if (isSelected) accentTextColor else hairlineColor)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (colIdx > 0) marginStart = dp(8f)
+                    }
+                }
+
+                // 双色微缩色块（底色 + 中心强调色），同步跟随该主题圆角语言
+                val dotCornerPx = if (style.previewCornerDp >= 900f) 999f * density else (style.previewCornerDp * 0.45f) * density
+                val dotContainer = FrameLayout(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(18f), dp(18f))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dotCornerPx
+                        setColor(if (isDark) style.previewNightBg else style.previewDayBg)
+                        setStroke(1, hairlineColor)
+                    }
+                }
+                dotContainer.addView(
+                    View(ctx).apply {
+                        layoutParams = FrameLayout.LayoutParams(dp(8f), dp(8f), Gravity.CENTER)
+                        background = GradientDrawable().apply {
+                            cornerRadius = dotCornerPx
+                            setColor(if (isDark) style.previewNightAccent else style.previewDayAccent)
+                        }
+                    },
+                )
+
+                val nameView = TextView(ctx).apply {
+                    text = style.shortName
+                    textSize = 13f
+                    maxLines = 1
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginStart = dp(6f) }
+                    typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    setTextColor(if (isSelected) (if (isDark) accentTextColor else inkColor) else mutedColor)
+                }
+
+                pill.addView(dotContainer)
+                pill.addView(nameView)
+
+                pill.setOnClickListener {
+                    com.example.readtrace.util.HapticFeedbackEngine.lightClick(ctx)
+                    if (style != activeStyle) {
+                        ThemeTransitionPlayer.changeStyleFromScreenCenter(requireActivity(), style)
+                    }
+                }
+                ViewAnimationHelper.attachSpringTouch(pill, 0.95f)
+                rowLayout.addView(pill)
+            }
+
+            // 尾行若不足 3 列补透明占位，保持等宽对齐
+            repeat(columns - rowItems.size) {
+                rowLayout.addView(
+                    View(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, 0, 1f).apply {
+                            marginStart = dp(8f)
+                        }
+                    },
+                )
+            }
+
+            container.addView(rowLayout)
         }
     }
 

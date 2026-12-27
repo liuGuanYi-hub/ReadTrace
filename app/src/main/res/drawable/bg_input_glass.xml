@@ -6,13 +6,13 @@
             <stroke
                 android:width="1.5dp"
                 android:color="?attr/rtAccent" />
-            <corners android:radius="12dp" />
+            <corners android:radius="?attr/rtInputRadius" />
         </shape>
     </item>
     <item>
         <shape>
             <solid android:color="?attr/rtInputBg" />
-            <corners android:radius="12dp" />
+            <corners android:radius="?attr/rtInputRadius" />
         </shape>
     </item>
 </selector>

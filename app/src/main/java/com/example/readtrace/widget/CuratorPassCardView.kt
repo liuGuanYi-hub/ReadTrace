@@ -16,10 +16,13 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.example.readtrace.R
 import com.example.readtrace.auth.CuratorAvatarManager
 import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.model.CuratorCardTheme
+import com.example.readtrace.util.AppThemeStyle
+import com.example.readtrace.util.ThemeHelper
 import com.example.readtrace.util.ViewAnimationHelper
 
 /**
@@ -43,17 +46,14 @@ class CuratorPassCardView @JvmOverloads constructor(
     }
     private val cardBounds = RectF()
     private val glowPath = Path()
-    private val cardCornerRadius = dpToPx(18f)
+    private var cardCornerRadius = dpToPx(18f)
 
     /**
-     * onDraw 热路径缓存：解析后的主题色与背景渐变。
-     *
-     * 原先 onDraw 每帧做 3 次 `Color.parseColor`（字符串解析）、
-     * `new LinearGradient` 与 2 个 `new RectF`——卡面还会随全息动效持续重绘，
-     * 这些对象因此每帧都被重新分配一次。主题色只在 [currentAccount] 变化时才会变，
-     * 渐变只额外依赖控件尺寸，因此在 [refreshThemeCache] 里一次性算好后复用。
+     * onDraw 热路径缓存：解析后的主题色、圆角几何与背景渐变。
+     * 同时监听 [AppThemeStyle] 与日/夜间模式切换，确保大主题变更时个人档案卡同步变身。
      */
     private var cachedTheme: CuratorCardTheme? = null
+    private var cachedAppStyle: AppThemeStyle? = null
     private var cachedNightMode: Boolean? = null
     private var cachedGradient: LinearGradient? = null
     private var cachedGradientWidth = 0
@@ -61,6 +61,7 @@ class CuratorPassCardView @JvmOverloads constructor(
     private var cachedStartColor = Color.BLACK
     private var cachedEndColor = Color.BLACK
     private var cachedAccentColor = Color.BLACK
+    private var cachedStrokeColor = STROKE_LIGHT
 
     /** 顶部高光微弧线用的两个上圆角矩形，改为复用以免每帧新建 */
     private val arcRightRect = RectF()
@@ -69,24 +70,47 @@ class CuratorPassCardView @JvmOverloads constructor(
     private fun isNightMode(): Boolean =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    /** 夜间模式下默认「羊皮和纸」主题改走苔墨深绿卡面，避免暗底中突兀亮出一块米白卡 */
+    private fun resolveDimenAttr(attrRes: Int, fallbackDp: Float): Float {
+        val tv = android.util.TypedValue()
+        return if (context.theme.resolveAttribute(attrRes, tv, true)) {
+            tv.getDimension(resources.displayMetrics).coerceAtLeast(0f)
+        } else {
+            dpToPx(fallbackDp)
+        }
+    }
+
+    /** 默认「羊皮和纸」卡面跟随全局大主题日/夜语义色；其余显式卡面保持自身配色但同步大主题圆角与描边 */
     private fun useLightPalette(theme: CuratorCardTheme): Boolean =
         theme == CuratorCardTheme.PARCHMENT_WOOD && !isNightMode()
 
     private fun refreshThemeCache() {
         val theme = currentAccount.cardTheme
+        val appStyle = ThemeHelper.getThemeStyle(context)
         val isNight = isNightMode()
-        if (theme != cachedTheme || isNight != cachedNightMode) {
+        if (theme != cachedTheme || appStyle != cachedAppStyle || isNight != cachedNightMode) {
             cachedTheme = theme
+            cachedAppStyle = appStyle
             cachedNightMode = isNight
-            if (theme == CuratorCardTheme.PARCHMENT_WOOD && isNight) {
-                cachedStartColor = NIGHT_PARCHMENT_START
-                cachedEndColor = NIGHT_PARCHMENT_END
-                cachedAccentColor = NIGHT_PARCHMENT_ACCENT
+            cardCornerRadius = resolveDimenAttr(R.attr.rtCardFeaturedRadius, 18f)
+            strokePaint.strokeWidth = resolveDimenAttr(R.attr.rtCardStrokeWidth, 1.0f).coerceAtLeast(dpToPx(0.7f))
+
+            if (theme == CuratorCardTheme.PARCHMENT_WOOD) {
+                val fallbackStart = if (isNight) NIGHT_PARCHMENT_START else 0xFFFFFFFF.toInt()
+                val fallbackEnd = if (isNight) NIGHT_PARCHMENT_END else 0xFFF7F4ED.toInt()
+                val fallbackAccent = if (isNight) NIGHT_PARCHMENT_ACCENT else 0xFF2C2A27.toInt()
+                cachedStartColor = ThemeHelper.resolveColor(context, R.attr.rtCardPaperFeaturedStart, fallbackStart)
+                cachedEndColor = ThemeHelper.resolveColor(context, R.attr.rtCardPaperFeaturedEnd, fallbackEnd)
+                cachedAccentColor = ThemeHelper.resolveColor(context, R.attr.rtAccentText, fallbackAccent)
+                cachedStrokeColor = ThemeHelper.resolveColor(
+                    context,
+                    R.attr.rtGlassStroke,
+                    if (isNight) STROKE_LIGHT else STROKE_DARK,
+                )
             } else {
                 cachedStartColor = Color.parseColor(theme.surfaceGradientStart)
                 cachedEndColor = Color.parseColor(theme.surfaceGradientEnd)
                 cachedAccentColor = Color.parseColor(theme.accentColorHex)
+                cachedStrokeColor = STROKE_LIGHT
             }
             cachedGradient = null
         }
@@ -328,14 +352,58 @@ class CuratorPassCardView @JvmOverloads constructor(
     }
 
     /**
-     * 按卡面主题明暗套用文字色板：羊皮纸（PARCHMENT_WOOD）浅底配墨色系文字，
-     * 其余深底卡面保持白色系历史观感。修复日间浅底白字混淆不可读。
+     * 默认卡面跟随当前大主题语义色（文字、分隔线、头像圈同步联动）；
+     * 其余显式深色定制卡面保持浅色文字观感。
      */
     private fun applyTextPalette(theme: CuratorCardTheme) {
+        if (theme == CuratorCardTheme.PARCHMENT_WOOD) {
+            val isNight = isNightMode()
+            val inkColor = ThemeHelper.resolveColor(context, R.attr.rtInk, if (isNight) 0xFFF5F3EE.toInt() else 0xFF1A1917.toInt())
+            val mutedColor = ThemeHelper.resolveColor(context, R.attr.rtMuted, if (isNight) 0xFF9C978E.toInt() else 0xFF6B6860.toInt())
+            val accentText = ThemeHelper.resolveColor(context, R.attr.rtAccentText, if (isNight) 0xFFDFBF88.toInt() else 0xFF2C2A27.toInt())
+            val accentTint = ThemeHelper.resolveColor(context, R.attr.rtAccentTintBg, if (isNight) 0x24FFFFFF else 0x14000000)
+            val dividerColor = ThemeHelper.resolveColor(context, R.attr.rtDivider, if (isNight) 0x1FFFFFFF else 0x181E1D1B)
+            val strokeColor = ThemeHelper.resolveColor(context, R.attr.rtGlassStroke, if (isNight) 0x38FFFFFF else 0x381E1D1B)
+            val avatarCorner = resolveDimenAttr(R.attr.rtCoverRadius, 26f)
+            val isCircular = avatarCorner >= dpToPx(12f)
+
+            tvHeader.setTextColor(mutedColor)
+            tvPassId.setTextColor(mutedColor)
+            headerDivider.background = android.graphics.drawable.ColorDrawable(dividerColor)
+            tvNickname.setTextColor(inkColor)
+            tvTitle.setTextColor(accentText)
+            tvBindingBadge.setTextColor(mutedColor)
+            tvBio.setTextColor(mutedColor)
+            tvJoinedDate.setTextColor(mutedColor)
+            tvAvatar.setTextColor(accentText)
+
+            val shapeRadius = if (isCircular) dpToPx(26f) else avatarCorner
+            avatarContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                    if (isCircular) outline.setOval(0, 0, v.width, v.height)
+                    else outline.setRoundRect(0, 0, v.width, v.height, shapeRadius)
+                }
+            }
+            avatarContainer.clipToOutline = true
+
+            tvAvatar.background = android.graphics.drawable.GradientDrawable().apply {
+                if (isCircular) shape = android.graphics.drawable.GradientDrawable.OVAL
+                else cornerRadius = shapeRadius
+                setColor(accentTint)
+                setStroke(dpToPx(0.9f).toInt(), strokeColor)
+            }
+            vAvatarRing.background = android.graphics.drawable.GradientDrawable().apply {
+                if (isCircular) shape = android.graphics.drawable.GradientDrawable.OVAL
+                else cornerRadius = shapeRadius
+                setColor(Color.TRANSPARENT)
+                setStroke(dpToPx(0.9f).toInt(), strokeColor)
+            }
+            return
+        }
+
         val light = useLightPalette(theme)
         tvHeader.setTextColor(Color.parseColor(if (light) "#8A8478" else "#80FFFFFF"))
         tvPassId.setTextColor(Color.parseColor(if (light) "#6B6860" else "#B8FFFFFF"))
-        // 分隔线与卡面边框同色系，保持票头清爽发丝线质感
         headerDivider.background = android.graphics.drawable.ColorDrawable(
             Color.parseColor(if (light) "#181E1D1B" else "#1FFFFFFF"),
         )
@@ -345,13 +413,11 @@ class CuratorPassCardView @JvmOverloads constructor(
         tvBio.setTextColor(Color.parseColor(if (light) "#545049" else "#B5B0A6"))
         tvJoinedDate.setTextColor(Color.parseColor(if (light) "#8A8478" else "#8A8478"))
         tvAvatar.setTextColor(Color.parseColor(if (light) "#6E4B2B" else "#EFE6D5"))
-        // 头像圆片底与描边对齐宣纸古铜印章色系
-        val avatarBg = android.graphics.drawable.GradientDrawable().apply {
+        tvAvatar.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setColor(Color.parseColor(if (light) "#148C5B34" else "#1FFFFFFF"))
             setStroke(dpToPx(0.9f).toInt(), Color.parseColor(if (light) "#388C5B34" else "#2EFFFFFF"))
         }
-        tvAvatar.background = avatarBg
         vAvatarRing.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setColor(Color.TRANSPARENT)
@@ -366,32 +432,34 @@ class CuratorPassCardView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         refreshThemeCache()
-        val theme = currentAccount.cardTheme
+        val r = cardCornerRadius.coerceAtMost(minOf(cardBounds.width(), cardBounds.height()) * 0.5f)
 
-        // 绘制卡面背景线性渐变（渐变与主题色均来自缓存，热路径零解析、零新建）
+        // 绘制卡面背景线性渐变（随当前大主题实时变身）
         cardPaint.shader = cachedGradient
-        canvas.drawRoundRect(cardBounds, cardCornerRadius, cardCornerRadius, cardPaint)
+        canvas.drawRoundRect(cardBounds, r, r, cardPaint)
 
-        // 绘制边框
-        strokePaint.color = if (useLightPalette(theme)) STROKE_DARK else STROKE_LIGHT
-        canvas.drawRoundRect(cardBounds, cardCornerRadius, cardCornerRadius, strokePaint)
+        // 绘制边框（同步大主题描边粗细与颜色）
+        strokePaint.color = cachedStrokeColor
+        canvas.drawRoundRect(cardBounds, r, r, strokePaint)
 
-        // 绘制顶部高光微弧线：只走顶边与两个上圆角。
-        // 不能用 drawRoundRect 画 24dp 高的矩形——它的底边会横穿 18dp 起绘制的标题文字（P38 回归用户反馈）
-        // 注意：两个圆角必须用 addArc 各自独立成轮廓；若用 arcTo 顺序拼接，路径会从右上角
-        // 自动直线连到左下角起点，在 top+18dp 处产生一条横穿票头文字的多余弦线
+        // 绘制顶部高光微弧线：直角主题（0dp）直接绘制平直顶光条，避免零半径 addArc 退化
         glowPaint.color = cachedAccentColor
-        glowPaint.alpha = 100
+        glowPaint.alpha = 120
         val hlLeft = cardBounds.left + dpToPx(1f)
         val hlTop = cardBounds.top + dpToPx(1f)
         val hlRight = cardBounds.right - dpToPx(1f)
-        arcRightRect.set(hlRight - 2 * cardCornerRadius, hlTop, hlRight, hlTop + 2 * cardCornerRadius)
-        arcLeftRect.set(hlLeft, hlTop, hlLeft + 2 * cardCornerRadius, hlTop + 2 * cardCornerRadius)
         glowPath.rewind()
-        glowPath.moveTo(hlLeft + cardCornerRadius, hlTop)
-        glowPath.lineTo(hlRight - cardCornerRadius, hlTop)
-        glowPath.addArc(arcRightRect, -90f, 90f)
-        glowPath.addArc(arcLeftRect, 180f, 90f)
+        if (r < 1f) {
+            glowPath.moveTo(hlLeft, hlTop)
+            glowPath.lineTo(hlRight, hlTop)
+        } else {
+            arcRightRect.set(hlRight - 2 * r, hlTop, hlRight, hlTop + 2 * r)
+            arcLeftRect.set(hlLeft, hlTop, hlLeft + 2 * r, hlTop + 2 * r)
+            glowPath.moveTo(hlLeft + r, hlTop)
+            glowPath.lineTo(hlRight - r, hlTop)
+            glowPath.addArc(arcRightRect, -90f, 90f)
+            glowPath.addArc(arcLeftRect, 180f, 90f)
+        }
         canvas.drawPath(glowPath, glowPaint)
 
         super.onDraw(canvas)

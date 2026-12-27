@@ -3,7 +3,7 @@
     android:shape="rectangle">
     <solid android:color="?attr/rtGlassSoft" />
     <stroke
-        android:width="0.7dp"
+        android:width="?attr/rtCardStrokeWidth"
         android:color="?attr/rtDivider" />
-    <corners android:radius="12dp" />
+    <corners android:radius="?attr/rtInputRadius" />
 </shape>

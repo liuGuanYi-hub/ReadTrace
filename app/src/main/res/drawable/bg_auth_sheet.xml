@@ -3,9 +3,9 @@
     android:shape="rectangle">
     <solid android:color="?attr/rtGlass" />
     <stroke
-        android:width="0.6dp"
+        android:width="?attr/rtCardStrokeWidth"
         android:color="?attr/rtGlassStroke" />
     <corners
-        android:topLeftRadius="26dp"
-        android:topRightRadius="26dp" />
+        android:topLeftRadius="?attr/rtCardFeaturedRadius"
+        android:topRightRadius="?attr/rtCardFeaturedRadius" />
 </shape>

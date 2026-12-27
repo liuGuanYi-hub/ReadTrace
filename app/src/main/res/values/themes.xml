@@ -98,6 +98,15 @@
         <item name="rtPickerTagBg">@color/picker_tag_bg</item>
         <item name="rtPickerTagText">@color/picker_tag_text</item>
         <item name="rtPickerCoverPlaceholder">@color/picker_cover_placeholder</item>
+
+        <!-- 1 · 素墨画刊默认几何 -->
+        <item name="rtCardRadius">20dp</item>
+        <item name="rtCardFeaturedRadius">26dp</item>
+        <item name="rtCardStrokeWidth">0.5dp</item>
+        <item name="rtInputRadius">12dp</item>
+        <item name="rtButtonRadius">12dp</item>
+        <item name="rtChipRadius">999dp</item>
+        <item name="rtCoverRadius">9dp</item>
     </style>
 
     <style name="Theme.Readtrace" parent="Base.Theme.Readtrace" />

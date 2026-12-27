@@ -583,6 +583,15 @@ class CulturalPassportView @JvmOverloads constructor(
         canvas.drawRect(left, m.divider2Y, right, m.divider2Y + hairline, paint)
     }
 
+    private fun resolveCoverCornerRadius(coverW: Float): Float {
+        val tv = android.util.TypedValue()
+        return if (context.theme.resolveAttribute(R.attr.rtCoverRadius, tv, true)) {
+            tv.getDimension(resources.displayMetrics).coerceAtLeast(0f)
+        } else {
+            coverW * 0.072f
+        }
+    }
+
     private fun drawCoverTile(
         canvas: Canvas,
         item: Book,
@@ -597,7 +606,7 @@ class CulturalPassportView @JvmOverloads constructor(
         val coverH = m.coverH
         val cx = left + coverW * 0.5f
         val cy = top + coverH * 0.5f
-        val cornerR = coverW * 0.072f
+        val cornerR = resolveCoverCornerRadius(coverW)
 
         canvas.save()
 

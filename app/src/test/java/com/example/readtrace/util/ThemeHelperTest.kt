@@ -27,6 +27,13 @@ class ThemeHelperTest {
         "rtGoldAccent",
         "rtGoldText",
         "rtDivider",
+        "rtCardRadius",
+        "rtCardFeaturedRadius",
+        "rtCardStrokeWidth",
+        "rtInputRadius",
+        "rtButtonRadius",
+        "rtChipRadius",
+        "rtCoverRadius",
     )
 
     private fun resolveProjectFile(relativePath: String): File {
@@ -57,13 +64,16 @@ class ThemeHelperTest {
     }
 
     @Test
-    fun `all four theme ids map to distinct enum entries`() {
-        assertEquals(4, AppThemeStyle.entries.size)
+    fun `all six macro theme ids map to distinct entries and geometry`() {
+        assertEquals(6, AppThemeStyle.entries.size)
         assertEquals(AppThemeStyle.MIST_BLUE, AppThemeStyle.fromId(1))
         assertEquals(AppThemeStyle.MOSS, AppThemeStyle.fromId(2))
         assertEquals(AppThemeStyle.INK_PAPER, AppThemeStyle.fromId(3))
         assertEquals(AppThemeStyle.PRUSSIAN, AppThemeStyle.fromId(4))
+        assertEquals(AppThemeStyle.TERMINAL, AppThemeStyle.fromId(5))
+        assertEquals(AppThemeStyle.AURORA, AppThemeStyle.fromId(6))
         assertEquals(AppThemeStyle.entries.size, AppThemeStyle.entries.map { it.id }.toSet().size)
+        assertEquals(AppThemeStyle.entries.size, AppThemeStyle.entries.map { it.previewCornerDp }.toSet().size)
     }
 
     @Test
@@ -74,10 +84,24 @@ class ThemeHelperTest {
     }
 
     @Test
-    fun `prussian theme slot displays warmed stone tea-gray name`() {
-        assertEquals(4, AppThemeStyle.PRUSSIAN.id)
-        assertEquals("雾石", AppThemeStyle.PRUSSIAN.shortName)
-        assertEquals("4 · 雾石茶灰", AppThemeStyle.PRUSSIAN.displayName)
+    fun `macro theme slots expose distinct persona display names`() {
+        assertEquals("素墨", AppThemeStyle.MIST_BLUE.shortName)
+        assertEquals("1 · 素墨画刊", AppThemeStyle.MIST_BLUE.displayName)
+        assertEquals("手帐", AppThemeStyle.MOSS.shortName)
+        assertEquals("报刊", AppThemeStyle.INK_PAPER.shortName)
+        assertEquals("胶片", AppThemeStyle.PRUSSIAN.shortName)
+        assertEquals("终端", AppThemeStyle.TERMINAL.shortName)
+        assertEquals("极光", AppThemeStyle.AURORA.shortName)
+    }
+
+    @Test
+    fun `cloud sync payload preserves all six theme ids without clamping`() {
+        val original = com.example.readtrace.sync.CloudSyncModels.SyncedUserSettings(
+            themeStyleId = AppThemeStyle.AURORA.id,
+        )
+        val json = com.example.readtrace.sync.CloudSyncModels.userSettingsPayloadJson(original)
+        val restored = com.example.readtrace.sync.CloudSyncModels.userSettingsFromPayload(json)
+        assertEquals(AppThemeStyle.entries.size, restored.themeStyleId)
     }
 
     @Test
@@ -89,14 +113,19 @@ class ThemeHelperTest {
             "MOSS" to "ThemeOverlay.ReadTrace.Moss",
             "INK_PAPER" to "ThemeOverlay.ReadTrace.InkPaper",
             "PRUSSIAN" to "ThemeOverlay.ReadTrace.Prussian",
+            "TERMINAL" to "ThemeOverlay.ReadTrace.Terminal",
+            "AURORA" to "ThemeOverlay.ReadTrace.Aurora",
         )
+        val cardRadii = mutableSetOf<String>()
         overlays.forEach { (name, styleName) ->
             val effective = if (styleName == null) baseItems else baseItems + parseStyleItems(overlayFile, styleName)
             requiredAttrNames.forEach { attr ->
                 val value = effective[attr]
                 assertTrue("Day theme $name missing or blank attr $attr", !value.isNullOrBlank())
             }
+            cardRadii += effective.getValue("rtCardRadius")
         }
+        assertEquals("Every macro theme should have a distinct rtCardRadius", 6, cardRadii.size)
     }
 
     @Test
@@ -108,6 +137,8 @@ class ThemeHelperTest {
             "MOSS" to "ThemeOverlay.ReadTrace.Moss",
             "INK_PAPER" to "ThemeOverlay.ReadTrace.InkPaper",
             "PRUSSIAN" to "ThemeOverlay.ReadTrace.Prussian",
+            "TERMINAL" to "ThemeOverlay.ReadTrace.Terminal",
+            "AURORA" to "ThemeOverlay.ReadTrace.Aurora",
         )
         overlays.forEach { (name, styleName) ->
             val effective = if (styleName == null) baseItems else baseItems + parseStyleItems(overlayFile, styleName)

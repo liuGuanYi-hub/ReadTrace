@@ -820,7 +820,7 @@ object CloudSyncModels {
 
     /** 仅序列化安全 UI 偏好；严禁写入密钥、Token 或 WebDAV 密码 */
     fun userSettingsPayloadJson(settings: SyncedUserSettings): String = JSONObject().apply {
-        put("themeStyleId", settings.themeStyleId.coerceIn(1, 4))
+        put("themeStyleId", settings.themeStyleId.coerceIn(1, 6))
         put("nightMode", settings.nightMode)
         put("quietMode", settings.quietMode)
         put("libraryGridView", settings.libraryGridView)
@@ -851,7 +851,7 @@ object CloudSyncModels {
             }
         }
         return SyncedUserSettings(
-            themeStyleId = obj.optInt("themeStyleId", 1).coerceIn(1, 4),
+            themeStyleId = obj.optInt("themeStyleId", 1).coerceIn(1, 6),
             nightMode = obj.optInt("nightMode", -1),
             quietMode = obj.optBoolean("quietMode", true),
             libraryGridView = obj.optBoolean("libraryGridView", false),

@@ -10,5 +10,8 @@
         android:angle="270"
         android:endColor="?attr/rtCardPaperEnd"
         android:startColor="?attr/rtCardPaperStart" />
-    <corners android:radius="20dp" />
+    <stroke
+        android:width="?attr/rtCardStrokeWidth"
+        android:color="?attr/rtGlassStroke" />
+    <corners android:radius="?attr/rtCardRadius" />
 </shape>

@@ -73,4 +73,13 @@
     <attr name="rtPickerTagBg" format="color" />
     <attr name="rtPickerTagText" format="color" />
     <attr name="rtPickerCoverPlaceholder" format="color" />
+
+    <!-- 大主题几何与边框维度（让不同主题拥有真正鲜明的造型语言） -->
+    <attr name="rtCardRadius" format="dimension" />
+    <attr name="rtCardFeaturedRadius" format="dimension" />
+    <attr name="rtCardStrokeWidth" format="dimension" />
+    <attr name="rtInputRadius" format="dimension" />
+    <attr name="rtButtonRadius" format="dimension" />
+    <attr name="rtChipRadius" format="dimension" />
+    <attr name="rtCoverRadius" format="dimension" />
 </resources>

@@ -2,9 +2,9 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <solid android:color="?attr/rtGlassSoft" />
     <stroke
-        android:width="0.5dp"
+        android:width="?attr/rtCardStrokeWidth"
         android:color="?attr/rtGlassStroke" />
-    <corners android:radius="18dp" />
+    <corners android:radius="?attr/rtCardRadius" />
     <padding
         android:bottom="16dp"
         android:left="16dp"
