@@ -273,8 +273,8 @@ object CloudSyncEngine {
         val pulledGlobals = pulledRecords.filter { it.record.entityType in CloudSyncModels.GLOBAL_ENTITY_TYPES }
         applyRemoteGlobals(context, store, pulledGlobals)
 
-        // 2. 扫描本地全部 9 张 SQLite 表、墓碑及跨端偏好/展厅生成待推队列
-        val pendingChanges = collectLocalPendingChanges(context, db, store, nowMs)
+        // 2. 扫描本地全部 9 张 SQLite 表、墓碑及跨端偏好/展厅生成待推队列（含自选本地封面压缩上传）
+        val pendingChanges = collectLocalPendingChanges(context, db, store, client, nowMs)
 
         // 3. 分批推送并处理并发冲突（REV_MISMATCH）
         var pushedCount = 0
@@ -412,17 +412,26 @@ object CloudSyncEngine {
                     incomingBook.copy(id = newId)
                 changed = true
             } else {
+                val incomingCoverId = CloudSyncModels.extractCloudCoverId(incomingBook.coverUrl)
+                val localCoverId = matchedLocal.coverUrl?.let { localCoverFingerprint(it) }?.let { store.localCoverIndex[it] }
+                val localEffectiveCover = if (incomingCoverId != null && incomingCoverId == localCoverId) {
+                    incomingBook.coverUrl
+                } else {
+                    matchedLocal.coverUrl
+                }
                 val localMeta = store.booksByLocalId[matchedLocal.id]
-                val localPayload = CloudSyncModels.bookPayloadJson(matchedLocal)
+                val localPayload = CloudSyncModels.bookPayloadJson(matchedLocal, coverUrlOverride = localEffectiveCover)
                 val localTs = maxOf(
                     localMeta?.updatedAtEpochMs ?: 0L,
                     CloudSyncModels.parseEpochMs(matchedLocal.updatedAt, 0L),
                 )
                 val localRec = SyncRecordMerger.SyncRecord(ENTITY_BOOKS, rec.syncId, localMeta?.rev ?: 0L, localTs, null, localPayload)
                 if (SyncRecordMerger.merge(localRec, rec)?.outcome == SyncRecordMerger.MergeOutcome.TAKE_REMOTE) {
+                    val preservedCover = if (incomingCoverId != null && incomingCoverId == localCoverId) matchedLocal.coverUrl else incomingBook.coverUrl
                     val updated = CloudSyncModels.bookFromPayload(rec.payload, rec.updatedAtEpochMs, existing = matchedLocal)
+                        .copy(coverUrl = preservedCover)
                     BookDao.updateBook(db, updated)
-                    val hash = CloudSyncModels.stableHash(CloudSyncModels.bookPayloadJson(updated))
+                    val hash = CloudSyncModels.stableHash(CloudSyncModels.bookPayloadJson(updated, coverUrlOverride = incomingBook.coverUrl))
                     store.booksByLocalId[matchedLocal.id] = EntityMeta(
                         syncId = rec.syncId,
                         rev = rec.rev,
@@ -981,10 +990,57 @@ object CloudSyncEngine {
 
     // --------------------------------------------------------- 本地变更扫描与推送
 
+    private fun localCoverFingerprint(rawPath: String): String? {
+        val file = File(rawPath.trim())
+        if (!file.exists() || !file.isFile) return null
+        return "${file.absolutePath}:${file.lastModified()}:${file.length()}"
+    }
+
+    /** 将本地自选封面压缩并内容寻址上传至 `/sync/covers/{coverId}`；失败时不阻塞作品元数据同步并保留 pending 重试 */
+    private fun resolveCoverForPush(
+        context: Context,
+        store: CloudSyncStore,
+        rawCoverUrl: String?,
+        client: RemoteSyncClient,
+    ): Pair<String?, Boolean> {
+        val trimmed = rawCoverUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return null to true
+        if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true) ||
+            com.example.readtrace.util.CoverImageHelper.isLanCoverKey(trimmed) ||
+            CloudSyncModels.isCloudCoverKey(trimmed)
+        ) {
+            return trimmed to true
+        }
+        val fp = localCoverFingerprint(trimmed) ?: return null to true
+        val cachedCoverId = store.localCoverIndex[fp]
+        if (cachedCoverId != null && cachedCoverId in store.uploadedCoverIds) {
+            return "${CloudSyncModels.CLOUD_COVER_KEY_PREFIX}$cachedCoverId" to true
+        }
+        val compressed = com.example.readtrace.util.CoverImageHelper.encodeCoverForCloudUpload(trimmed)
+            ?: return null to true
+        val coverId = CloudSyncModels.sha256Hex(compressed).take(32)
+        if (coverId in store.uploadedCoverIds) {
+            store.localCoverIndex[fp] = coverId
+            return "${CloudSyncModels.CLOUD_COVER_KEY_PREFIX}$coverId" to true
+        }
+        val uploadRes = callWithRefresh(context) { token ->
+            client.uploadBookCover(token, coverId, compressed, "image/jpeg")
+        }
+        return if (uploadRes is RemoteSyncClient.Result.Success) {
+            store.uploadedCoverIds.add(coverId)
+            store.localCoverIndex[fp] = coverId
+            "${CloudSyncModels.CLOUD_COVER_KEY_PREFIX}$coverId" to true
+        } else {
+            // 上传失败时不把手机绝对路径发给云端，标记待重试
+            null to false
+        }
+    }
+
     private fun collectLocalPendingChanges(
         context: Context,
         db: SQLiteDatabase,
         store: CloudSyncStore,
+        client: RemoteSyncClient,
         nowMs: Long,
     ): List<RemoteSyncClient.PushChange> {
         val changes = mutableListOf<RemoteSyncClient.PushChange>()
@@ -995,7 +1051,18 @@ object CloudSyncEngine {
         markMissingAsTombstones(store, ENTITY_BOOKS, liveBookIds, nowMs)
 
         liveBooks.forEach { book ->
-            val payload = CloudSyncModels.bookPayloadJson(book)
+            val (effectiveCoverUrl, coverSynced) = if (com.example.readtrace.util.CoverImageHelper.isLocalFileCoverPath(book.coverUrl)) {
+                val fp = book.coverUrl?.let { localCoverFingerprint(it) }
+                val cachedId = fp?.let { store.localCoverIndex[it] }
+                if (cachedId != null && cachedId in store.uploadedCoverIds) {
+                    "${CloudSyncModels.CLOUD_COVER_KEY_PREFIX}$cachedId" to true
+                } else {
+                    resolveCoverForPush(context, store, book.coverUrl, client)
+                }
+            } else {
+                book.coverUrl to true
+            }
+            val payload = CloudSyncModels.bookPayloadJson(book, coverUrlOverride = effectiveCoverUrl)
             val hash = CloudSyncModels.stableHash(payload)
             val existing = store.booksByLocalId[book.id]
             if (existing == null) {
@@ -1003,7 +1070,7 @@ object CloudSyncEngine {
                 val ts = CloudSyncModels.parseEpochMs(book.updatedAt, nowMs)
                 store.booksByLocalId[book.id] = EntityMeta(syncId, 0L, ts, null, "", pending = true)
                 changes.add(RemoteSyncClient.PushChange(ENTITY_BOOKS, syncId, 0L, ts, null, payload))
-            } else if (existing.pending || existing.lastSyncedHash != hash) {
+            } else if (existing.pending || existing.lastSyncedHash != hash || !coverSynced) {
                 val ts = maxOf(existing.updatedAtEpochMs + 1L, CloudSyncModels.parseEpochMs(book.updatedAt, nowMs))
                 store.booksByLocalId[book.id] = existing.copy(updatedAtEpochMs = ts, pending = true)
                 changes.add(RemoteSyncClient.PushChange(ENTITY_BOOKS, existing.syncId, existing.rev, ts, null, payload))

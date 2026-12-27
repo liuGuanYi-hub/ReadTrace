@@ -270,4 +270,30 @@ class CloudSyncModelsTest {
         assertEquals(0L, store.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID]?.rev)
         assertTrue(store.globalMetasFor(CloudSyncModels.ENTITY_USER_SETTINGS)[CloudSyncModels.GLOBAL_SETTINGS_SYNC_ID]?.pending == true)
     }
+
+    @Test
+    fun cloudCoverKeyValidationStorePersistenceAndPayloadOverrideWork() {
+        val coverId = "0123456789abcdef0123456789abcdef"
+        val key = "${CloudSyncModels.CLOUD_COVER_KEY_PREFIX}$coverId"
+        assertTrue(CloudSyncModels.isCloudCoverKey(key))
+        assertEquals(coverId, CloudSyncModels.extractCloudCoverId(key))
+        assertTrue(!CloudSyncModels.isCloudCoverKey("rtcover://short"))
+        assertTrue(!CloudSyncModels.isCloudCoverKey("rtcover://../escape123"))
+        assertTrue(!CloudSyncModels.isCloudCoverKey("covers/douban_s4371408.jpg"))
+
+        val book = Book(id = 10L, title = "自选封面测试", coverUrl = "/data/user/0/local.jpg")
+        val overridden = CloudSyncModels.bookPayloadJson(book, coverUrlOverride = key)
+        val restored = CloudSyncModels.bookFromPayload(overridden, updatedAtEpochMs = 1_766_716_800_000L)
+        assertEquals(key, restored.coverUrl)
+
+        val store = CloudSyncModels.CloudSyncStore(cursor = 5L)
+        store.uploadedCoverIds.add(coverId)
+        store.localCoverIndex["/data/user/0/local.jpg:123:456"] = coverId
+        val back = CloudSyncModels.CloudSyncStore.fromJson(store.toJson())
+        assertTrue(coverId in back.uploadedCoverIds)
+        assertEquals(coverId, back.localCoverIndex["/data/user/0/local.jpg:123:456"])
+
+        back.resetSyncBaseline()
+        assertTrue(back.uploadedCoverIds.isEmpty())
+    }
 }

@@ -467,6 +467,7 @@ public class AuthService {
     @Transactional
     public void deleteAccount(AuthContext ctx) {
         jdbcTemplate.update("DELETE FROM share_links WHERE user_id = ?", ctx.userId());
+        jdbcTemplate.update("DELETE FROM user_book_covers WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM user_avatars WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sync_snapshots WHERE user_id = ?", ctx.userId());
         jdbcTemplate.update("DELETE FROM sync_records WHERE user_id = ?", ctx.userId());

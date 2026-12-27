@@ -43,6 +43,23 @@ object CloudSyncModels {
     const val ENTITY_EXHIBITION_COMMENTS = "exhibition_comments"
 
     const val GLOBAL_SETTINGS_SYNC_ID = "pref-global"
+    const val CLOUD_COVER_KEY_PREFIX = "rtcover://"
+
+    private val CLOUD_COVER_ID_REGEX = Regex("^[A-Za-z0-9_-]{8,64}$")
+
+    fun isCloudCoverKey(raw: String?): Boolean = extractCloudCoverId(raw) != null
+
+    fun extractCloudCoverId(raw: String?): String? {
+        val trimmed = raw?.trim() ?: return null
+        if (!trimmed.startsWith(CLOUD_COVER_KEY_PREFIX, ignoreCase = true)) return null
+        val id = trimmed.substring(CLOUD_COVER_KEY_PREFIX.length)
+        return id.takeIf { CLOUD_COVER_ID_REGEX.matches(it) }
+    }
+
+    fun sha256Hex(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        return digest.joinToString("") { "%02x".format(it) }
+    }
 
     val CHILD_ENTITY_TYPES: List<String> = listOf(
         ENTITY_NOTES,
@@ -158,6 +175,10 @@ object CloudSyncModels {
         /** 非 SQLite 的跨端实体元数据（user_settings / exhibitions / exhibition_comments） */
         val globalMetas: MutableMap<String, MutableMap<String, EntityMeta>> = linkedMapOf(),
         val globalTombstones: MutableMap<String, MutableMap<String, EntityMeta>> = linkedMapOf(),
+        /** 已确认上传到云端 user_book_covers 的内容寻址 coverId 集合（避免重复上传） */
+        val uploadedCoverIds: MutableSet<String> = linkedSetOf(),
+        /** 本地文件指纹（"absPath:lastModified:length"）-> 内容寻址 coverId（避免重复压缩） */
+        val localCoverIndex: MutableMap<String, String> = linkedMapOf(),
     ) {
         fun globalMetasFor(entityType: String): MutableMap<String, EntityMeta> =
             globalMetas.getOrPut(entityType) { linkedMapOf() }
@@ -170,6 +191,7 @@ object CloudSyncModels {
         fun resetSyncBaseline() {
             cursor = 0L
             orphanedChildren.clear()
+            uploadedCoverIds.clear()
             booksByLocalId.replaceAll { _, m -> m.copy(rev = 0L, lastSyncedHash = "", pending = true) }
             notesByLocalId.replaceAll { _, m -> m.copy(rev = 0L, lastSyncedHash = "", pending = true) }
             extraMetasByLocalId.values.forEach { map ->
@@ -294,6 +316,14 @@ object CloudSyncModels {
                     }
                 },
             )
+            put(
+                "uploadedCoverIds",
+                JSONArray().apply { uploadedCoverIds.forEach { put(it) } },
+            )
+            put(
+                "localCoverIndex",
+                JSONObject().apply { localCoverIndex.forEach { (k, v) -> put(k, v) } },
+            )
         }.toString()
 
         private fun serializeMetaMap(map: Map<Long, EntityMeta>): JSONObject = JSONObject().apply {
@@ -392,6 +422,20 @@ object CloudSyncModels {
                             )
                         }
                     }
+                    root.optJSONArray("uploadedCoverIds")?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            val id = arr.optString(i).trim()
+                            if (CLOUD_COVER_ID_REGEX.matches(id)) store.uploadedCoverIds.add(id)
+                        }
+                    }
+                    root.optJSONObject("localCoverIndex")?.let { idx ->
+                        val keys = idx.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val v = idx.optString(k).trim()
+                            if (CLOUD_COVER_ID_REGEX.matches(v)) store.localCoverIndex[k] = v
+                        }
+                    }
                     store
                 }.getOrDefault(CloudSyncStore())
             }
@@ -470,10 +514,10 @@ object CloudSyncModels {
 
     // --------------------------------------------------------- 9 张表 Payload 序列化
 
-    fun bookPayloadJson(book: Book): String = JSONObject().apply {
+    fun bookPayloadJson(book: Book, coverUrlOverride: String? = book.coverUrl): String = JSONObject().apply {
         put("title", book.title.trim())
         putNullableString("author", book.author)
-        putNullableString("coverUrl", book.coverUrl)
+        putNullableString("coverUrl", coverUrlOverride)
         putNullableString("category", book.category)
         put("status", book.status.databaseValue)
         put("mediaType", book.mediaType.databaseValue)

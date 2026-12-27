@@ -356,6 +356,50 @@ class RemoteSyncClient(
         return Result.Success(Unit)
     }
 
+    fun uploadBookCover(
+        accessToken: String,
+        coverId: String,
+        imageBytes: ByteArray,
+        contentType: String = "image/jpeg",
+    ): Result<String> {
+        val resp = NetClient.request(
+            method = "PUT",
+            url = url("/sync/covers/$coverId"),
+            headers = mapOf(
+                "Authorization" to "Bearer $accessToken",
+                "Accept" to "application/json",
+                "Content-Type" to contentType,
+            ),
+            bodyBytes = imageBytes,
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
+            readBody = true,
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching {
+            val key = JSONObject(resp.bodyText).optString("coverKey").ifBlank { "${CloudSyncModels.CLOUD_COVER_KEY_PREFIX}$coverId" }
+            Result.Success(key)
+        }.getOrElse { Result.Success("${CloudSyncModels.CLOUD_COVER_KEY_PREFIX}$coverId") }
+    }
+
+    fun downloadBookCover(accessToken: String, coverId: String): Result<ByteArray?> {
+        val resp = NetClient.get(
+            url = url("/sync/covers/$coverId"),
+            headers = mapOf(
+                "Authorization" to "Bearer $accessToken",
+                "Accept" to "image/*",
+            ),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
+            acceptGzip = false,
+            readErrorBody = true,
+        )
+        if (resp.code == 404) return Result.Success(null)
+        if (!resp.isSuccess) return toFailure(resp)
+        return Result.Success(resp.bodyBytes)
+    }
+
     private fun parseSnapshotSummary(obj: JSONObject): SnapshotSummary = SnapshotSummary(
         id = obj.optLong("id", 0L),
         label = obj.optString("label", "手动快照"),

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {
   CONTENT_REPO_BASE,
   expandCdnMirrors,
+  extractCloudCoverId,
+  isCloudCoverKey,
   isPresetCoverKey,
   isValidCoverInput,
   normalizeCoverKey,
@@ -60,4 +62,17 @@ import {
   assert.ok(expandCdnMirrors("https://cdn.jsdelivr.net/gh/a/b@main/c.webp").length >= 6);
 }
 
-console.log("web/coverResolver.js tests: ALL 4 SUITES PASSED");
+// 5. Cloud custom covers (rtcover://<id>) validate key safely without exposing unauthed img src
+{
+  const id = "0123456789abcdef0123456789abcdef";
+  assert.equal(isCloudCoverKey(`rtcover://${id}`), true);
+  assert.equal(extractCloudCoverId(`rtcover://${id}`), id);
+  assert.equal(isValidCoverInput(`rtcover://${id}`), true);
+  assert.deepEqual(resolveCoverCandidates(`rtcover://${id}`), []);
+  for (const bad of ["rtcover://short", "rtcover://../escape123", "rtcover://bad/slash123"]) {
+    assert.equal(isCloudCoverKey(bad), false, `Expected invalid ${bad}`);
+    assert.equal(isValidCoverInput(bad), false, `Expected invalid input ${bad}`);
+  }
+}
+
+console.log("web/coverResolver.js tests: ALL 5 SUITES PASSED");

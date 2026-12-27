@@ -104,8 +104,32 @@ public class SchemaMigrationRunner implements ApplicationRunner {
                         "V4",
                         "create user_avatars table for custom profile avatars",
                         this::applyV4
+                ),
+                new Migration(
+                        "V5",
+                        "create user_book_covers table for synced custom work covers",
+                        this::applyV5
                 )
         );
+    }
+
+    private void applyV5() {
+        boolean isH2 = isH2Database();
+        String blobCol = isH2 ? "BLOB NOT NULL" : "MEDIUMBLOB NOT NULL";
+        String suffix = isH2 ? "" : " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+        jdbcTemplate.execute("""
+                CREATE TABLE IF NOT EXISTS user_book_covers (
+                    user_id BIGINT NOT NULL,
+                    cover_id VARCHAR(64) NOT NULL,
+                    content_type VARCHAR(32) NOT NULL,
+                    image_bytes %s,
+                    sha256 CHAR(64) NOT NULL,
+                    size_bytes INT NOT NULL,
+                    created_at_ms BIGINT NOT NULL,
+                    PRIMARY KEY (user_id, cover_id),
+                    CONSTRAINT fk_user_book_covers_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+                )%s
+                """.formatted(blobCol, suffix));
     }
 
     private void applyV4() {

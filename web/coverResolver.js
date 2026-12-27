@@ -8,6 +8,7 @@
  */
 
 export const CONTENT_REPO_BASE = "https://cdn.jsdelivr.net/gh/liuGuanYi-hub/readtrace-content@main/";
+export const CLOUD_COVER_PREFIX = "rtcover://";
 
 const COVER_KEY_EXCEPTIONS = Object.freeze({
   "covers/wiki_prototype.png": "covers/wiki_prototype.png",
@@ -21,6 +22,18 @@ const JSDELIVR_MIRRORS = Object.freeze([
 ]);
 
 const SAFE_COVER_KEY_RE = /^covers\/[A-Za-z0-9._-]+$/i;
+const CLOUD_COVER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+export function extractCloudCoverId(raw) {
+  const trimmed = String(raw ?? "").trim();
+  if (!trimmed.toLowerCase().startsWith(CLOUD_COVER_PREFIX)) return "";
+  const id = trimmed.slice(CLOUD_COVER_PREFIX.length);
+  return CLOUD_COVER_ID_RE.test(id) ? id : "";
+}
+
+export function isCloudCoverKey(raw) {
+  return Boolean(extractCloudCoverId(raw));
+}
 
 export function safeHttpUrl(raw) {
   const trimmed = String(raw ?? "").trim();
@@ -40,7 +53,7 @@ export function isPresetCoverKey(raw) {
 }
 
 export function isValidCoverInput(raw) {
-  return Boolean(safeHttpUrl(raw) || isPresetCoverKey(raw));
+  return Boolean(safeHttpUrl(raw) || isPresetCoverKey(raw) || isCloudCoverKey(raw));
 }
 
 export function expandCdnMirrors(url) {

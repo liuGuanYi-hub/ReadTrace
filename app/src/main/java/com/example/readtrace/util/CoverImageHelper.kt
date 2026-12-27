@@ -9,6 +9,7 @@ import android.os.Looper
 import android.util.LruCache
 import android.view.View
 import android.widget.ImageView
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -36,10 +37,70 @@ object CoverImageHelper {
     /** APK 内置兜底封面（assets/covers 下少量通用占位图）的前缀 */
     const val BUNDLED_ASSET_PREFIX = "file:///android_asset/"
 
+    /** 云端账号私密自选封面键前缀（rtcover://<coverId>），走 Bearer 鉴权 `/sync/covers/{coverId}` 拉取 */
+    const val CLOUD_COVER_KEY_PREFIX = "rtcover://"
+    private const val CLOUD_UPLOAD_MAX_WIDTH = 480
+    private const val CLOUD_UPLOAD_MAX_HEIGHT = 720
+    private const val CLOUD_UPLOAD_MAX_BYTES = 262_144
+
     /** 判断封面路径是否为预置封面键（covers/xxx.jpg） */
     fun isLanCoverKey(path: String?): Boolean {
         return path != null && path.trim().startsWith(LAN_COVER_KEY_PREFIX, ignoreCase = true)
     }
+
+    /** 判断封面路径是否为云端自选封面键（rtcover://<coverId>） */
+    fun isCloudCoverKey(path: String?): Boolean =
+        com.example.readtrace.sync.CloudSyncModels.isCloudCoverKey(path)
+
+    /** 判断封面路径是否为手机本地文件路径（非网络/非预置/非云端键） */
+    fun isLocalFileCoverPath(path: String?): Boolean {
+        val trimmed = path?.trim().orEmpty()
+        if (trimmed.isEmpty()) return false
+        if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) return false
+        if (trimmed.startsWith(BUNDLED_ASSET_PREFIX, ignoreCase = true)) return false
+        if (isLanCoverKey(trimmed) || isCloudCoverKey(trimmed)) return false
+        return File(trimmed).let { it.exists() && it.isFile }
+    }
+
+    /** 将本地自选封面压缩为 2:3（≤ 480×720、≤ 256 KB）JPEG，供跨端上传至 `/sync/covers/{coverId}` */
+    fun encodeCoverForCloudUpload(path: String): ByteArray? = runCatching {
+        val file = File(path.trim())
+        if (!file.exists() || !file.isFile) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, CLOUD_UPLOAD_MAX_WIDTH, CLOUD_UPLOAD_MAX_HEIGHT)
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = BitmapFactory.decodeFile(file.absolutePath, decodeOpts) ?: return null
+        val cropped = centerCropToRatio(decoded, 2, 3)
+        if (cropped !== decoded) decoded.recycle()
+
+        val targetW = min(cropped.width, CLOUD_UPLOAD_MAX_WIDTH)
+        val targetH = min(cropped.height, CLOUD_UPLOAD_MAX_HEIGHT)
+        val scaled = if (cropped.width != targetW || cropped.height != targetH) {
+            Bitmap.createScaledBitmap(cropped, targetW, targetH, true).also {
+                if (it !== cropped) cropped.recycle()
+            }
+        } else {
+            cropped
+        }
+        try {
+            var q = 82
+            while (q >= 42) {
+                val out = ByteArrayOutputStream()
+                if (!scaled.compress(Bitmap.CompressFormat.JPEG, q, out)) return null
+                val bytes = out.toByteArray()
+                if (bytes.size <= CLOUD_UPLOAD_MAX_BYTES) return bytes
+                q -= 10
+            }
+            null
+        } finally {
+            scaled.recycle()
+        }
+    }.getOrNull()
 
     /** APK 内置兜底封面文件名集合（assets/covers，首次访问惰性加载一次） */
     @Volatile
@@ -134,7 +195,7 @@ object CoverImageHelper {
      *  供 GL 线程、桌面小组件等不能做网络请求的同步场景使用；未缓存返回 null。 */
     fun peekCachedCoverFile(context: Context, path: String?): File? {
         val trimmed = path?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        if (trimmed.startsWith("http", ignoreCase = true) || isLanCoverKey(trimmed)) {
+        if (trimmed.startsWith("http", ignoreCase = true) || isLanCoverKey(trimmed) || isCloudCoverKey(trimmed)) {
             val cached = File(context.applicationContext.filesDir, "$COVERS_DIR/net_${md5(trimmed)}.jpg")
             if (cached.exists() && cached.length() > 0) return cached
         }
@@ -397,6 +458,8 @@ object CoverImageHelper {
 
             if (bundledAssetUri != null) {
                 bitmap = decodeSampledBitmapFromAsset(appContext, bundledAssetUri, THUMB_WIDTH, THUMB_HEIGHT)
+            } else if (isCloudCoverKey(trimmed)) {
+                bitmap = downloadCloudCover(appContext, trimmed, THUMB_WIDTH, THUMB_HEIGHT)
             } else if (networkUrl != null) {
                 bitmap = downloadRemoteCover(appContext, networkUrl, THUMB_WIDTH, THUMB_HEIGHT, cacheKeyFor = trimmed)
             } else {
@@ -473,6 +536,8 @@ object CoverImageHelper {
 
             if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
                 bitmap = downloadRemoteCover(ctx, trimmed, reqWidth, reqHeight)
+            } else if (isCloudCoverKey(trimmed) && ctx != null) {
+                bitmap = downloadCloudCover(ctx, trimmed, reqWidth, reqHeight)
             } else if (isLanCoverKey(trimmed) && ctx != null) {
                 // 内置资产优先：已捆绑的键（全部预置番剧等）离线/弱网立即出图，不进网络队列；
                 // hasBundledCover 守卫避免未捆绑键的解码异常触发 memoryCache.evictAll() 清空全缓存
@@ -512,6 +577,42 @@ object CoverImageHelper {
                 onLoaded(bitmap)
             }
         }
+    }
+
+    /** 拉取云端自选私密封面（Bearer 鉴权 + 401 自动刷新一次），校验为有效图片后落盘缓存 */
+    private fun downloadCloudCover(context: Context, coverKey: String, reqWidth: Int, reqHeight: Int): Bitmap? {
+        val coverId = com.example.readtrace.sync.CloudSyncModels.extractCloudCoverId(coverKey) ?: return null
+        val cacheDir = File(context.filesDir, COVERS_DIR).apply { if (!exists()) mkdirs() }
+        val cacheFile = File(cacheDir, "net_${md5(coverKey)}.jpg")
+
+        if (cacheFile.exists() && cacheFile.length() > 0) {
+            val cached = decodeSampledBitmapFromFile(cacheFile.absolutePath, reqWidth, reqHeight)
+            if (cached != null) return cached
+            runCatching { cacheFile.delete() }
+        }
+
+        if (!com.example.readtrace.auth.CloudAuthManager.isLoggedIn(context)) return null
+        val baseUrl = com.example.readtrace.auth.CloudAuthManager.activeBaseUrl(context)
+        val client = com.example.readtrace.auth.RemoteAuthProviders.syncClient(baseUrl) ?: return null
+
+        var res = client.downloadBookCover(com.example.readtrace.auth.CloudAuthManager.accessToken(context), coverId)
+        if (res is com.example.readtrace.sync.RemoteSyncClient.Result.Failure && res.httpCode == 401) {
+            if (com.example.readtrace.auth.CloudAuthManager.refreshSessionSync(context)) {
+                res = client.downloadBookCover(com.example.readtrace.auth.CloudAuthManager.accessToken(context), coverId)
+            }
+        }
+        val bytes = (res as? com.example.readtrace.sync.RemoteSyncClient.Result.Success)?.data
+            ?.takeIf { it.isNotEmpty() } ?: return null
+
+        return runCatching {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+            if (options.outWidth <= 0 || options.outHeight <= 0) return@runCatching null
+            runCatching { FileOutputStream(cacheFile).use { out -> out.write(bytes) } }
+            options.inSampleSize = calculateInSampleSize(options.outWidth, options.outHeight, reqWidth, reqHeight)
+            options.inJustDecodeBounds = false
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        }.getOrNull()
     }
 
     /**

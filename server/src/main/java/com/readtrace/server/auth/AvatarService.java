@@ -149,7 +149,7 @@ public class AvatarService {
         return authService.getProfile(ctx);
     }
 
-    static String sniffAllowedImageType(byte[] b) {
+    public static String sniffAllowedImageType(byte[] b) {
         if (b == null) return null;
         if (b.length >= 3
                 && (b[0] & 0xFF) == 0xFF

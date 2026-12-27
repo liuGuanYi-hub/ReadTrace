@@ -1,5 +1,5 @@
 import { isTombstone, mergeCollection, mergeRecord } from "./syncRecordMerger.js";
-import { isValidCoverInput, resolveCoverCandidates } from "./coverResolver.js";
+import { extractCloudCoverId, isValidCoverInput, resolveCoverCandidates } from "./coverResolver.js";
 
 const STORAGE_SESSION = "rt_web_session";
 const STORAGE_STATE = "rt_web_sync_state";
@@ -42,17 +42,79 @@ const escapeHtml = (s) => String(s ?? "")
 const avatarGlyph = (key) =>
   AVATAR_OPTIONS.find((a) => a.key === key)?.glyph || LEGACY_AVATAR_GLYPHS[key] || "阅";
 
+const cloudCoverUrls = new Map();
+const cloudCoverPending = new Map();
+
+function clearCloudCoverCache() {
+  for (const url of cloudCoverUrls.values()) {
+    if (url) URL.revokeObjectURL(url);
+  }
+  cloudCoverUrls.clear();
+  cloudCoverPending.clear();
+}
+
+async function fetchCloudCoverObjectUrl(coverId) {
+  if (!coverId || !session?.accessToken) return null;
+  if (cloudCoverUrls.has(coverId)) return cloudCoverUrls.get(coverId);
+  if (cloudCoverPending.has(coverId)) return cloudCoverPending.get(coverId);
+  const promise = (async () => {
+    try {
+      const resp = await fetch(apiUrl(`/sync/covers/${encodeURIComponent(coverId)}`), {
+        method: "GET",
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+      });
+      if (resp.status === 404) {
+        cloudCoverUrls.set(coverId, null);
+        return null;
+      }
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      cloudCoverUrls.set(coverId, objUrl);
+      return objUrl;
+    } catch {
+      return null;
+    } finally {
+      cloudCoverPending.delete(coverId);
+    }
+  })();
+  cloudCoverPending.set(coverId, promise);
+  return promise;
+}
+
+function hydrateCloudCovers(root) {
+  if (!root) return;
+  root.querySelectorAll("img.cloud-cover[data-cloud-cover]").forEach(async (img) => {
+    const coverId = img.dataset.cloudCover;
+    const objUrl = await fetchCloudCoverObjectUrl(coverId);
+    if (!img.isConnected) return;
+    if (objUrl) {
+      img.src = objUrl;
+      img.classList.remove("hidden");
+    } else {
+      img.remove();
+    }
+  });
+}
+
 function renderCoverFrameHtml(p, index = 0, variant = "card") {
-  const candidates = resolveCoverCandidates(p?.coverUrl);
+  const cloudCoverId = extractCloudCoverId(p?.coverUrl);
+  const candidates = cloudCoverId ? [] : resolveCoverCandidates(p?.coverUrl);
   const title = String(p?.title || "未命名").trim() || "未命名";
   const author = String(p?.author || "").trim();
   const paletteIdx = Math.abs(index) % 4;
-  const fallbacksAttr = candidates.length > 1
-    ? ` data-fallbacks="${escapeHtml(candidates.slice(1).join("\n"))}"`
-    : "";
-  const imgTag = candidates.length
-    ? `<img class="cover-photo" src="${escapeHtml(candidates[0])}" alt="" loading="lazy" referrerpolicy="no-referrer"${fallbacksAttr} />`
-    : "";
+  let imgTag = "";
+  if (cloudCoverId) {
+    const cachedUrl = cloudCoverUrls.get(cloudCoverId);
+    imgTag = cachedUrl
+      ? `<img class="cover-photo" src="${escapeHtml(cachedUrl)}" alt="" loading="lazy" />`
+      : `<img class="cover-photo cloud-cover hidden" data-cloud-cover="${escapeHtml(cloudCoverId)}" alt="" />`;
+  } else if (candidates.length) {
+    const fallbacksAttr = candidates.length > 1
+      ? ` data-fallbacks="${escapeHtml(candidates.slice(1).join("\n"))}"`
+      : "";
+    imgTag = `<img class="cover-photo" src="${escapeHtml(candidates[0])}" alt="" loading="lazy" referrerpolicy="no-referrer"${fallbacksAttr} />`;
+  }
   return `
     <div class="cover-frame ${variant === "detail" ? "detail-cover-frame" : "card-cover-frame"}">
       <div class="cover-jacket jacket-${paletteIdx}" aria-hidden="true">
@@ -737,6 +799,7 @@ function renderWorks() {
       </article>`;
   }).join("");
   bindCoverFallbacks(grid);
+  hydrateCloudCovers(grid);
   grid.querySelectorAll(".card").forEach((el) => {
     el.addEventListener("click", () => {
       openBookDetail(el.dataset.id);
@@ -888,7 +951,7 @@ function renderDetail(syncId) {
         <div class="field-group"><label style="margin-top:0;">评分（0～10）</label><input id="editRatingInput" type="number" min="0" max="10" step="0.1" value="${p.rating != null ? escapeHtml(p.rating) : ""}" /></div>
         <div class="field-group"><label style="margin-top:0;">标签（逗号分隔）</label><input id="editTagsInput" type="text" value="${escapeHtml((p.tags || []).join(", "))}" /></div>
       </div>
-      <label>封面链接（支持 http/https 或预置 covers/ 键）</label><input id="editCoverInput" type="text" inputmode="url" value="${escapeHtml(p.coverUrl || "")}" />
+      <label>封面链接（支持 http/https、covers/ 或 rtcover:// 键）</label><input id="editCoverInput" type="text" inputmode="url" value="${escapeHtml(p.coverUrl || "")}" />
       <label>短评</label><textarea id="editCommentInput">${escapeHtml(p.shortComment || "")}</textarea>
       <label>长评 / 读后感</label><textarea id="editReviewInput">${escapeHtml(p.review || "")}</textarea>
       <div class="row">
@@ -958,6 +1021,7 @@ function renderDetail(syncId) {
   `;
 
   bindCoverFallbacks(panel);
+  hydrateCloudCovers(panel);
   $("closeDetailBtn")?.addEventListener("click", closeBookDetail);
   $("prevBookBtn")?.addEventListener("click", () => { if (prevId) openBookDetail(prevId, true); });
   $("nextBookBtn")?.addEventListener("click", () => { if (nextId) openBookDetail(nextId, true); });
@@ -975,7 +1039,7 @@ function renderDetail(syncId) {
       rating = parsed;
     }
     const rawCover = $("editCoverInput").value.trim();
-    if (rawCover && !isValidCoverInput(rawCover)) return banner("封面链接仅支持 http(s):// 或预置 covers/ 键", "err");
+    if (rawCover && !isValidCoverInput(rawCover)) return banner("封面链接仅支持 http(s)://、covers/ 或 rtcover:// 键", "err");
     const tags = $("editTagsInput").value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
     const now = Date.now();
     queueLocalChange({
@@ -1336,6 +1400,7 @@ $("setPasswordForm").addEventListener("submit", async (e) => {
 $("logoutBtn").addEventListener("click", async () => {
   await apiFetch("/auth/logout", { method: "POST" }).catch(() => {});
   clearAvatarCache();
+  clearCloudCoverCache();
   saveSession(null);
   state = { baseUrl: state.baseUrl, cursor: 0, records: [], pending: [] };
   saveState();
@@ -1349,6 +1414,7 @@ $("deleteAccBtn").addEventListener("click", async () => {
   try {
     await apiFetch("/auth/account", { method: "DELETE" });
     clearAvatarCache();
+    clearCloudCoverCache();
     saveSession(null);
     state = { baseUrl: state.baseUrl, cursor: 0, records: [], pending: [] };
     saveState();
@@ -1377,7 +1443,7 @@ $("newWorkForm").addEventListener("submit", async (e) => {
     rating = parsed;
   }
   const rawCover = $("workCoverInput").value.trim();
-  if (rawCover && !isValidCoverInput(rawCover)) return banner("封面链接仅支持 http(s):// 或预置 covers/ 键", "err");
+  if (rawCover && !isValidCoverInput(rawCover)) return banner("封面链接仅支持 http(s)://、covers/ 或 rtcover:// 键", "err");
   const tags = $("workTagsInput").value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
   const now = Date.now();
   const syncId = makeUuid();
