@@ -571,4 +571,63 @@ class ReadTraceApiIntegrationTest {
         );
         assertThat(lockedRows).isEqualTo(1);
     }
+
+    @Test
+    void batchedPushHandlesInsertsUpdatesSameBatchDuplicateAndConflicts() throws Exception {
+        String token = loginWithOtp("batch@example.com").get("accessToken").asText();
+
+        // 1. 同批插入 books + notes，并包含同主键先增后改（insert -> update in same batch）
+        mockMvc.perform(post("/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "cursor": 0,
+                                  "changes": [
+                                    { "entityType": "books", "syncId": "b1", "baseRev": 0, "updatedAtEpochMs": 100, "payload": { "title": "旧题" } },
+                                    { "entityType": "books", "syncId": "b2", "baseRev": 0, "updatedAtEpochMs": 101, "payload": { "title": "第二本" } },
+                                    { "entityType": "notes", "syncId": "n1", "baseRev": 0, "updatedAtEpochMs": 102, "payload": { "body": "摘录" } },
+                                    { "entityType": "books", "syncId": "b1", "baseRev": 1, "updatedAtEpochMs": 103, "payload": { "title": "新题" } }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted.length()").value(4))
+                .andExpect(jsonPath("$.conflicts.length()").value(0))
+                .andExpect(jsonPath("$.serverCursor").value(4))
+                .andExpect(jsonPath("$.accepted[3].rev").value(2))
+                .andExpect(jsonPath("$.accepted[3].payload.title").value("新题"));
+
+        // 2. 混合批次：b1 正常更新(rev=2->3)、b2 冲突(baseRev=0!=1)、n1 幂等重推、n2 新增
+        mockMvc.perform(post("/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "cursor": 4,
+                                  "changes": [
+                                    { "entityType": "books", "syncId": "b1", "baseRev": 2, "updatedAtEpochMs": 200, "payload": { "title": "终题" } },
+                                    { "entityType": "books", "syncId": "b2", "baseRev": 0, "updatedAtEpochMs": 201, "payload": { "title": "冲突版" } },
+                                    { "entityType": "notes", "syncId": "n1", "baseRev": 1, "updatedAtEpochMs": 102, "payload": { "body": "摘录" } },
+                                    { "entityType": "notes", "syncId": "n2", "baseRev": 0, "updatedAtEpochMs": 202, "payload": { "body": "新笔记" } }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted.length()").value(3))
+                .andExpect(jsonPath("$.conflicts.length()").value(1))
+                .andExpect(jsonPath("$.conflicts[0].serverRecord.syncId").value("b2"))
+                .andExpect(jsonPath("$.serverCursor").value(6));
+
+        // 3. 拉取核验最终落库结果与游标一致
+        mockMvc.perform(get("/sync/pull")
+                        .header("Authorization", "Bearer " + token)
+                        .param("cursor", "0")
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changes.length()").value(4))
+                .andExpect(jsonPath("$.serverCursor").value(6))
+                .andExpect(jsonPath("$.changes[?(@.syncId == 'b1')].payload.title").value("终题"))
+                .andExpect(jsonPath("$.changes[?(@.syncId == 'b2')].payload.title").value("第二本"));
+    }
 }
