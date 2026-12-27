@@ -94,6 +94,8 @@ class RemoteSyncClient(
                 "Authorization" to "Bearer $accessToken",
                 "Accept" to "application/json",
             ),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -154,6 +156,8 @@ class RemoteSyncClient(
                 "Authorization" to "Bearer $accessToken",
                 "Accept" to "application/json",
             ),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -214,6 +218,8 @@ class RemoteSyncClient(
             bytes = body.toString().toByteArray(StandardCharsets.UTF_8),
             contentType = "application/json; charset=UTF-8",
             headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -226,6 +232,8 @@ class RemoteSyncClient(
         val resp = NetClient.get(
             url = url("/sync/snapshots"),
             headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -244,6 +252,8 @@ class RemoteSyncClient(
             bytes = "{}".toByteArray(StandardCharsets.UTF_8),
             contentType = "application/json; charset=UTF-8",
             headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -281,6 +291,8 @@ class RemoteSyncClient(
             bytes = body.toString().toByteArray(StandardCharsets.UTF_8),
             contentType = "application/json; charset=UTF-8",
             headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -304,6 +316,8 @@ class RemoteSyncClient(
         val resp = NetClient.get(
             url = url("/share/links"),
             headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -334,6 +348,8 @@ class RemoteSyncClient(
             method = "DELETE",
             url = url("/share/links/$linkId"),
             headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         if (!resp.isSuccess) return toFailure(resp)
@@ -354,7 +370,7 @@ class RemoteSyncClient(
         val code = parsed?.optString("error")?.takeIf { it.isNotBlank() }
             ?: if (resp.code == -1) "NETWORK_ERROR" else "HTTP_${resp.code}"
         val message = parsed?.optString("message")?.takeIf { it.isNotBlank() }
-            ?: resp.errorMessage
+            ?: if (resp.code == -1) NetClient.friendlyCloudNetworkError(resp.errorMessage) else resp.errorMessage
             ?: "请求失败 (HTTP ${resp.code})"
         return Result.Failure(code, message, resp.code)
     }

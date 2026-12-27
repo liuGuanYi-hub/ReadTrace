@@ -194,6 +194,8 @@ object CloudAuthManager {
             val resp = NetClient.get(
                 url = "$baseUrl/health",
                 headers = mapOf("Accept" to "application/json"),
+                connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+                readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
                 readErrorBody = true,
             )
             val elapsedMs = System.currentTimeMillis() - t0
@@ -201,7 +203,11 @@ object CloudAuthManager {
                 val service = runCatching { JSONObject(resp.bodyText).optString("service", "ok") }.getOrDefault("ok")
                 AppExecutors.onMain { onComplete(true, "在线（$service）", elapsedMs) }
             } else {
-                val msg = resp.errorMessage ?: "HTTP ${resp.code}"
+                val msg = if (resp.code == -1) {
+                    NetClient.friendlyCloudNetworkError(resp.errorMessage)
+                } else {
+                    resp.errorMessage ?: "HTTP ${resp.code}"
+                }
                 AppExecutors.onMain { onComplete(false, "暂未连通：$msg", elapsedMs) }
             }
         }

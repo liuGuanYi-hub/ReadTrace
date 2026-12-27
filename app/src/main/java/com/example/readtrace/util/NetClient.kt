@@ -23,6 +23,28 @@ object NetClient {
     const val DEFAULT_CONNECT_TIMEOUT_MS = 10_000
     const val DEFAULT_READ_TIMEOUT_MS = 20_000
 
+    /** 云端免费实例（如 Render Free）休眠后冷启动通常需 30～60s，鉴权与同步使用更宽容超时 */
+    const val CLOUD_CONNECT_TIMEOUT_MS = 20_000
+    const val CLOUD_READ_TIMEOUT_MS = 65_000
+
+    /** 将底层超时/断连等英文异常文案转换为可读中文提示 */
+    fun friendlyCloudNetworkError(rawMessage: String?): String {
+        val msg = rawMessage?.trim().orEmpty()
+        val lower = msg.lowercase()
+        return when {
+            lower.contains("timeout") || lower.contains("timed out") ->
+                "云端服务响应超时（免费实例刚唤醒可能需 30～60 秒），请稍后重试"
+            lower.contains("unexpected end of stream") || lower.contains("eofexception") ->
+                "云端连接中途中断（免费实例可能正在重启或休眠），请再试一次"
+            lower.contains("unable to resolve host") || lower.contains("unknownhost") ->
+                "无法解析云端域名，请检查网络连接"
+            lower.contains("failed to connect") || lower.contains("connection refused") ->
+                "暂无法连接云端服务，请稍后重试"
+            msg.isNotEmpty() -> msg
+            else -> "网络请求失败，请稍后重试"
+        }
+    }
+
     data class Response(
         val code: Int,
         val bodyBytes: ByteArray = ByteArray(0),

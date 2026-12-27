@@ -38,6 +38,8 @@ class HttpRemoteAuthProvider(
         url = url(path),
         headers = headers(bearerToken) + ("Content-Type" to "application/json; charset=UTF-8"),
         bodyBytes = body.toString().toByteArray(StandardCharsets.UTF_8),
+        connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+        readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
         readErrorBody = true,
     )
 
@@ -47,6 +49,8 @@ class HttpRemoteAuthProvider(
             bytes = body.toString().toByteArray(StandardCharsets.UTF_8),
             contentType = "application/json; charset=UTF-8",
             headers = headers(bearerToken),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
 
@@ -124,7 +128,13 @@ class HttpRemoteAuthProvider(
     }
 
     override fun getProfile(accessToken: String): Result<CloudUserProfile> {
-        val resp = NetClient.get(url = url("/auth/me"), headers = headers(accessToken), readErrorBody = true)
+        val resp = NetClient.get(
+            url = url("/auth/me"),
+            headers = headers(accessToken),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
+            readErrorBody = true,
+        )
         if (!resp.isSuccess) return toFailure(resp)
         return runCatching { Result.Success(parseUserProfile(JSONObject(resp.bodyText))) }
             .getOrElse { Result.Failure("PARSE_ERROR", "用户资料解析失败") }
@@ -157,6 +167,8 @@ class HttpRemoteAuthProvider(
             url = url("/auth/avatar"),
             headers = headers(accessToken) + ("Content-Type" to contentType),
             bodyBytes = imageBytes,
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readBody = true,
             readErrorBody = true,
         )
@@ -172,6 +184,8 @@ class HttpRemoteAuthProvider(
                 "Authorization" to "Bearer $accessToken",
                 "Accept" to "image/*",
             ),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             acceptGzip = false,
             readErrorBody = true,
         )
@@ -185,6 +199,8 @@ class HttpRemoteAuthProvider(
             method = "DELETE",
             url = url("/auth/avatar"),
             headers = headers(accessToken),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readBody = true,
             readErrorBody = true,
         )
@@ -194,7 +210,13 @@ class HttpRemoteAuthProvider(
     }
 
     override fun listSessions(accessToken: String): Result<List<DeviceSession>> {
-        val resp = NetClient.get(url = url("/auth/sessions"), headers = headers(accessToken), readErrorBody = true)
+        val resp = NetClient.get(
+            url = url("/auth/sessions"),
+            headers = headers(accessToken),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
+            readErrorBody = true,
+        )
         if (!resp.isSuccess) return toFailure(resp)
         return runCatching {
             val arr = JSONObject(resp.bodyText).optJSONArray("sessions") ?: JSONArray()
@@ -221,6 +243,8 @@ class HttpRemoteAuthProvider(
             method = "DELETE",
             url = url("/auth/sessions/$sessionId"),
             headers = headers(accessToken),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         return if (resp.isSuccess) Result.Success(Unit) else toFailure(resp)
@@ -245,6 +269,8 @@ class HttpRemoteAuthProvider(
             method = "DELETE",
             url = url("/auth/account"),
             headers = headers(accessToken),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
             readErrorBody = true,
         )
         return if (resp.isSuccess) Result.Success(Unit) else toFailure(resp)
@@ -302,7 +328,7 @@ class HttpRemoteAuthProvider(
         val code = parsed?.optString("error")?.takeIf { it.isNotBlank() }
             ?: if (resp.code == -1) "NETWORK_ERROR" else "HTTP_${resp.code}"
         val message = parsed?.optString("message")?.takeIf { it.isNotBlank() }
-            ?: resp.errorMessage
+            ?: if (resp.code == -1) NetClient.friendlyCloudNetworkError(resp.errorMessage) else resp.errorMessage
             ?: "请求失败 (HTTP ${resp.code})"
         return Result.Failure(code, message)
     }

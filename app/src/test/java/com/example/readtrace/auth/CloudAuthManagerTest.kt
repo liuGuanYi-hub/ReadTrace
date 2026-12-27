@@ -53,6 +53,16 @@ class CloudAuthManagerTest {
     }
 
     @Test
+    fun `friendlyCloudNetworkError translates timeout and stream errors into readable Chinese`() {
+        val timeoutMsg = com.example.readtrace.util.NetClient.friendlyCloudNetworkError("timeout")
+        assertTrue(timeoutMsg.contains("超时") && timeoutMsg.contains("30～60"))
+        val eofMsg = com.example.readtrace.util.NetClient.friendlyCloudNetworkError("unexpected end of stream on Address@123")
+        assertTrue(eofMsg.contains("中断"))
+        val hostMsg = com.example.readtrace.util.NetClient.friendlyCloudNetworkError("Unable to resolve host")
+        assertTrue(hostMsg.contains("域名"))
+    }
+
+    @Test
     fun `reconcileStaleCloudPass resets orphaned CLOUD pass to guest and clears sync meta`() {
         seedStaleCloudPass("CLOUD-1")
         assertEquals(AuthStatus.AUTHENTICATED, CuratorAccountManager.getInstance(context).authStatus)
