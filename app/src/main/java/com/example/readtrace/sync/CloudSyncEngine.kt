@@ -64,7 +64,7 @@ object CloudSyncEngine {
 
     private const val META_FILE_NAME = "cloud_sync_meta.json"
     private const val DEBOUNCE_DELAY_MS = 2_500L
-    private const val MAX_PUSH_BATCH = 200
+    private const val MAX_PUSH_BATCH = 100
     private const val PULL_LIMIT = 200
 
     data class SyncScopeCounts(

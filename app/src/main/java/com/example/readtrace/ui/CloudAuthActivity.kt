@@ -413,10 +413,14 @@ class CloudAuthActivity : AppCompatActivity() {
                 when (res) {
                     is RemoteAuthProvider.Result.Success -> {
                         HapticFeedbackEngine.lightClick(this)
+                        Toast.makeText(this, "已恢复单字印记头像", Toast.LENGTH_SHORT).show()
                         showBanner("已恢复单字印记头像", isError = false)
                         renderState()
                     }
-                    is RemoteAuthProvider.Result.Failure -> showBanner("移除头像失败：${res.message}", isError = true)
+                    is RemoteAuthProvider.Result.Failure -> {
+                        Toast.makeText(this, "移除头像失败：${res.message}", Toast.LENGTH_SHORT).show()
+                        showBanner("移除头像失败：${res.message}", isError = true)
+                    }
                 }
             }
         }
@@ -718,7 +722,7 @@ class CloudAuthActivity : AppCompatActivity() {
     private fun triggerSync() {
         setActionEnabled(btnCloudSyncNow, false)
         btnCloudSyncNow.text = "同步中…"
-        startWakeHintTimer()
+        startWakeHintTimer("正在双向同步藏库至云端（首次全量可能需数十秒")
         CloudSyncEngine.performSync(this) { result ->
             stopWakeHintTimer()
             if (isFinishing || isDestroyed) return@performSync
@@ -977,14 +981,14 @@ class CloudAuthActivity : AppCompatActivity() {
         }
     }
 
-    private fun startWakeHintTimer() {
+    private fun startWakeHintTimer(prefix: String = "正在唤醒云端服务（免费实例冷启动通常需要 30～60 秒") {
         stopWakeHintTimer()
         slowStartMs = System.currentTimeMillis()
         val runnable = object : Runnable {
             override fun run() {
                 if (isFinishing || isDestroyed) return
                 val sec = ((System.currentTimeMillis() - slowStartMs) / 1000L).coerceAtLeast(1L)
-                showBanner("正在唤醒云端服务（免费实例冷启动通常需要 30～60 秒，已等待 ${sec}s），请稍候…", isError = false)
+                showBanner("$prefix，已等待 ${sec}s），请稍候…", isError = false)
                 handler.postDelayed(this, 1000L)
             }
         }
@@ -1054,11 +1058,17 @@ class CloudAuthActivity : AppCompatActivity() {
             selectedAvatarKey = key
             bindCloudAvatarPreview(account.copy(avatarKey = key))
             cloudPassPreviewCard.bind(account.copy(avatarKey = key), AuthStatus.AUTHENTICATED)
+            if (CuratorAvatarManager.hasLocalAvatar(this)) {
+                Toast.makeText(this, "已选单字印记（移除自定义照片后生效，记得点「保存资料」）", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "已预览印记，点下方「保存资料」同步至云端", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     private fun uploadSelectedAvatar(uri: Uri) {
         setActionEnabled(btnCloudPickAvatar, false)
+        Toast.makeText(this, "正在处理并上传头像…", Toast.LENGTH_SHORT).show()
         showBanner("正在处理并上传头像…", isError = false)
         com.example.readtrace.util.AppExecutors.io.execute {
             val bytes = CuratorAvatarManager.decodeAndCompressAvatar(this, uri)
@@ -1066,6 +1076,7 @@ class CloudAuthActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@onMain
                 if (bytes == null) {
                     setActionEnabled(btnCloudPickAvatar, true)
+                    Toast.makeText(this, "无法读取或压缩所选图片，请换一张重试", Toast.LENGTH_SHORT).show()
                     showBanner("无法读取或压缩所选图片，请换一张 JPG/PNG/WebP 重试", isError = true)
                     return@onMain
                 }
@@ -1075,10 +1086,14 @@ class CloudAuthActivity : AppCompatActivity() {
                     when (res) {
                         is RemoteAuthProvider.Result.Success -> {
                             HapticFeedbackEngine.stampImpact(this)
+                            Toast.makeText(this, "头像已上传并同步至云端", Toast.LENGTH_SHORT).show()
                             showBanner("头像已上传并同步至云端", isError = false)
                             renderState()
                         }
-                        is RemoteAuthProvider.Result.Failure -> showBanner("上传头像失败：${res.message}", isError = true)
+                        is RemoteAuthProvider.Result.Failure -> {
+                            Toast.makeText(this, "上传头像失败：${res.message}", Toast.LENGTH_LONG).show()
+                            showBanner("上传头像失败：${res.message}", isError = true)
+                        }
                     }
                 }
             }
