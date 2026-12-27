@@ -17,6 +17,12 @@ public class ShareHtmlRenderer {
 
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.of("Asia/Shanghai"));
+    private static final String CONTENT_REPO_BASE =
+            "https://cdn.jsdelivr.net/gh/liuGuanYi-hub/readtrace-content@main/";
+    private static final java.util.regex.Pattern SAFE_COVER_KEY_PATTERN =
+            java.util.regex.Pattern.compile("(?i)^covers/[A-Za-z0-9._-]+$");
+    private static final java.util.Map<String, String> COVER_KEY_EXCEPTIONS =
+            java.util.Map.of("covers/wiki_prototype.png", "covers/wiki_prototype.png");
 
     public String renderPage(String shareType, String title, JsonNode snapshot, long createdAtMs, int viewCount) {
         String content = switch (shareType) {
@@ -152,7 +158,7 @@ public class ShareHtmlRenderer {
                 String bTitle = text(b, "title");
                 String bAuthor = text(b, "author");
                 String bCat = text(b, "category");
-                String bCover = safeHttpUrl(text(b, "coverUrl"));
+                String bCover = resolveCoverUrl(text(b, "coverUrl"));
                 sb.append("<article class=\"card work-card\">");
                 sb.append(renderCoverFrame(bTitle, bAuthor, bCover, idx));
                 sb.append("<div class=\"work-body\">");
@@ -184,7 +190,7 @@ public class ShareHtmlRenderer {
         String author = text(snap, "author");
         String cat = text(snap, "category");
         String status = text(snap, "status");
-        String cover = safeHttpUrl(text(snap, "coverUrl"));
+        String cover = resolveCoverUrl(text(snap, "coverUrl"));
         StringBuilder sb = new StringBuilder();
         sb.append("<section class=\"card\"><div class=\"work-card\">");
         sb.append(renderCoverFrame(title, author, cover, 0));
@@ -237,10 +243,28 @@ public class ShareHtmlRenderer {
                 + "</div>";
     }
 
+    /** 将预置 `covers/` 相对键映射为 readtrace-content CDN `.webp` 地址，同时严格过滤非 http(s) 与危险路径 */
+    public static String resolveCoverUrl(String raw) {
+        String safe = safeHttpUrl(raw);
+        if (!safe.isEmpty()) return safe;
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        if (trimmed.contains("..") || !SAFE_COVER_KEY_PATTERN.matcher(trimmed).matches()) {
+            return "";
+        }
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        String normalized = COVER_KEY_EXCEPTIONS.getOrDefault(
+                lower,
+                trimmed.replaceAll("(?i)\\.(jpe?g|png)$", ".webp")
+        );
+        return CONTENT_REPO_BASE + normalized;
+    }
+
     private static String safeHttpUrl(String raw) {
         if (raw == null || raw.isEmpty()) return "";
-        String lower = raw.toLowerCase(Locale.ROOT);
-        return (lower.startsWith("https://") || lower.startsWith("http://")) ? raw : "";
+        String trimmed = raw.trim();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        return (lower.startsWith("https://") || lower.startsWith("http://")) ? trimmed : "";
     }
 
     private String renderAnnual(JsonNode snap) {

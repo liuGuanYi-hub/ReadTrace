@@ -101,7 +101,10 @@ class ShareAndSseIntegrationTest {
                                     "tags": ["哲学"],
                                     "curatedBooks": [
                                       { "title": "局外人", "author": "加缪", "rating": 9.5, "coverUrl": "javascript:alert(3)", "shortComment": "今天妈妈死了 <img src=x onerror=alert(2)>" },
-                                      { "title": "小王子", "author": "圣埃克苏佩里", "rating": 9.8, "coverUrl": "https://example.com/prince.jpg", "shortComment": "玫瑰很重要" }
+                                      { "title": "小王子", "author": "圣埃克苏佩里", "rating": 9.8, "coverUrl": "https://example.com/prince.jpg", "shortComment": "玫瑰很重要" },
+                                      { "title": "1984", "author": "奥威尔", "rating": 9.6, "coverUrl": "covers/douban_s4371408.jpg", "shortComment": "战争即和平" },
+                                      { "title": "原型稿", "author": "档案", "rating": 8.0, "coverUrl": "covers/wiki_prototype.png", "shortComment": "保留原后缀" },
+                                      { "title": "越界测试", "author": "匿名", "rating": 7.0, "coverUrl": "covers/../secret.png", "shortComment": "应当被拦截" }
                                     ]
                                   }
                                 }
@@ -136,6 +139,9 @@ class ShareAndSseIntegrationTest {
                 .contains("class=\"index-badge\">01</span>")
                 .contains("class=\"index-badge\">02</span>")
                 .contains("src=\"https://example.com/prince.jpg\"")
+                .contains("src=\"https://cdn.jsdelivr.net/gh/liuGuanYi-hub/readtrace-content@main/covers/douban_s4371408.webp\"")
+                .contains("src=\"https://cdn.jsdelivr.net/gh/liuGuanYi-hub/readtrace-content@main/covers/wiki_prototype.png\"")
+                .doesNotContain("covers/../secret.png")
                 .contains("阅览 1 次")
                 .contains("prefers-color-scheme:dark");
 

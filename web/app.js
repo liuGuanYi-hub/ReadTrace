@@ -1,4 +1,5 @@
 import { isTombstone, mergeCollection, mergeRecord } from "./syncRecordMerger.js";
+import { isValidCoverInput, resolveCoverCandidates } from "./coverResolver.js";
 
 const STORAGE_SESSION = "rt_web_session";
 const STORAGE_STATE = "rt_web_sync_state";
@@ -41,9 +42,40 @@ const escapeHtml = (s) => String(s ?? "")
 const avatarGlyph = (key) =>
   AVATAR_OPTIONS.find((a) => a.key === key)?.glyph || LEGACY_AVATAR_GLYPHS[key] || "阅";
 
-function safeHttpUrl(raw) {
-  const trimmed = String(raw ?? "").trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : "";
+function renderCoverFrameHtml(p, index = 0, variant = "card") {
+  const candidates = resolveCoverCandidates(p?.coverUrl);
+  const title = String(p?.title || "未命名").trim() || "未命名";
+  const author = String(p?.author || "").trim();
+  const paletteIdx = Math.abs(index) % 4;
+  const fallbacksAttr = candidates.length > 1
+    ? ` data-fallbacks="${escapeHtml(candidates.slice(1).join("\n"))}"`
+    : "";
+  const imgTag = candidates.length
+    ? `<img class="cover-photo" src="${escapeHtml(candidates[0])}" alt="" loading="lazy" referrerpolicy="no-referrer"${fallbacksAttr} />`
+    : "";
+  return `
+    <div class="cover-frame ${variant === "detail" ? "detail-cover-frame" : "card-cover-frame"}">
+      <div class="cover-jacket jacket-${paletteIdx}" aria-hidden="true">
+        <div class="jacket-title">${escapeHtml(title)}</div>
+        ${author ? `<div class="jacket-rule"></div><div class="jacket-author">${escapeHtml(author)}</div>` : ""}
+      </div>
+      ${imgTag}
+    </div>`;
+}
+
+function bindCoverFallbacks(root) {
+  if (!root) return;
+  root.querySelectorAll("img.cover-photo").forEach((img) => {
+    const queue = (img.dataset.fallbacks || "").split("\n").filter(Boolean);
+    img.addEventListener("error", () => {
+      const next = queue.shift();
+      if (next) {
+        img.src = next;
+      } else {
+        img.remove();
+      }
+    });
+  });
 }
 
 function makeUuid() {
@@ -686,17 +718,16 @@ function renderWorks() {
     grid.innerHTML = `<div class="muted" style="padding:20px 4px;">暂无匹配作品，点击上方「新增作品」或在手机端同步过来。</div>`;
     return;
   }
-  grid.innerHTML = books.map((r) => {
+  grid.innerHTML = books.map((r, idx) => {
     const p = r.payload || {};
     const notesCount = liveRecords("notes").filter((n) => n.payload?.bookSyncId === r.syncId).length;
-    const cover = safeHttpUrl(p.coverUrl);
     const mediaLabel = MEDIA_LABELS[p.mediaType] || p.mediaType || "书籍";
     const statusLabel = STATUS_LABELS[p.status] || p.status || "";
     const ratingHtml = p.rating != null && p.rating !== "" ? ` · <span class="rating-pill">${escapeHtml(formatRating(p.rating))}</span>` : "";
     const selectedCls = r.syncId === selectedBookSyncId ? " selected" : "";
     return `
       <article class="card${selectedCls}" data-id="${escapeHtml(r.syncId)}">
-        ${cover ? `<img class="card-cover" src="${escapeHtml(cover)}" alt="" loading="lazy" />` : ""}
+        ${renderCoverFrameHtml(p, idx, "card")}
         <div class="card-body">
           <div class="card-title">${escapeHtml(p.title || "未命名")}</div>
           <div class="muted" style="margin-top:2px;">${escapeHtml(p.author || "佚名")} · ${escapeHtml(mediaLabel)} · ${escapeHtml(statusLabel)}${ratingHtml}</div>
@@ -705,9 +736,7 @@ function renderWorks() {
         </div>
       </article>`;
   }).join("");
-  grid.querySelectorAll("img.card-cover").forEach((img) => {
-    img.addEventListener("error", () => img.remove(), { once: true });
-  });
+  bindCoverFallbacks(grid);
   grid.querySelectorAll(".card").forEach((el) => {
     el.addEventListener("click", () => {
       openBookDetail(el.dataset.id);
@@ -833,15 +862,16 @@ function renderDetail(syncId) {
       </div>
       <button id="closeDetailBtn" class="btn btn-ghost btn-sm" type="button" title="关闭详情 (Esc)">关闭 ×</button>
     </div>
-    <div class="row-between" style="align-items:flex-start;">
-      <div>
+    <div class="detail-hero">
+      ${renderCoverFrameHtml(p, idx >= 0 ? idx : 0, "detail")}
+      <div class="detail-hero-body">
         <h3 style="margin:0;font-size:19px;">${escapeHtml(p.title || "未命名")}${favBadge}</h3>
         <div class="muted" style="margin-top:3px;">${escapeHtml(p.author || "佚名")} · ${escapeHtml(mediaLabel)} · ${escapeHtml(statusLabel)}${p.rating != null ? ` · 评分 ${escapeHtml(formatRating(p.rating))}` : ""} · rev ${escapeHtml(book.rev ?? 0)}</div>
         ${tagsHtml}
-      </div>
-      <div class="row" style="margin:0;">
-        <button id="toggleEditBookBtn" class="btn btn-tinted btn-sm" type="button">编辑作品</button>
-        <button id="deleteBookBtn" class="btn btn-danger-text btn-sm" type="button">软删除作品</button>
+        <div class="row" style="margin-top:10px;">
+          <button id="toggleEditBookBtn" class="btn btn-tinted btn-sm" type="button">编辑作品</button>
+          <button id="deleteBookBtn" class="btn btn-danger-text btn-sm" type="button">软删除作品</button>
+        </div>
       </div>
     </div>
 
@@ -858,7 +888,7 @@ function renderDetail(syncId) {
         <div class="field-group"><label style="margin-top:0;">评分（0～10）</label><input id="editRatingInput" type="number" min="0" max="10" step="0.1" value="${p.rating != null ? escapeHtml(p.rating) : ""}" /></div>
         <div class="field-group"><label style="margin-top:0;">标签（逗号分隔）</label><input id="editTagsInput" type="text" value="${escapeHtml((p.tags || []).join(", "))}" /></div>
       </div>
-      <label>封面链接</label><input id="editCoverInput" type="url" value="${escapeHtml(p.coverUrl || "")}" />
+      <label>封面链接（支持 http/https 或预置 covers/ 键）</label><input id="editCoverInput" type="text" inputmode="url" value="${escapeHtml(p.coverUrl || "")}" />
       <label>短评</label><textarea id="editCommentInput">${escapeHtml(p.shortComment || "")}</textarea>
       <label>长评 / 读后感</label><textarea id="editReviewInput">${escapeHtml(p.review || "")}</textarea>
       <div class="row">
@@ -927,6 +957,7 @@ function renderDetail(syncId) {
       </div>` : ""}
   `;
 
+  bindCoverFallbacks(panel);
   $("closeDetailBtn")?.addEventListener("click", closeBookDetail);
   $("prevBookBtn")?.addEventListener("click", () => { if (prevId) openBookDetail(prevId, true); });
   $("nextBookBtn")?.addEventListener("click", () => { if (nextId) openBookDetail(nextId, true); });
@@ -944,7 +975,7 @@ function renderDetail(syncId) {
       rating = parsed;
     }
     const rawCover = $("editCoverInput").value.trim();
-    if (rawCover && !safeHttpUrl(rawCover)) return banner("封面链接仅支持 http:// 或 https://", "err");
+    if (rawCover && !isValidCoverInput(rawCover)) return banner("封面链接仅支持 http(s):// 或预置 covers/ 键", "err");
     const tags = $("editTagsInput").value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
     const now = Date.now();
     queueLocalChange({
@@ -1346,7 +1377,7 @@ $("newWorkForm").addEventListener("submit", async (e) => {
     rating = parsed;
   }
   const rawCover = $("workCoverInput").value.trim();
-  if (rawCover && !safeHttpUrl(rawCover)) return banner("封面链接仅支持 http:// 或 https://", "err");
+  if (rawCover && !isValidCoverInput(rawCover)) return banner("封面链接仅支持 http(s):// 或预置 covers/ 键", "err");
   const tags = $("workTagsInput").value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
   const now = Date.now();
   const syncId = makeUuid();
