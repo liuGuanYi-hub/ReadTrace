@@ -14,8 +14,8 @@
       6. Optional avatar round-trip (ONLY with -BearerToken AND -TestAvatarRoundTrip):
          PUT 1x1 PNG -> GET 200 -> DELETE (CAUTION: replaces & removes existing avatar!)
 
-    Note: To confirm the schema_migrations V1-V4 ledger directly without DB credentials,
-    inspect Render startup logs for "Applied schema migration V1/V2/V3/V4" (or idempotent skip).
+    Note: To confirm the schema_migrations V1-V5 ledger directly without DB credentials,
+    inspect Render startup logs for "Applied schema migration V1/V2/V3/V4/V5" (or idempotent skip).
 
 .EXAMPLE
     pwsh -File tools/smoke_cloud.ps1 -BaseUrl "https://YOUR_RENDER_HOST" -AllowedOrigin "https://YOUR_WEB_DOMAIN"
@@ -221,6 +221,7 @@ $protectedRoutes = @(
     @{ Path = "/sync/snapshots";           Tag = "V2 sync_snapshots" },
     @{ Path = "/share/links";              Tag = "V3 share_links" },
     @{ Path = "/auth/avatar";              Tag = "V4 user_avatars" },
+    @{ Path = "/sync/covers/smoke-check";  Tag = "V5 user_book_covers" },
     @{ Path = "/ai/status";                Tag = "AI proxy" }
 )
 foreach ($rt in $protectedRoutes) {
@@ -332,13 +333,13 @@ if (-not [string]::IsNullOrWhiteSpace($BearerToken)) {
         }
     }
 } else {
-    Write-Host "[INFO] Skipped authenticated V1-V4 checks (pass -BearerToken <token> to enable)." -ForegroundColor DarkGray
+    Write-Host "[INFO] Skipped authenticated V1-V5 checks (pass -BearerToken <token> to enable)." -ForegroundColor DarkGray
 }
 
 $sw.Stop()
 $elapsed = [Math]::Round($sw.Elapsed.TotalSeconds, 2)
 Write-Host ("--- Summary: {0} passed, {1} warned, {2} failed in {3}s ---" -f $script:PassCount, $script:WarnCount, $script:FailCount, $elapsed)
-Write-Host "[NOTE] Full schema_migrations ledger (V1-V4) confirmation: check Render startup logs for 'Applied schema migration V1/V2/V3/V4'." -ForegroundColor DarkGray
+Write-Host "[NOTE] Full schema_migrations ledger (V1-V5) confirmation: check Render startup logs for 'Applied schema migration V1/V2/V3/V4/V5'." -ForegroundColor DarkGray
 
 if ($script:FailCount -gt 0) {
     exit 1
