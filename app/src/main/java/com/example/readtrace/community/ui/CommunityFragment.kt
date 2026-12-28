@@ -152,6 +152,7 @@ class CommunityFragment : Fragment() {
     private fun refreshData(forceRefresh: Boolean = false) {
         if (!isAdded || view == null) return
         val appContext = requireContext().applicationContext
+        CommunityRepository.ensureLoaded(appContext)
         renderFeaturedExhibitions()
         renderExhibitionsList()
 

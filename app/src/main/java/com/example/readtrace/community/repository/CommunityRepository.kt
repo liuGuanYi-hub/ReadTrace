@@ -19,6 +19,7 @@ object CommunityRepository {
     private val memoryExhibitions = mutableListOf<CommunityExhibition>()
     private val memoryComments = mutableMapOf<String, MutableList<CommunityComment>>()
     private var isInitialized = false
+    private var userDataRestored = false
     private val SEED_COMMENT_IDS = setOf("c-1", "c-2", "c-3")
 
     // ===== 用户行为持久化（P38-G4）：点赞/留言/发布展厅落 SharedPreferences，进程重启不再丢失 =====
@@ -43,6 +44,9 @@ object CommunityRepository {
         if (appContext == null) appContext = context.applicationContext
         if (!isInitialized) {
             ensureSeedData()
+        }
+        if (!userDataRestored) {
+            restoreUserData(appContext)
         }
     }
 
@@ -438,8 +442,10 @@ object CommunityRepository {
 
     // ===== 持久化实现 =====
 
-    private fun restoreUserData() {
-        val prefs = userPrefs(null) ?: return
+    private fun restoreUserData(context: Context? = null) {
+        if (userDataRestored) return
+        val prefs = userPrefs(context) ?: return
+        userDataRestored = true
         // 1. 点赞状态回放
         val liked = prefs.getStringSet(KEY_LIKED, emptySet()) ?: emptySet()
         if (liked.isNotEmpty()) {
