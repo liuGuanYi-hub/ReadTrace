@@ -58,6 +58,23 @@ class RemoteSyncClient(
         val createdAtEpochMs: Long,
     )
 
+    data class SnapshotDetail(
+        val id: Long,
+        val label: String,
+        val cursorSeq: Long,
+        val recordCount: Int,
+        val sizeBytes: Int,
+        val createdAtEpochMs: Long,
+        val entityCounts: Map<String, Int>,
+        val currentEntityCounts: Map<String, Int>,
+        val addedSinceSnapshot: Int,
+        val removedSinceSnapshot: Int,
+        val modifiedSinceSnapshot: Int,
+        val sampleAddedBooks: List<String>,
+        val sampleRemovedBooks: List<String>,
+        val sampleModifiedBooks: List<String>,
+    )
+
     data class RestoreSnapshotResult(
         val restoredSnapshotId: Long,
         val safetySnapshotId: Long,
@@ -244,6 +261,59 @@ class RemoteSyncClient(
             }
             Result.Success(list)
         }.getOrElse { Result.Failure("PARSE_ERROR", "快照列表解析失败", resp.code) }
+    }
+
+    fun getSnapshotDetail(accessToken: String, snapshotId: Long): Result<SnapshotDetail> {
+        val resp = NetClient.get(
+            url = url("/sync/snapshots/$snapshotId"),
+            headers = mapOf("Authorization" to "Bearer $accessToken", "Accept" to "application/json"),
+            connectTimeoutMs = NetClient.CLOUD_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = NetClient.CLOUD_READ_TIMEOUT_MS,
+            readErrorBody = true,
+        )
+        if (!resp.isSuccess) return toFailure(resp)
+        return runCatching {
+            val root = JSONObject(resp.bodyText)
+            Result.Success(
+                SnapshotDetail(
+                    id = root.optLong("id", snapshotId),
+                    label = root.optString("label", "手动快照"),
+                    cursorSeq = root.optLong("cursorSeq", 0L),
+                    recordCount = root.optInt("recordCount", 0),
+                    sizeBytes = root.optInt("sizeBytes", 0),
+                    createdAtEpochMs = root.optLong("createdAtEpochMs", 0L),
+                    entityCounts = parseCountMap(root.optJSONObject("entityCounts")),
+                    currentEntityCounts = parseCountMap(root.optJSONObject("currentEntityCounts")),
+                    addedSinceSnapshot = root.optInt("addedSinceSnapshot", 0),
+                    removedSinceSnapshot = root.optInt("removedSinceSnapshot", 0),
+                    modifiedSinceSnapshot = root.optInt("modifiedSinceSnapshot", 0),
+                    sampleAddedBooks = parseStringList(root.optJSONArray("sampleAddedBooks")),
+                    sampleRemovedBooks = parseStringList(root.optJSONArray("sampleRemovedBooks")),
+                    sampleModifiedBooks = parseStringList(root.optJSONArray("sampleModifiedBooks")),
+                ),
+            )
+        }.getOrElse { Result.Failure("PARSE_ERROR", "快照详情解析失败", resp.code) }
+    }
+
+    private fun parseCountMap(obj: JSONObject?): Map<String, Int> {
+        if (obj == null) return emptyMap()
+        val map = linkedMapOf<String, Int>()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            map[k] = obj.optInt(k, 0)
+        }
+        return map
+    }
+
+    private fun parseStringList(arr: JSONArray?): List<String> {
+        if (arr == null) return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val item = arr.optString(i).trim()
+                if (item.isNotEmpty()) add(item)
+            }
+        }
     }
 
     fun restoreSnapshot(accessToken: String, snapshotId: Long): Result<RestoreSnapshotResult> {

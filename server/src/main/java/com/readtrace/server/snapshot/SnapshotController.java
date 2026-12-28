@@ -3,6 +3,7 @@ package com.readtrace.server.snapshot;
 import com.readtrace.server.auth.AuthContext;
 import com.readtrace.server.snapshot.SnapshotDtos.CreateSnapshotRequest;
 import com.readtrace.server.snapshot.SnapshotDtos.RestoreSnapshotResponse;
+import com.readtrace.server.snapshot.SnapshotDtos.SnapshotDetailResponse;
 import com.readtrace.server.snapshot.SnapshotDtos.SnapshotListResponse;
 import com.readtrace.server.snapshot.SnapshotDtos.SnapshotSummaryDto;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,6 +41,15 @@ public class SnapshotController {
     public SnapshotListResponse listSnapshots(HttpServletRequest httpRequest) {
         AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
         return snapshotService.listSnapshots(ctx.userId());
+    }
+
+    @GetMapping("/snapshots/{id}")
+    public SnapshotDetailResponse getSnapshotDetail(
+            HttpServletRequest httpRequest,
+            @PathVariable("id") long snapshotId
+    ) {
+        AuthContext ctx = (AuthContext) httpRequest.getAttribute(AuthContext.REQUEST_ATTR);
+        return snapshotService.getSnapshotDetail(ctx.userId(), snapshotId);
     }
 
     @PostMapping("/snapshots/{id}/restore")

@@ -1,5 +1,6 @@
 package com.example.readtrace.sync
 
+import com.example.readtrace.BackupActivity
 import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.HttpRemoteAuthProvider
 import com.example.readtrace.auth.LocalOnlyRemoteAuthProvider
@@ -89,6 +90,30 @@ class RemoteAuthAndSyncClientTest {
                   "changes":[{"entityType":"books","syncId":"b-1","rev":2,"seq":10,"updatedAtEpochMs":2000,"deletedAtEpochMs":null,"payload":{"title":"沙丘"}}],
                   "nextCursor":10,
                   "hasMore":false
+                }
+            """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+            ex.close()
+        }
+        server.createContext("/sync/snapshots/42") { ex ->
+            assertEquals("GET", ex.requestMethod)
+            val body = """
+                {
+                  "id":42,
+                  "label":"改版前备份",
+                  "cursorSeq":120,
+                  "recordCount":18,
+                  "sizeBytes":2048,
+                  "createdAtEpochMs":5000,
+                  "entityCounts":{"books":5,"notes":10,"book_mindprints":3},
+                  "currentEntityCounts":{"books":6,"notes":12,"book_mindprints":3},
+                  "addedSinceSnapshot":3,
+                  "removedSinceSnapshot":0,
+                  "modifiedSinceSnapshot":1,
+                  "sampleAddedBooks":["三体"],
+                  "sampleRemovedBooks":[],
+                  "sampleModifiedBooks":["沙丘"]
                 }
             """.trimIndent().toByteArray(StandardCharsets.UTF_8)
             ex.sendResponseHeaders(200, body.size.toLong())
@@ -203,5 +228,45 @@ class RemoteAuthAndSyncClientTest {
         val res = provider.getProfile("expired-token") as RemoteAuthProvider.Result.Failure
         assertEquals("TOKEN_EXPIRED", res.errorCode)
         assertTrue(CloudAuthManager.shouldRefreshForErrorCode(res.errorCode))
+    }
+
+    @Test
+    fun syncClientParsesSnapshotDetailAndBackupHelpersWork() {
+        val client = RemoteSyncClient(baseUrl)
+        val detail = client.getSnapshotDetail("acc-1", 42L) as RemoteSyncClient.Result.Success
+        assertEquals(42L, detail.data.id)
+        assertEquals(5, detail.data.entityCounts["books"])
+        assertEquals(6, detail.data.currentEntityCounts["books"])
+        assertEquals(3, detail.data.addedSinceSnapshot)
+        assertEquals(1, detail.data.modifiedSinceSnapshot)
+        assertEquals(listOf("三体"), detail.data.sampleAddedBooks)
+        assertEquals(listOf("沙丘"), detail.data.sampleModifiedBooks)
+
+        assertTrue(BackupActivity.shouldAutoRetrySnapshotError(-1))
+        assertTrue(BackupActivity.shouldAutoRetrySnapshotError(502))
+        assertTrue(BackupActivity.shouldAutoRetrySnapshotError(503))
+        assertTrue(BackupActivity.shouldAutoRetrySnapshotError(429))
+        assertFalse(BackupActivity.shouldAutoRetrySnapshotError(401))
+        assertFalse(BackupActivity.shouldAutoRetrySnapshotError(404))
+
+        assertEquals("作品", BackupActivity.entityTypeDisplayName("books"))
+        assertEquals("跨端偏好", BackupActivity.entityTypeDisplayName("user_settings"))
+
+        val summary = BackupActivity.formatArchiveSummary(
+            totalWorks = 12,
+            totalNotes = 34,
+            finishedCount = 7,
+            ongoingCount = 2,
+            wishlistCount = 3,
+            avgRating = 8.65,
+            mediaBreakdown = listOf("书籍 8", "电影 4"),
+            topTags = listOf("科幻", "文学"),
+            snapshotLine = "改版前备份",
+        )
+        assertTrue(summary.contains("12 部"))
+        assertTrue(summary.contains("34 条"))
+        assertTrue(summary.contains("8.7 / 10"))
+        assertTrue(summary.contains("书籍 8 · 电影 4"))
+        assertTrue(summary.contains("改版前备份"))
     }
 }

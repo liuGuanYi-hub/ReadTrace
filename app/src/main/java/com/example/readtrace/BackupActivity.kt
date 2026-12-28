@@ -1,7 +1,13 @@
 package com.example.readtrace
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -13,7 +19,10 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.auth.CloudAuthManager
 import com.example.readtrace.auth.RemoteAuthProviders
 import com.example.readtrace.data.BookDatabaseHelper
+import com.example.readtrace.model.BookStatus
+import com.example.readtrace.model.MediaType
 import com.example.readtrace.sync.CloudSyncEngine
+import com.example.readtrace.sync.CloudSyncModels
 import com.example.readtrace.sync.RemoteSyncClient
 import com.example.readtrace.ui.CloudAuthActivity
 import com.example.readtrace.ui.common.runOnIo
@@ -34,10 +43,14 @@ class BackupActivity : AppCompatActivity() {
 
     private lateinit var databaseHelper: BookDatabaseHelper
     private lateinit var backupStatSummary: TextView
+    private lateinit var btnShareArchiveSummary: TextView
     private lateinit var btnCreateSnapshot: TextView
     private lateinit var btnRefreshSnapshots: TextView
     private lateinit var tvSnapshotHint: TextView
     private lateinit var cloudSnapshotsList: android.widget.LinearLayout
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var snapshotRetryRunnable: Runnable? = null
+    private var latestSnapshots: List<RemoteSyncClient.SnapshotSummary> = emptyList()
 
     // SAF 文件保存 Launchers
     private val createJsonLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
@@ -84,12 +97,15 @@ class BackupActivity : AppCompatActivity() {
 
         databaseHelper = BookDatabaseHelper.getInstance(this)
         backupStatSummary = findViewById(R.id.backupStatSummary)
+        btnShareArchiveSummary = findViewById(R.id.btnShareArchiveSummary)
         btnCreateSnapshot = findViewById(R.id.btnCreateSnapshot)
         btnRefreshSnapshots = findViewById(R.id.btnRefreshSnapshots)
         tvSnapshotHint = findViewById(R.id.tvSnapshotHint)
         cloudSnapshotsList = findViewById(R.id.cloudSnapshotsList)
 
         FloatingBack.install(this, lightInDayMode = true)
+
+        btnShareArchiveSummary.setOnClickListener { shareArchiveSummary() }
 
         btnCreateSnapshot.setOnClickListener {
             if (!CloudAuthManager.isLoggedIn(this)) {
@@ -98,7 +114,7 @@ class BackupActivity : AppCompatActivity() {
             }
             showCreateSnapshotDialog()
         }
-        btnRefreshSnapshots.setOnClickListener { loadCloudSnapshots() }
+        btnRefreshSnapshots.setOnClickListener { loadCloudSnapshots(isAutoRetry = false) }
 
         findViewById<View>(R.id.exportJsonCard).setOnClickListener {
             val fileName = "readtrace_backup_${getTimestampForFile()}.json"
@@ -149,18 +165,27 @@ class BackupActivity : AppCompatActivity() {
         return first
     }
 
-    private fun loadCloudSnapshots() {
+    private fun cancelScheduledSnapshotRetry() {
+        snapshotRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+        snapshotRetryRunnable = null
+    }
+
+    private fun loadCloudSnapshots(isAutoRetry: Boolean = false) {
+        cancelScheduledSnapshotRetry()
         val loggedIn = CloudAuthManager.isLoggedIn(this)
         btnCreateSnapshot.text = if (loggedIn) "创建快照" else "去登录"
         btnRefreshSnapshots.visibility = if (loggedIn) View.VISIBLE else View.GONE
         cloudSnapshotsList.removeAllViews()
         if (!loggedIn) {
+            latestSnapshots = emptyList()
             tvSnapshotHint.text = "登录后可将当前云端记录一键存档，误删或冲突时随时回滚。"
             return
         }
-        tvSnapshotHint.text = "自动保留最近 10 份 · 恢复前自动打安全备份"
+        tvSnapshotHint.text = "自动保留最近 10 份 · 点击条目查看详情对比"
         val client = RemoteAuthProviders.syncClient(CloudAuthManager.activeBaseUrl(this)) ?: return
-        cloudSnapshotsList.addView(snapshotHintText("正在读取云端快照…"))
+        cloudSnapshotsList.addView(
+            snapshotHintText(if (isAutoRetry) "正在自动重试读取云端快照…" else "正在读取云端快照…"),
+        )
         AppExecutors.io.execute {
             val res = callSyncWithRefresh { token -> client.listSnapshots(token) }
             AppExecutors.onMain {
@@ -168,6 +193,7 @@ class BackupActivity : AppCompatActivity() {
                 cloudSnapshotsList.removeAllViews()
                 when (res) {
                     is RemoteSyncClient.Result.Success -> {
+                        latestSnapshots = res.data
                         if (res.data.isEmpty()) {
                             cloudSnapshotsList.addView(snapshotHintText("暂无云端快照，点击右上角「创建快照」立即存档。"))
                             return@onMain
@@ -186,6 +212,7 @@ class BackupActivity : AppCompatActivity() {
                                     },
                                 )
                             }
+                            val prevSnap = res.data.getOrNull(idx + 1)
                             val row = android.widget.LinearLayout(this).apply {
                                 orientation = android.widget.LinearLayout.HORIZONTAL
                                 gravity = android.view.Gravity.CENTER_VERTICAL
@@ -193,9 +220,12 @@ class BackupActivity : AppCompatActivity() {
                             }
                             val meta = android.widget.LinearLayout(this).apply {
                                 orientation = android.widget.LinearLayout.VERTICAL
+                                isClickable = true
+                                isFocusable = true
                                 layoutParams = android.widget.LinearLayout.LayoutParams(
                                     0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
                                 )
+                                setOnClickListener { showSnapshotDetailDialog(snap, prevSnap) }
                             }
                             meta.addView(
                                 TextView(this).apply {
@@ -206,14 +236,40 @@ class BackupActivity : AppCompatActivity() {
                                 },
                             )
                             val kb = String.format(Locale.getDefault(), "%.1f", snap.sizeBytes / 1024.0)
+                            val deltaSuffix = if (prevSnap != null) {
+                                val diff = snap.recordCount - prevSnap.recordCount
+                                when {
+                                    diff > 0 -> " (+$diff)"
+                                    diff < 0 -> " ($diff)"
+                                    else -> ""
+                                }
+                            } else {
+                                ""
+                            }
                             meta.addView(
                                 TextView(this).apply {
-                                    text = "${fmt.format(Date(snap.createdAtEpochMs))} · ${snap.recordCount} 条 · ${kb}KB · #${snap.cursorSeq}"
+                                    text = "${fmt.format(Date(snap.createdAtEpochMs))} · ${snap.recordCount} 条$deltaSuffix · ${kb}KB · #${snap.cursorSeq}"
                                     textSize = 11.5f
                                     setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtMuted))
                                 },
                             )
                             row.addView(meta)
+                            val detailBtn = TextView(this).apply {
+                                text = "详情"
+                                textSize = 12f
+                                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtInk))
+                                setBackgroundResource(R.drawable.bg_secondary_button)
+                                setPadding(dp(10), dp(5), dp(10), dp(5))
+                                isClickable = true
+                                isFocusable = true
+                                layoutParams = android.widget.LinearLayout.LayoutParams(
+                                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                                ).apply { marginEnd = dp(6) }
+                                setOnClickListener { showSnapshotDetailDialog(snap, prevSnap) }
+                            }
+                            row.addView(detailBtn)
                             val restoreBtn = TextView(this).apply {
                                 text = "恢复"
                                 textSize = 12f
@@ -230,10 +286,291 @@ class BackupActivity : AppCompatActivity() {
                         }
                     }
                     is RemoteSyncClient.Result.Failure -> {
-                        cloudSnapshotsList.addView(snapshotHintText("读取失败：${res.message}"))
+                        val willAutoRetry = !isAutoRetry && shouldAutoRetrySnapshotError(res.httpCode)
+                        renderSnapshotFailureRow(
+                            message = res.message,
+                            willAutoRetry = willAutoRetry,
+                            alreadyRetried = isAutoRetry,
+                        )
+                        if (willAutoRetry) {
+                            val retryTask = Runnable {
+                                if (!isFinishing && !isDestroyed) {
+                                    loadCloudSnapshots(isAutoRetry = true)
+                                }
+                            }
+                            snapshotRetryRunnable = retryTask
+                            mainHandler.postDelayed(retryTask, AUTO_RETRY_DELAY_MS)
+                        }
                     }
                 }
             }
+        }
+    }
+
+    private fun renderSnapshotFailureRow(
+        message: String,
+        willAutoRetry: Boolean,
+        alreadyRetried: Boolean,
+    ) {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val statusText = when {
+            willAutoRetry -> "读取失败：$message\n网络波动或服务正在唤醒，将在 3 秒后自动重试（1/1）…"
+            alreadyRetried -> "已自动重试 1 次仍失败：$message"
+            else -> "读取失败：$message"
+        }
+        val row = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        row.addView(
+            TextView(this).apply {
+                text = statusText
+                textSize = 12f
+                setLineSpacing(dp(2).toFloat(), 1f)
+                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtMuted))
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+                ).apply { marginEnd = dp(10) }
+            },
+        )
+        row.addView(
+            TextView(this).apply {
+                text = if (willAutoRetry) "立即重试" else "重试"
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtPrimaryBtnText))
+                setBackgroundResource(R.drawable.bg_primary_button)
+                setPadding(dp(11), dp(5), dp(11), dp(5))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { loadCloudSnapshots(isAutoRetry = false) }
+            },
+        )
+        cloudSnapshotsList.addView(row)
+    }
+
+    private fun showSnapshotDetailDialog(
+        snap: RemoteSyncClient.SnapshotSummary,
+        prevSnap: RemoteSyncClient.SnapshotSummary?,
+    ) {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+        val kb = String.format(Locale.getDefault(), "%.1f", snap.sizeBytes / 1024.0)
+
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(22), dp(18), dp(22), dp(20))
+            setBackgroundResource(R.drawable.bg_elegant_dialog)
+        }
+        container.addView(
+            TextView(this).apply {
+                text = snap.label
+                textSize = 16.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtInk))
+            },
+        )
+        val deltaNote = prevSnap?.let {
+            val countDiff = snap.recordCount - it.recordCount
+            val sizeDiffKb = String.format(Locale.getDefault(), "%.1f", (snap.sizeBytes - it.sizeBytes) / 1024.0)
+            val signCount = if (countDiff >= 0) "+$countDiff" else "$countDiff"
+            val signSize = if (snap.sizeBytes >= it.sizeBytes) "+${sizeDiffKb}KB" else "${sizeDiffKb}KB"
+            "\n较上一份「${it.label}」：$signCount 条 · $signSize"
+        } ?: ""
+        container.addView(
+            TextView(this).apply {
+                text = "时间：${fmt.format(Date(snap.createdAtEpochMs))}\n游标：#${snap.cursorSeq} · 记录：${snap.recordCount} 条 · 体积：${kb}KB$deltaNote"
+                textSize = 12.5f
+                setLineSpacing(dp(2).toFloat(), 1f)
+                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtMuted))
+                setPadding(0, dp(8), 0, dp(12))
+            },
+        )
+        val diffBox = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundResource(R.drawable.bg_form_input)
+        }
+        diffBox.addView(
+            TextView(this).apply {
+                text = "正在与云端当前状态对比…"
+                textSize = 12.5f
+                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtMuted))
+            },
+        )
+        container.addView(diffBox)
+
+        val btnRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(14) }
+        }
+        val btnClose = TextView(this).apply {
+            text = "关闭"
+            gravity = android.view.Gravity.CENTER
+            textSize = 13.5f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtInk))
+            setBackgroundResource(R.drawable.bg_secondary_button)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+            ).apply { marginEnd = dp(8) }
+        }
+        val btnRestore = TextView(this).apply {
+            text = "恢复此快照"
+            gravity = android.view.Gravity.CENTER
+            textSize = 13.5f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtPrimaryBtnText))
+            setBackgroundResource(R.drawable.bg_primary_button)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+            )
+        }
+        btnRow.addView(btnClose)
+        btnRow.addView(btnRestore)
+        container.addView(btnRow)
+
+        val dialog = android.app.Dialog(this).apply {
+            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+            setContentView(container)
+            window?.apply {
+                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                setLayout((resources.displayMetrics.widthPixels * 0.90f).toInt(), android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+                setGravity(android.view.Gravity.CENTER)
+            }
+        }
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnRestore.setOnClickListener {
+            dialog.dismiss()
+            confirmRestoreSnapshot(snap)
+        }
+        dialog.show()
+
+        val client = RemoteAuthProviders.syncClient(CloudAuthManager.activeBaseUrl(this)) ?: return
+        AppExecutors.io.execute {
+            val res = callSyncWithRefresh { token -> client.getSnapshotDetail(token, snap.id) }
+            AppExecutors.onMain {
+                if (isFinishing || isDestroyed || !dialog.isShowing) return@onMain
+                diffBox.removeAllViews()
+                when (res) {
+                    is RemoteSyncClient.Result.Success -> {
+                        val d = res.data
+                        diffBox.addView(
+                            TextView(this).apply {
+                                text = "与当前云端对比：新增 ${d.addedSinceSnapshot} · 移除 ${d.removedSinceSnapshot} · 改动 ${d.modifiedSinceSnapshot}"
+                                textSize = 12.5f
+                                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtInk))
+                            },
+                        )
+                        val allKeys = (d.entityCounts.keys + d.currentEntityCounts.keys).distinct().sorted()
+                        val breakdown = allKeys.joinToString("\n") { key ->
+                            val oldCnt = d.entityCounts[key] ?: 0
+                            val curCnt = d.currentEntityCounts[key] ?: 0
+                            val diff = curCnt - oldCnt
+                            val diffTag = when {
+                                diff > 0 -> " (+$diff)"
+                                diff < 0 -> " ($diff)"
+                                else -> ""
+                            }
+                            "${entityTypeDisplayName(key)}：$oldCnt → $curCnt$diffTag"
+                        }.ifBlank { "该快照为空快照" }
+                        diffBox.addView(
+                            TextView(this).apply {
+                                text = breakdown
+                                textSize = 12f
+                                setLineSpacing(dp(2).toFloat(), 1f)
+                                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtMuted))
+                                setPadding(0, dp(6), 0, 0)
+                            },
+                        )
+                        val samples = buildList {
+                            if (d.sampleAddedBooks.isNotEmpty()) add("新增作品：${d.sampleAddedBooks.joinToString("、")}")
+                            if (d.sampleModifiedBooks.isNotEmpty()) add("改动作品：${d.sampleModifiedBooks.joinToString("、")}")
+                            if (d.sampleRemovedBooks.isNotEmpty()) add("已删作品：${d.sampleRemovedBooks.joinToString("、")}")
+                        }
+                        if (samples.isNotEmpty()) {
+                            diffBox.addView(
+                                TextView(this).apply {
+                                    text = samples.joinToString("\n")
+                                    textSize = 11.5f
+                                    setLineSpacing(dp(2).toFloat(), 1f)
+                                    setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtAccentText))
+                                    setPadding(0, dp(8), 0, 0)
+                                },
+                            )
+                        }
+                    }
+                    is RemoteSyncClient.Result.Failure -> {
+                        val fallbackHint = if (res.httpCode == 404 || res.httpCode == 405 || res.httpCode == 501) {
+                            "服务端尚未更新详情对比接口（可先对比本机统计）"
+                        } else {
+                            "详情对比读取失败：${res.message}"
+                        }
+                        diffBox.addView(
+                            TextView(this).apply {
+                                text = "$fallbackHint\n本机当前：${databaseHelper.getTotalBooksCount()} 部作品 · ${databaseHelper.getTotalNotesCount()} 条笔记"
+                                textSize = 12f
+                                setLineSpacing(dp(2).toFloat(), 1f)
+                                setTextColor(ThemeHelper.resolveColor(this@BackupActivity, R.attr.rtMuted))
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun shareArchiveSummary() {
+        val latestSnap = latestSnapshots.firstOrNull()
+        val loggedIn = CloudAuthManager.isLoggedIn(this)
+        runOnIo({
+            val books = databaseHelper.getBooksForList()
+            val notesCount = databaseHelper.getTotalNotesCount()
+            val topTags = databaseHelper.getAllUniqueTags().take(5).map { it.first }
+            val statusCounts = books.groupingBy { it.status }.eachCount()
+            val mediaCounts = books.groupingBy { it.mediaType }.eachCount()
+            val rated = books.mapNotNull { it.rating }.filter { it > 0.0 }
+            val avgRating = if (rated.isNotEmpty()) rated.average() else null
+            val snapshotLine = when {
+                latestSnap != null -> {
+                    val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                    "${latestSnap.label}（${fmt.format(Date(latestSnap.createdAtEpochMs))} · ${latestSnap.recordCount} 条 · #${latestSnap.cursorSeq}）"
+                }
+                loggedIn -> "已登录云端（暂无快照记录）"
+                else -> "仅本地存档（未登录云端）"
+            }
+            formatArchiveSummary(
+                totalWorks = books.size,
+                totalNotes = notesCount,
+                finishedCount = statusCounts[BookStatus.FINISHED] ?: 0,
+                ongoingCount = statusCounts[BookStatus.READING] ?: 0,
+                wishlistCount = statusCounts[BookStatus.WISHLIST] ?: 0,
+                avgRating = avgRating,
+                mediaBreakdown = MediaType.values().mapNotNull { mt ->
+                    val c = mediaCounts[mt] ?: 0
+                    if (c > 0) "${mt.displayName} $c" else null
+                },
+                topTags = topTags,
+                snapshotLine = snapshotLine,
+            )
+        }) { summaryText ->
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("ReadTrace Archive Summary", summaryText))
+            Toast.makeText(this, "已复制全库统计摘要", Toast.LENGTH_SHORT).show()
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, summaryText)
+            }
+            startActivity(Intent.createChooser(shareIntent, "分享全库统计摘要"))
         }
     }
 
@@ -617,6 +954,56 @@ class BackupActivity : AppCompatActivity() {
         LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
 
     override fun onDestroy() {
+        cancelScheduledSnapshotRetry()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val AUTO_RETRY_DELAY_MS = 3000L
+
+        internal fun shouldAutoRetrySnapshotError(httpCode: Int): Boolean =
+            httpCode == -1 || httpCode == 0 || httpCode == 408 || httpCode == 429 || httpCode >= 500
+
+        internal fun entityTypeDisplayName(entityType: String): String = when (entityType) {
+            CloudSyncModels.ENTITY_BOOKS -> "作品"
+            CloudSyncModels.ENTITY_NOTES -> "随想笔记"
+            CloudSyncModels.ENTITY_READING_SESSIONS -> "打卡记录"
+            CloudSyncModels.ENTITY_BOOK_CHARACTERS -> "人物角色"
+            CloudSyncModels.ENTITY_BOOK_OUTLINES -> "章节大纲"
+            CloudSyncModels.ENTITY_BOOK_LOCATIONS -> "空间地标"
+            CloudSyncModels.ENTITY_BOOK_MINDPRINTS -> "六维评分"
+            CloudSyncModels.ENTITY_AUDIO_TRACKS -> "音轨曲目"
+            CloudSyncModels.ENTITY_CURATOR_FAVORITES -> "我的最爱"
+            CloudSyncModels.ENTITY_USER_SETTINGS -> "跨端偏好"
+            CloudSyncModels.ENTITY_EXHIBITIONS -> "个人展厅"
+            CloudSyncModels.ENTITY_EXHIBITION_COMMENTS -> "展厅留言"
+            else -> entityType
+        }
+
+        internal fun formatArchiveSummary(
+            totalWorks: Int,
+            totalNotes: Int,
+            finishedCount: Int,
+            ongoingCount: Int,
+            wishlistCount: Int,
+            avgRating: Double?,
+            mediaBreakdown: List<String>,
+            topTags: List<String>,
+            snapshotLine: String,
+        ): String = buildString {
+            appendLine("【阅痕 ReadTrace · 全库统计摘要】")
+            appendLine("藏品总数：$totalWorks 部 · 随想笔记：$totalNotes 条")
+            appendLine("状态分布：已完 $finishedCount · 在看 $ongoingCount · 想看 $wishlistCount")
+            if (avgRating != null) {
+                appendLine("平均评分：${String.format(Locale.US, "%.1f", avgRating)} / 10")
+            }
+            if (mediaBreakdown.isNotEmpty()) {
+                appendLine("媒介构成：${mediaBreakdown.joinToString(" · ")}")
+            }
+            if (topTags.isNotEmpty()) {
+                appendLine("常用标签：${topTags.joinToString("、")}")
+            }
+            append("云端快照：$snapshotLine")
+        }
     }
 }

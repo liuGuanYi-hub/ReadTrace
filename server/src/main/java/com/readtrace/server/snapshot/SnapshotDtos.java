@@ -3,6 +3,7 @@ package com.readtrace.server.snapshot;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.Map;
 
 public final class SnapshotDtos {
 
@@ -24,6 +25,23 @@ public final class SnapshotDtos {
     public record SnapshotListResponse(
             List<SnapshotSummaryDto> snapshots,
             int maxRetention
+    ) {}
+
+    public record SnapshotDetailResponse(
+            long id,
+            String label,
+            long cursorSeq,
+            int recordCount,
+            int sizeBytes,
+            long createdAtEpochMs,
+            Map<String, Integer> entityCounts,
+            Map<String, Integer> currentEntityCounts,
+            int addedSinceSnapshot,
+            int removedSinceSnapshot,
+            int modifiedSinceSnapshot,
+            List<String> sampleAddedBooks,
+            List<String> sampleRemovedBooks,
+            List<String> sampleModifiedBooks
     ) {}
 
     public record RestoreSnapshotResponse(

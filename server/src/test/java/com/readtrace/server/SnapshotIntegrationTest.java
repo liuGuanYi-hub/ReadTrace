@@ -145,6 +145,24 @@ class SnapshotIntegrationTest {
                                 """))
                 .andExpect(status().isOk());
 
+        // 6.5. 查询快照详情与差异（含隔离校验）
+        mockMvc.perform(get("/sync/snapshots/" + snapId)
+                        .header("Authorization", "Bearer " + bob))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("SNAPSHOT_NOT_FOUND"));
+
+        mockMvc.perform(get("/sync/snapshots/" + snapId)
+                        .header("Authorization", "Bearer " + alice))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entityCounts.books").value(1))
+                .andExpect(jsonPath("$.entityCounts.notes").value(1))
+                .andExpect(jsonPath("$.currentEntityCounts.books").value(2))
+                .andExpect(jsonPath("$.addedSinceSnapshot").value(1))
+                .andExpect(jsonPath("$.modifiedSinceSnapshot").value(1))
+                .andExpect(jsonPath("$.removedSinceSnapshot").value(0))
+                .andExpect(jsonPath("$.sampleAddedBooks[0]").value("多余书籍"))
+                .andExpect(jsonPath("$.sampleModifiedBooks[0]").value("误改标题"));
+
         // 7. 恢复快照 → 自动打安全备份，b-1 复原、b-2 墓碑化
         mockMvc.perform(post("/sync/snapshots/" + snapId + "/restore")
                         .header("Authorization", "Bearer " + alice))

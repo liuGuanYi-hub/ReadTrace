@@ -9,6 +9,7 @@ import com.readtrace.server.common.ApiException;
 import com.readtrace.server.maintenance.MaintenanceCleanupService;
 import com.readtrace.server.sync.SyncEventBus;
 import com.readtrace.server.snapshot.SnapshotDtos.RestoreSnapshotResponse;
+import com.readtrace.server.snapshot.SnapshotDtos.SnapshotDetailResponse;
 import com.readtrace.server.snapshot.SnapshotDtos.SnapshotListResponse;
 import com.readtrace.server.snapshot.SnapshotDtos.SnapshotSummaryDto;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,7 +36,9 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -107,6 +110,102 @@ public class SnapshotService {
                 userId
         );
         return new SnapshotListResponse(list, maxSnapshotsPerUser);
+    }
+
+    @Transactional(readOnly = true)
+    public SnapshotDetailResponse getSnapshotDetail(long userId, long snapshotId) {
+        record StoredSnapshot(long id, String label, long cursorSeq, int recordCount, int sizeBytes, long createdAtMs, byte[] gz) {}
+        StoredSnapshot stored = jdbcTemplate.query(
+                """
+                SELECT id, label, cursor_seq, record_count, size_bytes, created_at_ms, snapshot_gz
+                FROM sync_snapshots
+                WHERE id = ? AND user_id = ?
+                """,
+                (rs, rowNum) -> new StoredSnapshot(
+                        rs.getLong("id"),
+                        rs.getString("label"),
+                        rs.getLong("cursor_seq"),
+                        rs.getInt("record_count"),
+                        rs.getInt("size_bytes"),
+                        rs.getLong("created_at_ms"),
+                        rs.getBytes("snapshot_gz")
+                ),
+                snapshotId, userId
+        ).stream().findFirst().orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND, "SNAPSHOT_NOT_FOUND", "快照不存在或无权访问"
+        ));
+
+        List<SnapshotRecord> snapRecords = gunzipRecords(stored.gz());
+        List<SnapshotRecord> currentRecords = loadActiveRecords(userId);
+
+        Map<String, Integer> entityCounts = new TreeMap<>();
+        Map<String, SnapshotRecord> snapByKey = new HashMap<>(snapRecords.size());
+        for (SnapshotRecord rec : snapRecords) {
+            entityCounts.merge(rec.entityType(), 1, Integer::sum);
+            snapByKey.put(recordKey(rec.entityType(), rec.syncId()), rec);
+        }
+
+        Map<String, Integer> currentEntityCounts = new TreeMap<>();
+        Map<String, SnapshotRecord> currentByKey = new HashMap<>(currentRecords.size());
+        for (SnapshotRecord rec : currentRecords) {
+            currentEntityCounts.merge(rec.entityType(), 1, Integer::sum);
+            currentByKey.put(recordKey(rec.entityType(), rec.syncId()), rec);
+        }
+
+        int added = 0;
+        int removed = 0;
+        int modified = 0;
+        List<String> sampleAdded = new ArrayList<>();
+        List<String> sampleRemoved = new ArrayList<>();
+        List<String> sampleModified = new ArrayList<>();
+
+        for (Map.Entry<String, SnapshotRecord> entry : currentByKey.entrySet()) {
+            SnapshotRecord cur = entry.getValue();
+            SnapshotRecord old = snapByKey.get(entry.getKey());
+            if (old == null) {
+                added++;
+                if ("books".equals(cur.entityType()) && sampleAdded.size() < 5) {
+                    sampleAdded.add(extractTitle(cur));
+                }
+            } else if (!Objects.equals(old.payloadJson(), cur.payloadJson())) {
+                modified++;
+                if ("books".equals(cur.entityType()) && sampleModified.size() < 5) {
+                    sampleModified.add(extractTitle(cur));
+                }
+            }
+        }
+        for (Map.Entry<String, SnapshotRecord> entry : snapByKey.entrySet()) {
+            if (!currentByKey.containsKey(entry.getKey())) {
+                removed++;
+                SnapshotRecord old = entry.getValue();
+                if ("books".equals(old.entityType()) && sampleRemoved.size() < 5) {
+                    sampleRemoved.add(extractTitle(old));
+                }
+            }
+        }
+
+        return new SnapshotDetailResponse(
+                stored.id(),
+                stored.label(),
+                stored.cursorSeq(),
+                stored.recordCount(),
+                stored.sizeBytes(),
+                stored.createdAtMs(),
+                entityCounts,
+                currentEntityCounts,
+                added,
+                removed,
+                modified,
+                sampleAdded,
+                sampleRemoved,
+                sampleModified
+        );
+    }
+
+    private String extractTitle(SnapshotRecord rec) {
+        JsonNode node = parseJson(rec.payloadJson());
+        String title = node.path("title").asText("").trim();
+        return title.isEmpty() ? rec.syncId() : title;
     }
 
     @Transactional
