@@ -15,6 +15,7 @@ import com.example.readtrace.R
 import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
+import com.example.readtrace.util.DimensionalScoringEngine
 import com.example.readtrace.util.FloatingBack
 
 class PublishExhibitionActivity : AppCompatActivity() {
@@ -129,7 +130,9 @@ class PublishExhibitionActivity : AppCompatActivity() {
             }
 
             val metaView = TextView(this).apply {
-                text = "${book.category ?: "精选"} · ★${book.rating?.div(2.0) ?: "-"}"
+                val ratingText = book.rating?.takeIf { it > 0.0 }
+                    ?.let { DimensionalScoringEngine.formatScore(it) } ?: "-"
+                text = "${book.category ?: "精选"} · ★$ratingText"
                 textSize = 12f
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
             }
