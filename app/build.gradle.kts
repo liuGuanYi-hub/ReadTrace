@@ -46,8 +46,8 @@ android {
         applicationId = "com.example.readtrace"
         minSdk = 31
         targetSdk = 36
-        versionCode = 55
-        versionName = "1.0.19"
+        versionCode = 56
+        versionName = "1.0.20"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

@@ -15,9 +15,21 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
+            versionName = "v1.0.20",
+            releaseDate = "2026-12-28",
+            isLatest = true,
+            tagTitle = "六套个性化大主题、快照对比与年度分享增强",
+            highlights = listOf(
+                "上线六套个性化大主题，统一联动圆角边框、个人档案卡与极光背景",
+                "数据备份页新增云端快照详情对比（GET /sync/snapshots/{id}）、一键分享全库统计摘要与瞬态网络失败 3 秒自动重试",
+                "年度只读分享页补齐精选高分作品书衣卡片栏与可随父链接一并撤销的作品详情直链（/s/{token}/work/{index}），状态文案统一中文化",
+                "补齐 V5 自选封面路由冒烟防护校验与夜间模式/AI 代理弹窗实拍验收归档",
+            ),
+        ),
+        ChangelogVersion(
             versionName = "v1.0.19",
             releaseDate = "2026-12-27",
-            isLatest = true,
+            isLatest = false,
             tagTitle = "无框画刊护照、清理地形图与登录预热",
             highlights = listOf(
                 "作品护照重做为全出血无框画刊排版，适配日夜多套主题并去掉白边与逐卡彩框套娃，修复从游戏详情页打开时的初始 Tab 路由",
