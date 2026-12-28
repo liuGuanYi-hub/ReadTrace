@@ -2,6 +2,7 @@ package com.readtrace.server.share;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.readtrace.server.common.ApiException;
 import com.readtrace.server.common.CryptoUtil;
@@ -20,7 +21,11 @@ import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -194,7 +199,55 @@ public class ShareService {
 
         jdbcTemplate.update("UPDATE share_links SET view_count = view_count + 1 WHERE id = ?", row.id());
         JsonNode snap = parseJson(row.snapshotJson());
-        String html = renderer.renderPage(row.shareType(), row.title(), snap, row.createdAtMs(), row.viewCount() + 1);
+        String html = renderer.renderPage(row.shareType(), row.title(), snap, row.createdAtMs(), row.viewCount() + 1, rawToken.trim());
+        return new RenderedShareResult(200, html);
+    }
+
+    @Transactional(readOnly = true)
+    public RenderedShareResult renderPublicShareWork(String rawToken, int workIndex) {
+        if (rawToken == null || rawToken.isBlank() || rawToken.length() > 128 || workIndex < 0) {
+            return new RenderedShareResult(404, renderer.renderNotice("作品档案不存在", "未找到对应的作品详情。"));
+        }
+        String trimmedToken = rawToken.trim();
+        String tokenHash = CryptoUtil.sha256Hex(trimmedToken);
+        List<ShareRow> rows = jdbcTemplate.query(
+                """
+                SELECT id, share_type, title, snapshot_json, expires_at_ms, revoked_at_ms, view_count, created_at_ms
+                FROM share_links
+                WHERE token_hash = ?
+                """,
+                (rs, rowNum) -> new ShareRow(
+                        rs.getLong("id"),
+                        rs.getString("share_type"),
+                        rs.getString("title"),
+                        rs.getString("snapshot_json"),
+                        rs.getObject("expires_at_ms", Long.class),
+                        rs.getObject("revoked_at_ms", Long.class),
+                        rs.getInt("view_count"),
+                        rs.getLong("created_at_ms")
+                ),
+                tokenHash
+        );
+        if (rows.isEmpty()) {
+            return new RenderedShareResult(404, renderer.renderNotice("链接不存在", "未找到对应的分享内容，请确认链接是否完整。"));
+        }
+        ShareRow row = rows.getFirst();
+        long now = clock.millis();
+        if (row.revokedAtMs() != null) {
+            return new RenderedShareResult(410, renderer.renderNotice("分享已撤销", "作者已撤销该只读分享链接。"));
+        }
+        if (row.expiresAtMs() != null && now > row.expiresAtMs()) {
+            return new RenderedShareResult(410, renderer.renderNotice("分享已过期", "该只读分享链接已超过有效期。"));
+        }
+        if (!"annual".equals(row.shareType())) {
+            return new RenderedShareResult(404, renderer.renderNotice("作品档案不存在", "仅年度回顾支持查看内嵌作品详情。"));
+        }
+        JsonNode snap = parseJson(row.snapshotJson());
+        JsonNode topBooks = snap.path("topBooks");
+        if (!topBooks.isArray() || workIndex >= topBooks.size()) {
+            return new RenderedShareResult(404, renderer.renderNotice("作品档案不存在", "未找到对应的精选作品。"));
+        }
+        String html = renderer.renderAnnualWorkDetail(row.title(), "/s/" + trimmedToken, topBooks.get(workIndex), row.createdAtMs());
         return new RenderedShareResult(200, html);
     }
 
@@ -232,15 +285,26 @@ public class ShareService {
         int[] counts = new int[3]; // totalBooks, finishedBooks, totalNotes
         double[] sums = new double[6];
         int[] mpCount = new int[1];
+        record BookEntry(String syncId, JsonNode payload, double rating, String title) {}
+        List<BookEntry> ratedBooks = new ArrayList<>();
+        Map<String, JsonNode> mindprintByBook = new HashMap<>();
+
         jdbcTemplate.query(
-                "SELECT entity_type, payload_json FROM sync_records WHERE user_id = ? AND deleted_at_ms IS NULL",
+                "SELECT entity_type, sync_id, payload_json FROM sync_records WHERE user_id = ? AND deleted_at_ms IS NULL",
                 rs -> {
                     String et = rs.getString("entity_type");
+                    String syncId = rs.getString("sync_id");
                     JsonNode payload = parseJson(rs.getString("payload_json"));
                     switch (et) {
                         case "books" -> {
                             counts[0]++;
                             if ("finished".equals(payload.path("status").asText(""))) counts[1]++;
+                            if (payload.has("rating") && payload.get("rating").isNumber()) {
+                                double r = payload.get("rating").asDouble(0);
+                                if (r > 0) {
+                                    ratedBooks.add(new BookEntry(syncId, payload, r, payload.path("title").asText("")));
+                                }
+                            }
                         }
                         case "notes" -> counts[2]++;
                         case "book_mindprints" -> {
@@ -251,6 +315,10 @@ public class ShareService {
                             sums[4] += payload.path("difficultyScore").asDouble(0);
                             sums[5] += payload.path("healingScore").asDouble(0);
                             mpCount[0]++;
+                            String bookSyncId = payload.path("bookSyncId").asText("");
+                            if (!bookSyncId.isEmpty()) {
+                                mindprintByBook.put(bookSyncId, payload);
+                            }
                         }
                         default -> {}
                     }
@@ -270,6 +338,33 @@ public class ShareService {
             avg.put("difficultyScore", sums[4] / mpCount[0]);
             avg.put("healingScore", sums[5] / mpCount[0]);
             root.set("avgMindprint", avg);
+        }
+        ratedBooks.sort(Comparator.comparingDouble(BookEntry::rating).reversed().thenComparing(BookEntry::title));
+        ArrayNode topBooks = objectMapper.createArrayNode();
+        int limit = Math.min(6, ratedBooks.size());
+        for (int i = 0; i < limit; i++) {
+            BookEntry entry = ratedBooks.get(i);
+            JsonNode p = entry.payload();
+            ObjectNode item = objectMapper.createObjectNode();
+            item.put("syncId", entry.syncId());
+            item.put("title", p.path("title").asText(""));
+            item.put("author", p.path("author").asText(""));
+            item.put("category", p.path("category").asText(""));
+            item.put("status", p.path("status").asText(""));
+            item.put("coverUrl", p.path("coverUrl").asText(""));
+            item.put("rating", entry.rating());
+            item.put("shortComment", p.path("shortComment").asText(""));
+            String review = p.path("review").asText("");
+            if (review.length() > 300) review = review.substring(0, 300) + "…";
+            item.put("review", review);
+            JsonNode mp = mindprintByBook.get(entry.syncId());
+            if (mp != null && mp.isObject()) {
+                item.set("mindprint", mp);
+            }
+            topBooks.add(item);
+        }
+        if (!topBooks.isEmpty()) {
+            root.set("topBooks", topBooks);
         }
         return root;
     }

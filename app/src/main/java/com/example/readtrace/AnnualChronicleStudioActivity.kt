@@ -355,14 +355,88 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
             when (which) {
                 0 -> exportChronicle()
                 1 -> exportChronicleAsPdf()
-                2 -> com.example.readtrace.sync.CloudShareLinkHelper.createAndShare(
-                    activity = this,
-                    shareType = "annual",
-                    targetSyncId = "annual-$year",
-                    title = "${year} 年度阅读年鉴",
-                    shareTextPrefix = "阅痕年鉴",
-                )
+                2 -> shareAnnualLink()
             }
+        }
+    }
+
+    private fun shareAnnualLink() {
+        val selectedYear = year
+        runOnIo({
+            val dbHelper = BookDatabaseHelper.getInstance(this)
+            val stats = collectStats()
+            val persona = dbHelper.getAnnualMindprintPersona()
+            val allMindprints = dbHelper.getAllMindprints()
+            val prefix = "$selectedYear-"
+            val topWorks = dbHelper.getBooksForList()
+                .filter { it.finishDate?.startsWith(prefix) == true && (it.rating ?: 0.0) > 0.0 }
+                .sortedByDescending { it.rating ?: 0.0 }
+                .take(6)
+
+            org.json.JSONObject().apply {
+                put("year", selectedYear)
+                put("totalBooks", stats.addedCount)
+                put("finishedBooks", stats.finishedCount)
+                put("totalNotes", stats.noteCount)
+                persona?.avgMindprint?.let { avg ->
+                    put(
+                        "avgMindprint",
+                        org.json.JSONObject().apply {
+                            put("depthScore", avg.depthScore)
+                            put("artistryScore", avg.artistryScore)
+                            put("emotionScore", avg.emotionScore)
+                            put("logicScore", avg.logicScore)
+                            put("difficultyScore", avg.difficultyScore)
+                            put("healingScore", avg.healingScore)
+                        },
+                    )
+                }
+                if (topWorks.isNotEmpty()) {
+                    val arr = org.json.JSONArray()
+                    topWorks.forEach { lite ->
+                        val full = if (lite.shortComment.isNullOrBlank()) dbHelper.getBook(lite.id) ?: lite else lite
+                        val obj = org.json.JSONObject().apply {
+                            put("syncId", "local-${full.id}")
+                            put("title", full.title)
+                            put("author", full.author.orEmpty())
+                            put("category", full.category?.takeIf { it.isNotBlank() } ?: full.mediaType.displayName)
+                            put("status", full.status.databaseValue)
+                            put("coverUrl", full.coverUrl.orEmpty())
+                            full.rating?.let { put("rating", it) }
+                            put("shortComment", full.shortComment.orEmpty())
+                            val reviewSnippet = full.review.orEmpty().trim()
+                            put(
+                                "review",
+                                if (reviewSnippet.length > 300) reviewSnippet.take(300) + "…" else reviewSnippet,
+                            )
+                            allMindprints[full.id]?.let { mp ->
+                                put(
+                                    "mindprint",
+                                    org.json.JSONObject().apply {
+                                        put("depthScore", mp.depthScore)
+                                        put("artistryScore", mp.artistryScore)
+                                        put("emotionScore", mp.emotionScore)
+                                        put("logicScore", mp.logicScore)
+                                        put("difficultyScore", mp.difficultyScore)
+                                        put("healingScore", mp.healingScore)
+                                    },
+                                )
+                            }
+                        }
+                        arr.put(obj)
+                    }
+                    put("topBooks", arr)
+                }
+            }
+        }) { snapshotJson ->
+            com.example.readtrace.sync.CloudShareLinkHelper.createAndShare(
+                activity = this,
+                shareType = "annual",
+                targetSyncId = "annual-$selectedYear",
+                title = "${selectedYear} 年度阅读年鉴",
+                shareTextPrefix = "阅痕年鉴",
+                snapshotJson = snapshotJson,
+            )
         }
     }
 

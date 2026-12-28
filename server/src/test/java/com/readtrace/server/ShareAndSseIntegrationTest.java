@@ -171,7 +171,7 @@ class ShareAndSseIntegrationTest {
         String alice = aliceAuth.get("accessToken").asText();
         long aliceId = aliceAuth.get("user").get("id").asLong();
 
-        // 推送作品和六维雷达
+        // 推送作品和六维雷达（含封面与短评，供年度精选书衣与作品详情直链验证）
         mockMvc.perform(post("/sync/push")
                         .header("Authorization", "Bearer " + alice)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -179,14 +179,14 @@ class ShareAndSseIntegrationTest {
                                 {
                                   "cursor": 0,
                                   "changes": [
-                                    { "entityType": "books", "syncId": "b-1", "baseRev": 0, "updatedAtEpochMs": 1000, "payload": { "title": "小王子", "status": "finished", "rating": 9.8 } },
+                                    { "entityType": "books", "syncId": "b-1", "baseRev": 0, "updatedAtEpochMs": 1000, "payload": { "title": "小王子", "author": "圣埃克苏佩里", "category": "文学", "status": "finished", "rating": 9.8, "coverUrl": "covers/douban_s4371408.jpg", "shortComment": "用心才能看清 <script>alert(9)</script>" } },
                                     { "entityType": "book_mindprints", "syncId": "mp-b-1", "baseRev": 0, "updatedAtEpochMs": 1100, "payload": { "bookSyncId": "b-1", "depthScore": 9.5, "artistryScore": 9.0, "emotionScore": 9.2, "logicScore": 8.0, "difficultyScore": 4.0, "healingScore": 9.8 } }
                                   ]
                                 }
                                 """))
                 .andExpect(status().isOk());
 
-        // 服务端自动聚合年度报告 + SVG 雷达
+        // 服务端自动聚合年度报告 + SVG 雷达 + 精选高分作品书衣卡片栏 & 作品详情直链
         MvcResult createAnnual = mockMvc.perform(post("/share/links")
                         .header("Authorization", "Bearer " + alice)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -195,13 +195,49 @@ class ShareAndSseIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andReturn();
-        String annualToken = objectMapper.readTree(createAnnual.getResponse().getContentAsString()).get("token").asText();
+        JsonNode annualCreated = objectMapper.readTree(createAnnual.getResponse().getContentAsString());
+        long annualLinkId = annualCreated.get("id").asLong();
+        String annualToken = annualCreated.get("token").asText();
 
         String annualHtml = mockMvc.perform(get("/s/" + annualToken))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse().getContentAsString();
-        assertThat(annualHtml).contains("<svg viewBox=").contains("收录作品").contains("已读完");
+        assertThat(annualHtml)
+                .contains("<svg viewBox=")
+                .contains("收录作品")
+                .contains("已读完")
+                .contains("精选高分作品")
+                .contains("小王子")
+                .contains("href=\"/s/" + annualToken + "/work/0\"")
+                .contains("readtrace-content@main/covers/douban_s4371408.webp")
+                .doesNotContain("<script>alert(9)</script>");
+
+        // 访问年度内嵌的作品详情直链：展示封面、短评（转义）、六维雷达和返回年鉴链接
+        String workDetailHtml = mockMvc.perform(get("/s/" + annualToken + "/work/0"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andReturn()
+                .getResponse().getContentAsString();
+        assertThat(workDetailHtml)
+                .contains("小王子")
+                .contains("圣埃克苏佩里")
+                .contains("· 已完成")
+                .doesNotContain("· finished")
+                .contains("← 返回「2026 阅读年鉴」")
+                .contains("href=\"/s/" + annualToken + "\"")
+                .contains("<svg viewBox=")
+                .contains("&lt;script&gt;alert(9)&lt;/script&gt;")
+                .doesNotContain("<script>alert(9)</script>");
+
+        // 越界下标返回 404；撤销父分享链接后子详情同步返回 410
+        mockMvc.perform(get("/s/" + annualToken + "/work/99"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/share/links/" + annualLinkId)
+                        .header("Authorization", "Bearer " + alice))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/s/" + annualToken + "/work/0"))
+                .andExpect(status().isGone());
 
         // SSE 端点必须鉴权
         mockMvc.perform(get("/sync/events"))

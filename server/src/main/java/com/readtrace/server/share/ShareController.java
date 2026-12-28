@@ -61,4 +61,19 @@ public class ShareController {
                 .header("Referrer-Policy", "no-referrer")
                 .body(rendered.html());
     }
+
+    /** 年度回顾内嵌的精选作品详情页：随父分享链接一并撤销/过期 */
+    @GetMapping(path = "/s/{token}/work/{index}", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> publicWorkView(
+            @PathVariable("token") String token,
+            @PathVariable("index") int index
+    ) {
+        ShareService.RenderedShareResult rendered = shareService.renderPublicShareWork(token, index);
+        return ResponseEntity.status(rendered.statusCode())
+                .contentType(MediaType.valueOf("text/html;charset=UTF-8"))
+                .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:;")
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Referrer-Policy", "no-referrer")
+                .body(rendered.html());
+    }
 }
