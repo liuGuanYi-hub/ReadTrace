@@ -39,6 +39,7 @@ import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.sync.CloudSyncEngine
 import com.example.readtrace.sync.RemoteSyncClient
 import com.example.readtrace.util.AvatarChipBuilder
+import com.example.readtrace.util.PixelAvatarHelper
 import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
@@ -363,8 +364,8 @@ class CloudAuthActivity : AppCompatActivity() {
                 when (res) {
                     is RemoteAuthProvider.Result.Success -> {
                         HapticFeedbackEngine.lightClick(this)
-                        Toast.makeText(this, "已恢复单字印记头像", Toast.LENGTH_SHORT).show()
-                        showBanner("已恢复单字印记头像", isError = false)
+                        Toast.makeText(this, "已恢复像素头像", Toast.LENGTH_SHORT).show()
+                        showBanner("已恢复像素头像", isError = false)
                         renderState()
                     }
                     is RemoteAuthProvider.Result.Failure -> {
@@ -1216,10 +1217,23 @@ class CloudAuthActivity : AppCompatActivity() {
             tvCloudAvatarGlyph.visibility = View.GONE
             btnCloudRemoveAvatar.visibility = View.VISIBLE
         } else {
-            ivCloudAvatarPreview.setImageDrawable(null)
-            ivCloudAvatarPreview.visibility = View.GONE
-            tvCloudAvatarGlyph.visibility = View.VISIBLE
-            tvCloudAvatarGlyph.text = account.copy(avatarKey = selectedAvatarKey).displayAvatarEmoji()
+            ivCloudAvatarPreview.setImageDrawable(
+                PixelAvatarHelper.createCircularDrawable(
+                    context = this,
+                    rawKeyOrGlyph = selectedAvatarKey,
+                    fallbackSeed = account.nickname,
+                    sizeDp = 54,
+                ),
+            )
+            ivCloudAvatarPreview.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(fillColor)
+                setStroke(dp(1), ringColor)
+            }
+            ivCloudAvatarPreview.setPadding(dp(1), dp(1), dp(1), dp(1))
+            ivCloudAvatarPreview.visibility = View.VISIBLE
+            tvCloudAvatarGlyph.visibility = View.GONE
+            tvCloudAvatarGlyph.text = ""
             btnCloudRemoveAvatar.visibility = View.GONE
         }
         AvatarChipBuilder.setup(this, layoutCloudAvatarPresets, selectedAvatarKey) { key ->
@@ -1227,9 +1241,9 @@ class CloudAuthActivity : AppCompatActivity() {
             bindCloudAvatarPreview(account.copy(avatarKey = key))
             cloudPassPreviewCard.bind(account.copy(avatarKey = key), AuthStatus.AUTHENTICATED)
             if (CuratorAvatarManager.hasLocalAvatar(this)) {
-                Toast.makeText(this, "已选单字印记（移除自定义照片后生效，记得点「保存资料」）", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已选像素头像（移除自定义照片后生效，记得点「保存资料」）", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "已预览印记，点下方「保存资料」同步至云端", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已预览像素头像，点下方「保存资料」同步至云端", Toast.LENGTH_SHORT).show()
             }
         }
     }

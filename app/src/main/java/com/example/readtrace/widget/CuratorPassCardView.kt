@@ -22,6 +22,7 @@ import com.example.readtrace.model.AuthStatus
 import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.model.CuratorCardTheme
 import com.example.readtrace.util.AppThemeStyle
+import com.example.readtrace.util.PixelAvatarHelper
 import com.example.readtrace.util.ThemeHelper
 import com.example.readtrace.util.ViewAnimationHelper
 
@@ -315,14 +316,24 @@ class CuratorPassCardView @JvmOverloads constructor(
             ivAvatar.visibility = VISIBLE
             tvAvatar.visibility = GONE
         } else {
-            ivAvatar.setImageDrawable(null)
-            ivAvatar.visibility = GONE
-            tvAvatar.visibility = VISIBLE
-            val avatarText = account.displayAvatarEmoji()
-            tvAvatar.text = avatarText
-            val isMonogram = avatarText.length == 1 && avatarText[0].code > 0x2E80
-            tvAvatar.textSize = if (isMonogram) 22f else 28f
-            tvAvatar.typeface = if (isMonogram) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            val sizePx = dpToPx(52f).toInt().coerceAtLeast(96)
+            val cornerPx = if (account.cardTheme == CuratorCardTheme.PARCHMENT_WOOD) {
+                val r = resolveDimenAttr(R.attr.rtCoverRadius, 26f)
+                if (r >= dpToPx(12f)) sizePx / 2f else (r / dpToPx(52f)) * sizePx
+            } else {
+                sizePx / 2f
+            }
+            ivAvatar.setImageDrawable(
+                PixelAvatarHelper.createRoundedDrawable(
+                    context = context,
+                    rawKeyOrGlyph = account.avatarKey,
+                    fallbackSeed = account.nickname,
+                    sizePx = sizePx,
+                    cornerRadiusPx = cornerPx,
+                ),
+            )
+            ivAvatar.visibility = VISIBLE
+            tvAvatar.visibility = GONE
         }
         tvNickname.text = account.nickname
 

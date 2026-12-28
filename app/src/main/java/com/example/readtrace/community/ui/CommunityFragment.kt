@@ -30,6 +30,7 @@ import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.DimensionalScoringEngine
 import com.example.readtrace.util.EditorialCoverJacketHelper
+import com.example.readtrace.util.PixelAvatarHelper
 import com.example.readtrace.util.ThemeHelper
 import java.util.Locale
 
@@ -192,26 +193,24 @@ class CommunityFragment : Fragment() {
         featured.forEach { exhibition ->
             val card = inflater.inflate(R.layout.item_community_featured, featuredContainer, false)
             card.findViewById<TextView>(R.id.featuredAvatar).apply {
-            val ownAvatar = if (CommunityRepository.isUserExhibition(exhibition.id)) CuratorAvatarManager.loadAvatarBitmap(ctx) else null
-            setPadding(0, 0, 0, 0)
-            includeFontPadding = false
-            if (ownAvatar != null) {
+                val ownAvatar = if (CommunityRepository.isUserExhibition(exhibition.id)) CuratorAvatarManager.loadAvatarBitmap(ctx) else null
+                setPadding(0, 0, 0, 0)
+                includeFontPadding = false
                 text = ""
-                background = android.graphics.drawable.BitmapDrawable(
-                    resources,
-                    CuratorAvatarManager.createCircularBitmap(ownAvatar),
-                )
-            } else {
-                text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(
-                    exhibition.authorAvatar,
-                    exhibition.authorName.trim().take(1).ifEmpty { "阅" },
-                )
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(ThemeHelper.resolveColor(ctx, R.attr.rtChip))
+                background = if (ownAvatar != null) {
+                    android.graphics.drawable.BitmapDrawable(
+                        resources,
+                        CuratorAvatarManager.createCircularBitmap(ownAvatar),
+                    )
+                } else {
+                    PixelAvatarHelper.createCircularDrawable(
+                        context = ctx,
+                        rawKeyOrGlyph = exhibition.authorAvatar,
+                        fallbackSeed = exhibition.authorName,
+                        sizeDp = 22,
+                    )
                 }
             }
-        }
             card.findViewById<TextView>(R.id.featuredAuthor).text = exhibition.authorName
             // V3：改口径为编辑部推荐指数（真实策展评价，非社交证明）。
             card.findViewById<TextView>(R.id.featuredLikes).text = "✦ 推荐 ${exhibition.likeCount}"
@@ -309,15 +308,20 @@ class CommunityFragment : Fragment() {
 
             val ownAvatar = if (CommunityRepository.isUserExhibition(exhibition.id)) CuratorAvatarManager.loadAvatarBitmap(ctx) else null
             item.findViewById<TextView>(R.id.exhibitionAuthorAvatar).apply {
-                if (ownAvatar != null) {
-                    text = ""
-                    setPadding(0, 0, 0, 0)
-                    background = android.graphics.drawable.BitmapDrawable(
+                text = ""
+                setPadding(0, 0, 0, 0)
+                background = if (ownAvatar != null) {
+                    android.graphics.drawable.BitmapDrawable(
                         resources,
                         CuratorAvatarManager.createCircularBitmap(ownAvatar),
                     )
                 } else {
-                    text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(exhibition.authorAvatar, exhibition.authorName.trim().take(1).ifEmpty { "阅" })
+                    PixelAvatarHelper.createCircularDrawable(
+                        context = ctx,
+                        rawKeyOrGlyph = exhibition.authorAvatar,
+                        fallbackSeed = exhibition.authorName,
+                        sizeDp = 36,
+                    )
                 }
             }
             item.findViewById<TextView>(R.id.exhibitionAuthorName).text = exhibition.authorName

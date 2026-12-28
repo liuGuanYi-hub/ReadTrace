@@ -166,15 +166,20 @@ class ExhibitionDetailActivity : AppCompatActivity() {
     private fun renderExhibitionInfo() {
         val ex = exhibition ?: return
         val ownAvatarBitmap = if (CommunityRepository.isUserExhibition(ex.id)) CuratorAvatarManager.loadAvatarBitmap(this) else null
-        if (ownAvatarBitmap != null) {
-            detailAvatar.text = ""
-            detailAvatar.setPadding(0, 0, 0, 0)
-            detailAvatar.background = android.graphics.drawable.BitmapDrawable(
+        detailAvatar.text = ""
+        detailAvatar.setPadding(0, 0, 0, 0)
+        detailAvatar.background = if (ownAvatarBitmap != null) {
+            android.graphics.drawable.BitmapDrawable(
                 resources,
                 CuratorAvatarManager.createCircularBitmap(ownAvatarBitmap),
             )
         } else {
-            detailAvatar.text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(ex.authorAvatar, ex.authorName.trim().take(1).ifEmpty { "阅" })
+            com.example.readtrace.util.PixelAvatarHelper.createCircularDrawable(
+                context = this,
+                rawKeyOrGlyph = ex.authorAvatar,
+                fallbackSeed = ex.authorName,
+                sizeDp = 42,
+            )
         }
         detailAuthor.text = ex.authorName
         detailDate.text = "发布于 ${ex.createdAt} · 已收录 ${curatedDaysLabel(ex.createdAt)}"
@@ -388,16 +393,20 @@ class ExhibitionDetailActivity : AppCompatActivity() {
             }
 
             val ownCommentBitmap = if (CommunityRepository.isUserComment(comment.id)) CuratorAvatarManager.loadAvatarBitmap(this) else null
-            val avatarView: View = if (ownCommentBitmap != null) {
-                ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
-                    scaleType = ImageView.ScaleType.CENTER_CROP
+            val avatarView: View = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                if (ownCommentBitmap != null) {
                     setImageBitmap(CuratorAvatarManager.createCircularBitmap(ownCommentBitmap))
-                }
-            } else {
-                TextView(this).apply {
-                    text = com.example.readtrace.util.SealGlyphHelper.resolveAvatarGlyph(comment.userAvatar, comment.userName.trim().take(1).ifEmpty { "阅" })
-                    textSize = 14f
+                } else {
+                    setImageDrawable(
+                        com.example.readtrace.util.PixelAvatarHelper.createCircularDrawable(
+                            context = this@ExhibitionDetailActivity,
+                            rawKeyOrGlyph = comment.userAvatar,
+                            fallbackSeed = comment.userName,
+                            sizeDp = 24,
+                        ),
+                    )
                 }
             }
             val name = TextView(this).apply {

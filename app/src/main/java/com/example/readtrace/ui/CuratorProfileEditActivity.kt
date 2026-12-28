@@ -171,7 +171,7 @@ class CuratorProfileEditActivity : AppCompatActivity() {
                     if (res is RemoteAuthProvider.Result.Success) {
                         refreshRemoveAvatarVisibility()
                         updatePreview()
-                        Toast.makeText(this, "已恢复单字印记头像", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "已恢复像素头像", Toast.LENGTH_SHORT).show()
                     } else if (res is RemoteAuthProvider.Result.Failure) {
                         Toast.makeText(this, "移除失败：${res.message}", Toast.LENGTH_SHORT).show()
                     }
@@ -180,7 +180,7 @@ class CuratorProfileEditActivity : AppCompatActivity() {
                 CuratorAvatarManager.clearLocalAvatar(this)
                 refreshRemoveAvatarVisibility()
                 updatePreview()
-                Toast.makeText(this, "已恢复单字印记头像", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已恢复像素头像", Toast.LENGTH_SHORT).show()
             }
         }
 

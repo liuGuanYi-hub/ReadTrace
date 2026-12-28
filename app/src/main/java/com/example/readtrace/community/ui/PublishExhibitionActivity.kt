@@ -15,8 +15,10 @@ import com.example.readtrace.R
 import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.model.Book
+import com.example.readtrace.model.CuratorAccount
 import com.example.readtrace.util.DimensionalScoringEngine
 import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.PixelAvatarHelper
 
 class PublishExhibitionActivity : AppCompatActivity() {
 
@@ -31,9 +33,9 @@ class PublishExhibitionActivity : AppCompatActivity() {
 
     private val allLocalBooks = mutableListOf<Book>()
     private val selectedBooks = mutableListOf<Book>()
-    private var currentAvatar = "枭"
-    private val avatars = listOf("枭", "星", "灯", "草", "海", "月", "画", "茶")
-    private var avatarIndex = 0
+    private val avatarKeys = CuratorAccount.PRESET_AVATARS.map { it.key }
+    private var avatarIndex = 7 // 默认「夜枭」像素头像
+    private var currentAvatar = avatarKeys[avatarIndex]
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,11 +69,21 @@ class PublishExhibitionActivity : AppCompatActivity() {
 
         FloatingBack.install(this, lightInDayMode = true)
 
-        avatarSelect.text = currentAvatar
+        fun bindAvatarPreview() {
+            avatarSelect.text = ""
+            avatarSelect.setPadding(0, 0, 0, 0)
+            avatarSelect.background = PixelAvatarHelper.createCircularDrawable(
+                context = this,
+                rawKeyOrGlyph = currentAvatar,
+                sizeDp = 44,
+            )
+            avatarSelect.contentDescription = "点击切换像素头像"
+        }
+        bindAvatarPreview()
         avatarSelect.setOnClickListener {
-            avatarIndex = (avatarIndex + 1) % avatars.size
-            currentAvatar = avatars[avatarIndex]
-            avatarSelect.text = currentAvatar
+            avatarIndex = (avatarIndex + 1) % avatarKeys.size
+            currentAvatar = avatarKeys[avatarIndex]
+            bindAvatarPreview()
         }
 
         submitBtn.setOnClickListener {

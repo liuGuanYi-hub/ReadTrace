@@ -139,7 +139,7 @@
                         android:gravity="center"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
-                        android:text="恢复单字"
+                        android:text="恢复像素"
                         android:textColor="?attr/rtMuted"
                         android:textSize="12.5sp"
                         android:visibility="gone" />

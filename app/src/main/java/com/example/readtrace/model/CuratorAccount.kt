@@ -95,18 +95,18 @@ data class CuratorAccount(
 
     companion object {
         val PRESET_AVATARS = listOf(
-            AvatarOption("default_yue", "默认", "阅", "简约单字"),
-            AvatarOption("book_reader", "书页", "书", "阅读记录"),
-            AvatarOption("film_director", "胶片", "影", "电影观影"),
+            AvatarOption("default_yue", "书卷", "阅", "复古像素"),
+            AvatarOption("book_reader", "典籍", "书", "阅读记录"),
+            AvatarOption("film_director", "拍板", "影", "电影观影"),
             AvatarOption("vintage_turntable", "黑胶", "音", "音乐专辑"),
             AvatarOption("pixel_knight", "手柄", "游", "游戏记录"),
-            AvatarOption("scroll_scholar", "笔记", "记", "摘录随想"),
+            AvatarOption("scroll_scholar", "羽笔", "记", "摘录随想"),
             AvatarOption("sakura_otaku", "樱花", "樱", "动画番剧"),
-            AvatarOption("philosophy_owl", "猫头鹰", "枭", "夜间阅读"),
-            AvatarOption("aurora_prism", "微光", "光", "日常心情"),
-            AvatarOption("origami_bird", "飞鸟", "羽", "轻松阅读"),
+            AvatarOption("philosophy_owl", "夜枭", "枭", "夜间阅读"),
+            AvatarOption("aurora_prism", "星月", "光", "日常心情"),
+            AvatarOption("origami_bird", "纸鹤", "羽", "轻松阅读"),
             AvatarOption("time_capsule", "沙漏", "时", "时间记录"),
-            AvatarOption("coffee_cup", "咖啡", "茶", "静心片刻"),
+            AvatarOption("coffee_cup", "茶杯", "茶", "静心片刻"),
         )
 
         fun getAvatarOption(key: String): AvatarOption {
