@@ -15,9 +15,21 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
+            versionName = "v1.0.21",
+            releaseDate = "2026-12-29",
+            isLatest = true,
+            tagTitle = "复古像素与策展人插画头像、线上快照实测与测试修复",
+            highlights = listOf(
+                "上线 12 款主题联动复古像素头像全面替代单字默认头像，保留自定义上传照片最高优先级",
+                "社区 7 位内置与远端策展人接入专属圆形插画头像，并统一展厅与留言头像优先级解析",
+                "修复 Windows 中文路径下 Robolectric 无法加载应用资源包的问题，补齐全部 252 条单测回归",
+                "完成线上 Render 快照详情实时对比（GET /sync/snapshots/{id}）实测闭环与 AI 安全代理状态探测，新增验收截图全面转用压缩 WebP 控仓体积",
+            ),
+        ),
+        ChangelogVersion(
             versionName = "v1.0.20",
             releaseDate = "2026-12-28",
-            isLatest = true,
+            isLatest = false,
             tagTitle = "六套个性化大主题、快照对比与年度分享增强",
             highlights = listOf(
                 "上线六套个性化大主题，统一联动圆角边框、个人档案卡与极光背景",
