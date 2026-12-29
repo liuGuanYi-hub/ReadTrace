@@ -22,7 +22,6 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.readtrace.R
-import com.example.readtrace.auth.CuratorAvatarManager
 import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.config.FeatureFlags
 import com.example.readtrace.data.BookDatabaseHelper
@@ -30,7 +29,7 @@ import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.DimensionalScoringEngine
 import com.example.readtrace.util.EditorialCoverJacketHelper
-import com.example.readtrace.util.PixelAvatarHelper
+import com.example.readtrace.util.PresetCuratorAvatarHelper
 import com.example.readtrace.util.ThemeHelper
 import java.util.Locale
 
@@ -193,23 +192,16 @@ class CommunityFragment : Fragment() {
         featured.forEach { exhibition ->
             val card = inflater.inflate(R.layout.item_community_featured, featuredContainer, false)
             card.findViewById<TextView>(R.id.featuredAvatar).apply {
-                val ownAvatar = if (CommunityRepository.isUserExhibition(exhibition.id)) CuratorAvatarManager.loadAvatarBitmap(ctx) else null
                 setPadding(0, 0, 0, 0)
                 includeFontPadding = false
                 text = ""
-                background = if (ownAvatar != null) {
-                    android.graphics.drawable.BitmapDrawable(
-                        resources,
-                        CuratorAvatarManager.createCircularBitmap(ownAvatar),
-                    )
-                } else {
-                    PixelAvatarHelper.createCircularDrawable(
-                        context = ctx,
-                        rawKeyOrGlyph = exhibition.authorAvatar,
-                        fallbackSeed = exhibition.authorName,
-                        sizeDp = 22,
-                    )
-                }
+                background = PresetCuratorAvatarHelper.resolveCommunityAvatarDrawable(
+                    context = ctx,
+                    isOwnEntry = CommunityRepository.isUserExhibition(exhibition.id),
+                    rawKeyOrGlyph = exhibition.authorAvatar,
+                    authorName = exhibition.authorName,
+                    pixelSizeDp = 22,
+                )
             }
             card.findViewById<TextView>(R.id.featuredAuthor).text = exhibition.authorName
             // V3：改口径为编辑部推荐指数（真实策展评价，非社交证明）。
@@ -306,23 +298,16 @@ class CommunityFragment : Fragment() {
         exhibitions.forEach { exhibition ->
             val item = inflater.inflate(R.layout.item_community_exhibition, exhibitionsContainer, false)
 
-            val ownAvatar = if (CommunityRepository.isUserExhibition(exhibition.id)) CuratorAvatarManager.loadAvatarBitmap(ctx) else null
             item.findViewById<TextView>(R.id.exhibitionAuthorAvatar).apply {
                 text = ""
                 setPadding(0, 0, 0, 0)
-                background = if (ownAvatar != null) {
-                    android.graphics.drawable.BitmapDrawable(
-                        resources,
-                        CuratorAvatarManager.createCircularBitmap(ownAvatar),
-                    )
-                } else {
-                    PixelAvatarHelper.createCircularDrawable(
-                        context = ctx,
-                        rawKeyOrGlyph = exhibition.authorAvatar,
-                        fallbackSeed = exhibition.authorName,
-                        sizeDp = 36,
-                    )
-                }
+                background = PresetCuratorAvatarHelper.resolveCommunityAvatarDrawable(
+                    context = ctx,
+                    isOwnEntry = CommunityRepository.isUserExhibition(exhibition.id),
+                    rawKeyOrGlyph = exhibition.authorAvatar,
+                    authorName = exhibition.authorName,
+                    pixelSizeDp = 36,
+                )
             }
             item.findViewById<TextView>(R.id.exhibitionAuthorName).text = exhibition.authorName
             item.findViewById<TextView>(R.id.exhibitionDate).text = "${exhibition.createdAt} · ${exhibition.curatedBooks.size} 部"

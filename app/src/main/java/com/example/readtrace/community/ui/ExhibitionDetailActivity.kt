@@ -19,7 +19,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.R
-import com.example.readtrace.auth.CuratorAvatarManager
 import com.example.readtrace.community.model.CommunityExhibition
 import com.example.readtrace.community.repository.CommunityRepository
 import com.example.readtrace.data.BookDatabaseHelper
@@ -29,6 +28,7 @@ import com.example.readtrace.util.DimensionalScoringEngine
 import com.example.readtrace.util.EditorialCoverJacketHelper
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
+import com.example.readtrace.util.PresetCuratorAvatarHelper
 import com.example.readtrace.util.ThemeHelper
 import com.example.readtrace.util.ViewAnimationHelper
 import org.json.JSONArray
@@ -165,22 +165,15 @@ class ExhibitionDetailActivity : AppCompatActivity() {
 
     private fun renderExhibitionInfo() {
         val ex = exhibition ?: return
-        val ownAvatarBitmap = if (CommunityRepository.isUserExhibition(ex.id)) CuratorAvatarManager.loadAvatarBitmap(this) else null
         detailAvatar.text = ""
         detailAvatar.setPadding(0, 0, 0, 0)
-        detailAvatar.background = if (ownAvatarBitmap != null) {
-            android.graphics.drawable.BitmapDrawable(
-                resources,
-                CuratorAvatarManager.createCircularBitmap(ownAvatarBitmap),
-            )
-        } else {
-            com.example.readtrace.util.PixelAvatarHelper.createCircularDrawable(
-                context = this,
-                rawKeyOrGlyph = ex.authorAvatar,
-                fallbackSeed = ex.authorName,
-                sizeDp = 42,
-            )
-        }
+        detailAvatar.background = PresetCuratorAvatarHelper.resolveCommunityAvatarDrawable(
+            context = this,
+            isOwnEntry = CommunityRepository.isUserExhibition(ex.id),
+            rawKeyOrGlyph = ex.authorAvatar,
+            authorName = ex.authorName,
+            pixelSizeDp = 42,
+        )
         detailAuthor.text = ex.authorName
         detailDate.text = "发布于 ${ex.createdAt} · 已收录 ${curatedDaysLabel(ex.createdAt)}"
         detailTitle.text = ex.title
@@ -392,22 +385,18 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER_VERTICAL
             }
 
-            val ownCommentBitmap = if (CommunityRepository.isUserComment(comment.id)) CuratorAvatarManager.loadAvatarBitmap(this) else null
             val avatarView: View = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                if (ownCommentBitmap != null) {
-                    setImageBitmap(CuratorAvatarManager.createCircularBitmap(ownCommentBitmap))
-                } else {
-                    setImageDrawable(
-                        com.example.readtrace.util.PixelAvatarHelper.createCircularDrawable(
-                            context = this@ExhibitionDetailActivity,
-                            rawKeyOrGlyph = comment.userAvatar,
-                            fallbackSeed = comment.userName,
-                            sizeDp = 24,
-                        ),
-                    )
-                }
+                setImageDrawable(
+                    PresetCuratorAvatarHelper.resolveCommunityAvatarDrawable(
+                        context = this@ExhibitionDetailActivity,
+                        isOwnEntry = CommunityRepository.isUserComment(comment.id),
+                        rawKeyOrGlyph = comment.userAvatar,
+                        authorName = comment.userName,
+                        pixelSizeDp = 24,
+                    ),
+                )
             }
             val name = TextView(this).apply {
                 text = comment.userName

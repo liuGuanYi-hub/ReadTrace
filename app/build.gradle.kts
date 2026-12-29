@@ -158,13 +158,56 @@ dependencies {
 // 项目路径含中文与空格，AGP 测试 worker 对此类 classpath 条目解码异常导致 ClassNotFoundException
 // （含 f2b0f1b 后 CulturalPassportView 引用 R.attr.rtGlassStroke 触发的 R$attr 缺失）；
 // 故输出到纯 ASCII 的系统临时目录，绕开非 ASCII 条目（jar 约 3MB，远低于 C 盘 50MB 保护线）。
+val unitTestTempDir = file(System.getProperty("java.io.tmpdir") + "/readtrace-unit-tests")
+val hasNonAsciiProjectPath = projectDir.absolutePath.any { it.code > 127 }
+
+val unitTestAsciiConfigDir = layout.buildDirectory.dir("intermediates/unit_test_ascii_config")
+val prepareUnitTestAsciiConfig = tasks.register("prepareUnitTestAsciiConfig") {
+    dependsOn(
+        tasks.matching {
+            it.name == "packageDebugUnitTestForUnitTest" ||
+                it.name == "processDebugUnitTestManifest" ||
+                it.name == "generateDebugUnitTestConfig"
+        },
+    )
+    onlyIf { hasNonAsciiProjectPath }
+    outputs.dir(unitTestAsciiConfigDir)
+    doLast {
+        unitTestTempDir.mkdirs()
+        val srcManifest = layout.buildDirectory
+            .file("intermediates/packaged_manifests/debugUnitTest/processDebugUnitTestManifest/AndroidManifest.xml")
+            .get().asFile
+        val srcApk = layout.buildDirectory
+            .file("intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_")
+            .get().asFile
+        val dstManifest = File(unitTestTempDir, "AndroidManifest.xml")
+        val dstApk = File(unitTestTempDir, "apk-for-local-test.ap_")
+        if (srcManifest.exists()) srcManifest.copyTo(dstManifest, overwrite = true)
+        if (srcApk.exists()) srcApk.copyTo(dstApk, overwrite = true)
+
+        val srcConfig = layout.buildDirectory
+            .file("intermediates/unit_test_config_directory/debugUnitTest/generateDebugUnitTestConfig/out/com/android/tools/test_config.properties")
+            .get().asFile
+        val props = Properties()
+        if (srcConfig.exists()) srcConfig.inputStream().use { props.load(it) }
+        props.setProperty("android_custom_package", "com.example.readtrace")
+        if (dstManifest.exists()) props.setProperty("android_merged_manifest", dstManifest.absolutePath.replace('\\', '/'))
+        if (dstApk.exists()) props.setProperty("android_resource_apk", dstApk.absolutePath.replace('\\', '/'))
+
+        val outFile = File(unitTestAsciiConfigDir.get().asFile, "com/android/tools/test_config.properties")
+        outFile.parentFile.mkdirs()
+        outFile.outputStream().use { props.store(it, "ASCII-path wrapper for Robolectric on non-ASCII Windows workspace") }
+    }
+}
+
 val unitTestKotlinClassesJar = tasks.register<Jar>("packageDebugUnitTestKotlinClasses") {
     dependsOn(
         tasks.matching {
             it.name == "compileDebugKotlin" ||
                 it.name == "compileDebugUnitTestKotlin" ||
                 it.name == "compileDebugJavaWithJavac" ||
-                it.name == "processDebugResources"
+                it.name == "processDebugResources" ||
+                it.name == "prepareUnitTestAsciiConfig"
         },
     )
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
@@ -176,8 +219,11 @@ val unitTestKotlinClassesJar = tasks.register<Jar>("packageDebugUnitTestKotlinCl
             .file("intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar")
             .map { zipTree(it) },
     )
+    if (hasNonAsciiProjectPath) {
+        from(unitTestAsciiConfigDir)
+    }
     archiveFileName.set("readtrace-unit-test-classes.jar")
-    destinationDirectory.set(file(System.getProperty("java.io.tmpdir") + "/readtrace-unit-tests"))
+    destinationDirectory.set(unitTestTempDir)
 }
 
 // T1.1：任务图中含 release 变体任务但缺少正式签名配置时，构建即失败——

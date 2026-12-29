@@ -332,7 +332,7 @@ object CommunityRepository {
 
         memoryComments["ex-001"] = mutableListOf(
             CommunityComment("c-1", "ex-001", "阿川", "川", "这个书单整理得不错，已把《局外人》加入书架。", "2026-08-20 19:10"),
-            CommunityComment("c-2", "ex-001", "林间", "茶", "加缪和圣埃克苏佩里放在一起很合适。", "2026-08-21 08:30"),
+            CommunityComment("c-2", "ex-001", "林间", "星", "加缪和圣埃克苏佩里放在一起很合适。", "2026-08-21 08:30"),
         )
         memoryComments["ex-003"] = mutableListOf(
             CommunityComment("c-3", "ex-003", "晚风", "月", "白夜行的短评很贴切，“我的天空里没有太阳，但并不暗”。", "2026-08-22 11:05"),
