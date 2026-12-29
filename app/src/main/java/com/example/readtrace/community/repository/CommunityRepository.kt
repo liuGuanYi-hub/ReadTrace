@@ -597,4 +597,15 @@ object CommunityRepository {
             featuredTheme = obj.optString("featuredTheme"),
         )
     }
+
+    /** 仅用于本地单元测试隔离，重置单例内存与缓存上下文，避免跨测试类污染种子状态。 */
+    @androidx.annotation.VisibleForTesting
+    @Synchronized
+    fun resetForTest() {
+        memoryExhibitions.clear()
+        memoryComments.clear()
+        isInitialized = false
+        userDataRestored = false
+        appContext = null
+    }
 }

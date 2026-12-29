@@ -132,6 +132,7 @@ class PresetCuratorAvatarHelperTest {
 
     @Test
     fun linjianSeedExhibitionAndCommentUseConsistentFallbackKey() {
+        CommunityRepository.resetForTest()
         val ex = CommunityRepository.getExhibitionById("ex-001")
         val comment = CommunityRepository.getComments("ex-001").firstOrNull { it.id == "c-2" }
         assertNotNull(ex)

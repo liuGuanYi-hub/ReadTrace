@@ -5,6 +5,7 @@ import android.content.Context
 import com.example.readtrace.community.repository.CommunityRepository
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -37,8 +38,14 @@ class CommunityRemoteMergeTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
+        CommunityRepository.resetForTest()
         // 触发内置种子初始化（后续断言都建立在「种子已就绪」之上）
         CommunityRepository.getExhibitions()
+    }
+
+    @After
+    fun tearDown() {
+        CommunityRepository.resetForTest()
     }
 
     // ---------- 测试夹具 ----------
