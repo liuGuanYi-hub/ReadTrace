@@ -9,7 +9,6 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 网易云音乐公开 Web API 客户端（v4.2.19 多源改造）。
@@ -42,7 +41,7 @@ object NeteaseClient {
     private const val TOPLIST_ID = "3778678"
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val lastRequestAt = AtomicInteger(0)
+    private val pacer = RequestPacer(REQUEST_INTERVAL_MS)
 
     /**
      * v4.2.23 榜单整表同步版（飙升榜约 100 首），必须在后台线程调用，
@@ -214,12 +213,7 @@ object NeteaseClient {
         return resp.bodyText
     }
 
-    private fun pace() {
-        val now = System.currentTimeMillis().toInt()
-        val last = lastRequestAt.getAndSet(now)
-        val wait = REQUEST_INTERVAL_MS - (now - last)
-        if (wait > 0) Thread.sleep(wait)
-    }
+    private fun pace() = pacer.pace()
 
     private fun md5Hex(input: String): String =
         MessageDigest.getInstance("MD5").digest(input.toByteArray())

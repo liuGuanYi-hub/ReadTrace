@@ -9,7 +9,6 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Steam 热门单机游戏客户端（v1.0.4 换源：SteamSpy 被 Cloudflare 反爬后改杉果商城）。
@@ -41,7 +40,7 @@ object SteamClient {
     private const val CACHE_MAX_FILES = 20
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val lastRequestAt = AtomicInteger(0)
+    private val pacer = RequestPacer(300L)
 
     /**
      * v1.0.4 榜单整表同步版（杉果首页热门单机），必须在后台线程调用，
@@ -205,10 +204,7 @@ object SteamClient {
     // ---------------------------------------------------------------- HTTP
 
     private fun fetch(url: String): String? {
-        val now = System.currentTimeMillis().toInt()
-        val last = lastRequestAt.getAndSet(now)
-        val wait = 300L - (now - last)
-        if (wait > 0) runCatching { Thread.sleep(wait) }
+        pacer.pace()
         val resp = NetClient.get(
             url = url,
             headers = mapOf(

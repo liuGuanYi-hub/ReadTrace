@@ -6,7 +6,6 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 阅痕内容仓库客户端（V0 ·「仓库即 CMS」）
@@ -58,7 +57,7 @@ object ContentRepoClient {
     private const val CACHE_MAX_FILES = 12
     private const val REQUEST_INTERVAL_MS = 400L
 
-    private val lastRequestAt = AtomicLong(0L)
+    private val pacer = RequestPacer(REQUEST_INTERVAL_MS)
 
     // ---------------------------------------------------------------- 资源路径
 
@@ -208,14 +207,7 @@ object ContentRepoClient {
         return resp.code to if (resp.code == 200) resp.bodyText else null
     }
 
-    private fun pace() {
-        val now = System.currentTimeMillis()
-        val last = lastRequestAt.getAndSet(now)
-        if (last <= 0L) return
-        val elapsed = now - last
-        val wait = REQUEST_INTERVAL_MS - elapsed
-        if (wait > 0L) Thread.sleep(wait.coerceAtMost(REQUEST_INTERVAL_MS))
-    }
+    private fun pace() = pacer.pace()
 
     private fun md5Hex(input: String): String =
         MessageDigest.getInstance("MD5").digest(input.toByteArray())

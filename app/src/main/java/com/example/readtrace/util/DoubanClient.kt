@@ -10,7 +10,6 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 豆瓣公开页面客户端（v4.2.17 多源改造）。
@@ -70,7 +69,7 @@ object DoubanClient {
     private const val REQUEST_INTERVAL_MS = 300L
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val lastRequestAt = AtomicInteger(0)
+    private val pacer = RequestPacer(REQUEST_INTERVAL_MS)
 
     private fun hostOf(mediaType: MediaType): String = when (mediaType) {
         MediaType.BOOK -> "book"
@@ -501,12 +500,7 @@ object DoubanClient {
         }
     }
 
-    private fun pace() {
-        val now = System.currentTimeMillis().toInt()
-        val last = lastRequestAt.getAndSet(now)
-        val wait = REQUEST_INTERVAL_MS - (now - last)
-        if (wait > 0) Thread.sleep(wait)
-    }
+    private fun pace() = pacer.pace()
 
     private fun randomBid(): String {
         val chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
