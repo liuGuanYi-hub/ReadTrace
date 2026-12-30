@@ -13,7 +13,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.model.ChangelogRepository
 import com.example.readtrace.model.ChangelogVersion
+import com.example.readtrace.ui.AppUpdateDialog
+import com.example.readtrace.update.AppUpdateManager
 import com.example.readtrace.util.FloatingBack
+import com.example.readtrace.util.HapticFeedbackEngine
+import com.example.readtrace.util.ThemeHelper
 import com.example.readtrace.util.ViewAnimationHelper
 
 /**
@@ -35,7 +39,44 @@ class ChangelogActivity : AppCompatActivity() {
         }
 
         FloatingBack.install(this, lightInDayMode = true)
+        setupUpdateCard()
         renderTimeline()
+    }
+
+    private fun setupUpdateCard() {
+        val tvCurrent = findViewById<TextView>(R.id.tvChangelogCurrentVersion)
+        val tvStatus = findViewById<TextView>(R.id.tvChangelogUpdateStatus)
+        val btnCheck = findViewById<TextView>(R.id.btnChangelogCheckUpdate)
+
+        val (curName, curCode) = AppUpdateManager.currentVersionInfo(this)
+        tvCurrent?.text = "当前版本 v$curName（Build $curCode）"
+        val cachedNew = AppUpdateManager.getCachedNewVersionLabel(this)
+        if (cachedNew != null) {
+            tvStatus?.text = "发现新版本 $cachedNew，点击右侧立即检查并下载"
+            tvStatus?.setTextColor(ThemeHelper.resolveColor(this, R.attr.rtAccentText))
+        }
+
+        btnCheck?.let { btn ->
+            ViewAnimationHelper.attachSpringTouch(btn)
+            btn.setOnClickListener {
+                HapticFeedbackEngine.lightClick(this)
+                AppUpdateDialog.checkAndShow(this, manual = true) { busy, label ->
+                    btn.isEnabled = !busy
+                    btn.alpha = if (busy) 0.65f else 1f
+                    btn.text = if (busy) "检查中…" else "检查更新"
+                    if (!label.isNullOrBlank()) {
+                        tvStatus?.text = label
+                        val isNew = label.startsWith("发现新版")
+                        tvStatus?.setTextColor(
+                            ThemeHelper.resolveColor(
+                                this,
+                                if (isNew) R.attr.rtAccentText else R.attr.rtMuted,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun renderTimeline() {

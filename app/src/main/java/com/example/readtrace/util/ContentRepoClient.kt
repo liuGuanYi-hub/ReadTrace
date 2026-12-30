@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 阅痕内容仓库客户端（V0 ·「仓库即 CMS」）
@@ -42,7 +42,12 @@ object ContentRepoClient {
     private const val OWNER_REPO = "liuGuanYi-hub/readtrace-content"
     private const val BRANCH = "main"
 
-    private const val CDN_BASE = "https://cdn.jsdelivr.net/gh/$OWNER_REPO@$BRANCH"
+    private val CDN_BASES = listOf(
+        "https://cdn.jsdelivr.net/gh/$OWNER_REPO@$BRANCH",
+        "https://gcore.jsdelivr.net/gh/$OWNER_REPO@$BRANCH",
+        "https://fastly.jsdelivr.net/gh/$OWNER_REPO@$BRANCH",
+        "https://testingcf.jsdelivr.net/gh/$OWNER_REPO@$BRANCH",
+    )
     private const val RAW_BASE = "https://raw.githubusercontent.com/$OWNER_REPO/$BRANCH"
 
     private const val UA = "ReadTrace-Content/1.0 (+https://github.com/liuGuanYi-hub/ReadTrace)"
@@ -53,7 +58,7 @@ object ContentRepoClient {
     private const val CACHE_MAX_FILES = 12
     private const val REQUEST_INTERVAL_MS = 400L
 
-    private val lastRequestAt = AtomicInteger(0)
+    private val lastRequestAt = AtomicLong(0L)
 
     // ---------------------------------------------------------------- 资源路径
 
@@ -65,6 +70,20 @@ object ContentRepoClient {
 
     /** 版本公告 / What's New 运营位 */
     const val PATH_NOTICES = "notices/index.json"
+
+    /** 客户端版本更新清单（零限流双通道首选源） */
+    const val PATH_VERSION = "version.json"
+
+    /**
+     * 跳过本地磁盘缓存，直接按四镜像 + raw 拉取最新文本（用于版本检查等强实时场景）。
+     * 任一镜像明确返回 HTTP 404 时立即中止后续镜像重试，避免无谓等待。
+     * **本方法会阻塞网络，必须在后台线程调用。**
+     */
+    fun fetchFreshTextSync(
+        path: String,
+        connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
+        readTimeoutMs: Int = READ_TIMEOUT_MS,
+    ): String? = fetchWithMirrors(path, connectTimeoutMs, readTimeoutMs, stopOnNotFound = true)
 
     /**
      * 拉取一份内容 JSON（cache-first，失败逐级降级）。
@@ -150,16 +169,30 @@ object ContentRepoClient {
 
     // ---------------------------------------------------------------- HTTP
 
-    private fun fetchWithMirrors(path: String): String? {
-        // 镜像顺序：jsDelivr 优先（国内可达性通常更好），raw 兜底
-        for (base in listOf(CDN_BASE, RAW_BASE)) {
-            fetch("$base/$path")?.let { return it }
-            Log.w(TAG, "镜像不可达或非 200：$base/$path")
+    private fun fetchWithMirrors(
+        path: String,
+        connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
+        readTimeoutMs: Int = READ_TIMEOUT_MS,
+        stopOnNotFound: Boolean = false,
+    ): String? {
+        // 镜像顺序：jsDelivr 四镜像优先（国内可达性更好且无 GitHub API 限流），raw 兜底
+        for (base in CDN_BASES + RAW_BASE) {
+            val (code, body) = fetchWithCode("$base/$path", connectTimeoutMs, readTimeoutMs)
+            if (code == 200 && body != null) return body
+            if (stopOnNotFound && code == 404) {
+                Log.i(TAG, "远端不存在 $path (HTTP 404)，停止剩余镜像探测")
+                return null
+            }
+            Log.w(TAG, "镜像不可达或非 200 (HTTP $code)：$base/$path")
         }
         return null
     }
 
-    private fun fetch(url: String): String? {
+    private fun fetchWithCode(
+        url: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int,
+    ): Pair<Int, String?> {
         pace()
         val resp = NetClient.get(
             url = url,
@@ -169,17 +202,19 @@ object ContentRepoClient {
                 // 内容仓库更新频率低，禁止中间层拿旧副本，保证改完仓库能较快生效
                 "Cache-Control" to "no-cache",
             ),
-            connectTimeoutMs = CONNECT_TIMEOUT_MS,
-            readTimeoutMs = READ_TIMEOUT_MS,
+            connectTimeoutMs = connectTimeoutMs,
+            readTimeoutMs = readTimeoutMs,
         )
-        return if (resp.code == 200) resp.bodyText else null
+        return resp.code to if (resp.code == 200) resp.bodyText else null
     }
 
     private fun pace() {
-        val now = System.currentTimeMillis().toInt()
+        val now = System.currentTimeMillis()
         val last = lastRequestAt.getAndSet(now)
-        val wait = REQUEST_INTERVAL_MS - (now - last)
-        if (wait > 0) Thread.sleep(wait)
+        if (last <= 0L) return
+        val elapsed = now - last
+        val wait = REQUEST_INTERVAL_MS - elapsed
+        if (wait > 0L) Thread.sleep(wait.coerceAtMost(REQUEST_INTERVAL_MS))
     }
 
     private fun md5Hex(input: String): String =

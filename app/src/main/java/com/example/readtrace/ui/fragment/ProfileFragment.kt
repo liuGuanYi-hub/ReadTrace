@@ -118,6 +118,7 @@ class ProfileFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        view?.let { bindVersionInfo(it) }
         refreshProfileDataAsync()
     }
 
@@ -356,7 +357,14 @@ class ProfileFragment : Fragment() {
                 .getPackageInfo(requireContext().packageName, 0)
             info.versionName.orEmpty()
         }.onSuccess { ver ->
-            versionBadge?.text = if (ver.isNotBlank()) "v$ver" else ""
+            val cachedNew = com.example.readtrace.update.AppUpdateManager.getCachedNewVersionLabel(requireContext())
+            if (cachedNew != null) {
+                versionBadge?.text = "发现新版 $cachedNew"
+                versionBadge?.setTextColor(ThemeHelper.resolveColor(requireContext(), R.attr.rtAccentText))
+            } else {
+                versionBadge?.text = if (ver.isNotBlank()) "v$ver" else ""
+                versionBadge?.setTextColor(ThemeHelper.resolveColor(requireContext(), R.attr.rtMuted))
+            }
             versionText?.text = "本地优先"
             footerText?.text = if (ver.isNotBlank()) "阅痕 ReadTrace v$ver" else "阅痕 ReadTrace"
         }.onFailure {

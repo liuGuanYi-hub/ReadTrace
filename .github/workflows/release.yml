@@ -91,7 +91,21 @@ jobs:
           sha256sum ReadTrace-*.apk > sha256sums.txt
           cat sha256sums.txt
           cd ..
-          
+
+          # 生成免限流更新清单 version.json（可同步至 readtrace-content/version.json）
+          RELEASE_APK="dist/ReadTrace-${TAG_NAME}-universal-release.apk"
+          if [ -f "$RELEASE_APK" ]; then
+            VERSION_CODE=$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
+            VERSION_NAME="${TAG_NAME#v}"
+            APK_SHA256=$(sha256sum "$RELEASE_APK" | awk '{print $1}')
+            APK_SIZE=$(stat -c%s "$RELEASE_APK")
+            RELEASE_DATE=$(date -u +'%Y-%m-%d')
+            TAG_NAME="$TAG_NAME" VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" \
+              APK_SHA256="$APK_SHA256" APK_SIZE="$APK_SIZE" RELEASE_DATE="$RELEASE_DATE" \
+              python3 -c 'import json, os; tag=os.environ["TAG_NAME"]; ver=os.environ["VERSION_NAME"]; p={"versionName":ver,"versionCode":int(os.environ["VERSION_CODE"] or "0"),"releaseDate":os.environ["RELEASE_DATE"],"title":f"阅痕 ReadTrace {tag}","notes":[f"发布 {tag}，点击立即更新获取最新改进与修复。"],"apkUrl":f"https://github.com/liuGuanYi-hub/ReadTrace/releases/download/{tag}/ReadTrace-{tag}-universal-release.apk","sha256":os.environ["APK_SHA256"],"sizeBytes":int(os.environ["APK_SIZE"]),"releasePageUrl":f"https://github.com/liuGuanYi-hub/ReadTrace/releases/tag/{tag}"}; open("dist/version.json","w",encoding="utf-8").write(json.dumps(p,ensure_ascii=False,indent=2))'
+            cat dist/version.json
+          fi
+
           echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release & Upload Assets
@@ -105,5 +119,6 @@ jobs:
           files: |
             dist/ReadTrace-*.apk
             dist/sha256sums.txt
+            dist/version.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

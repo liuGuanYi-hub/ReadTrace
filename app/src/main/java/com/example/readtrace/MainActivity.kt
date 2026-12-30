@@ -109,11 +109,13 @@ class MainActivity : AppCompatActivity() {
             com.example.readtrace.sync.WebDavSyncEngine.performAutoSyncIfDue(this)
             com.example.readtrace.work.ContentRefreshWorker.schedule(this)
             com.example.readtrace.ui.WhatsNewBottomSheet.showIfUpdated(this)
+            com.example.readtrace.ui.AppUpdateDialog.checkSilentlyIfDue(this)
         }
         if (!waitingConsent) {
             com.example.readtrace.ui.WhatsNewBottomSheet.showIfUpdated(this)
             com.example.readtrace.sync.WebDavSyncEngine.pullIfForegroundDue(this)
             com.example.readtrace.sync.CloudSyncEngine.pullIfForegroundDue(this)
+            com.example.readtrace.ui.AppUpdateDialog.checkSilentlyIfDue(this)
         }
     }
 

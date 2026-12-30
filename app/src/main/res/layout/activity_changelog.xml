@@ -53,12 +53,68 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <!-- 检查更新卡片 -->
+            <LinearLayout
+                android:id="@+id/changelogUpdateCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_glass_panel"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvChangelogCurrentVersion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="?attr/rtInk"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        tools:text="当前版本 v1.0.21" />
+
+                    <TextView
+                        android:id="@+id/tvChangelogUpdateStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="双通道检测（镜像优先 · 含 SHA-256 校验）"
+                        android:textColor="?attr/rtMuted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnChangelogCheckUpdate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_primary_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="检查更新"
+                    android:textColor="?attr/rtPrimaryBtnText"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <!-- 时间轴列表容器 -->
             <LinearLayout
                 android:id="@+id/changelogTimelineContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="20dp"
                 android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>

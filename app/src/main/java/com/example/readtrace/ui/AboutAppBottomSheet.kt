@@ -81,11 +81,12 @@ object AboutAppBottomSheet {
 
         val btnChangelog = view.findViewById<View>(R.id.btnAboutChangelog)
         val btnWhatsNew = view.findViewById<View>(R.id.btnAboutWhatsNew)
+        val btnCheckUpdate = view.findViewById<View>(R.id.btnAboutCheckUpdate)
         val btnDismiss = view.findViewById<View>(R.id.btnAboutDismiss)
         val btnPrivacy = view.findViewById<View>(R.id.btnAboutPrivacy)
         val btnAccountData = view.findViewById<View>(R.id.btnAboutAccountData)
 
-        listOf(ivLogo, btnChangelog, btnWhatsNew, btnDismiss, btnPrivacy, btnAccountData).forEach {
+        listOf(ivLogo, btnChangelog, btnWhatsNew, btnCheckUpdate, btnDismiss, btnPrivacy, btnAccountData).forEach {
             ViewAnimationHelper.attachSpringTouch(it)
         }
 
@@ -103,6 +104,17 @@ object AboutAppBottomSheet {
             HapticFeedbackEngine.lightClick(context)
             dialog.dismiss()
             context.startActivity(ChangelogActivity.createIntent(context))
+        }
+
+        btnCheckUpdate.setOnClickListener {
+            HapticFeedbackEngine.lightClick(context)
+            dialog.dismiss()
+            val activity = context as? android.app.Activity
+            if (activity != null) {
+                AppUpdateDialog.checkAndShow(activity, manual = true)
+            } else {
+                context.startActivity(ChangelogActivity.createIntent(context))
+            }
         }
 
         btnWhatsNew.setOnClickListener {

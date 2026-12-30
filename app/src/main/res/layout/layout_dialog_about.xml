@@ -107,7 +107,7 @@
             android:id="@+id/btnAboutChangelog"
             android:layout_width="0dp"
             android:layout_height="40dp"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_secondary_button"
             android:clickable="true"
@@ -122,7 +122,8 @@
             android:id="@+id/btnAboutWhatsNew"
             android:layout_width="0dp"
             android:layout_height="40dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_secondary_button"
             android:clickable="true"
@@ -130,6 +131,21 @@
             android:gravity="center"
             android:text="新版特性"
             android:textColor="?attr/rtInk"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnAboutCheckUpdate"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_secondary_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="检查更新"
+            android:textColor="?attr/rtAccentText"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
