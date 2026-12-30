@@ -15,9 +15,21 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
+            versionName = "v1.0.22",
+            releaseDate = "2026-12-31",
+            isLatest = true,
+            tagTitle = "双通道应用内更新、SHA-256 校验与内容仓库节流修复",
+            highlights = listOf(
+                "上线双通道应用内更新：优先短超时拉取 readtrace-content/version.json（jsDelivr 四镜像 + raw，404 秒切），失败无缝回退 GitHub Releases API",
+                "支持应用内流式下载、逐跳 302 白名单域校验、SHA-256 完整性核对与 FileProvider 系统安装器拉起（含未知应用安装权限引导与浏览器下载兜底）",
+                "在「版本演进纪要」「关于阅痕」增加检查更新入口，「我的」页高亮提示新版，并接入隐私门控后的 24 小时静默检查与忽略指定版本",
+                "修复 ContentRepoClient / DoubanClient / NeteaseClient / SteamClient 四处 currentTimeMillis().toInt() 溢出导致线程异常长眠的隐患并抽离统一 RequestPacer，CI 发版流程自动生成 version.json",
+            ),
+        ),
+        ChangelogVersion(
             versionName = "v1.0.21",
             releaseDate = "2026-12-29",
-            isLatest = true,
+            isLatest = false,
             tagTitle = "复古像素与策展人插画头像、线上快照实测与测试修复",
             highlights = listOf(
                 "上线 12 款主题联动复古像素头像全面替代单字默认头像，保留自定义上传照片最高优先级",
