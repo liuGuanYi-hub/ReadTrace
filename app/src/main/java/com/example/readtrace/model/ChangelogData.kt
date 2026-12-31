@@ -15,9 +15,21 @@ object ChangelogRepository {
 
     val versionHistory: List<ChangelogVersion> = listOf(
         ChangelogVersion(
-            versionName = "v1.0.22",
+            versionName = "v1.0.23",
             releaseDate = "2026-12-31",
             isLatest = true,
+            tagTitle = "三通道免限流更新、Bangumi 主搜索与一键联网补封面",
+            highlights = listOf(
+                "升级三通道免限流更新检测：镜像通道（单节点 404 不中止其余镜像）→ releases/latest/download/version.json 静态直链 → GitHub API 兜底，告别触发频率限制",
+                "下载目录迁至私有 filesDir/updates 防止低存储设备上被系统缓存清理误删安装包，独立更新网络错误提示文案并在版本升级后首启自动清理旧包",
+                "发现页搜索默认主源切换至 Bangumi 官方开放 API（覆盖书/影/番/游，解决豆瓣 403 与非热门游戏搜不到），新增 Open Library 外文书补全并修复预览详情按来源分派",
+                "藏库新增「补封面」批量联网匹配入口（Bangumi → Open Library → Google Books，兼容云端自选封面键），发现页空态/预览及作品详情页新增豆瓣、Bangumi 与 Open Library 浏览器外跳",
+            ),
+        ),
+        ChangelogVersion(
+            versionName = "v1.0.22",
+            releaseDate = "2026-12-31",
+            isLatest = false,
             tagTitle = "双通道应用内更新、SHA-256 校验与内容仓库节流修复",
             highlights = listOf(
                 "上线双通道应用内更新：优先短超时拉取 readtrace-content/version.json（jsDelivr 四镜像 + raw，404 秒切），失败无缝回退 GitHub Releases API",
