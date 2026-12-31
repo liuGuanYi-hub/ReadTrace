@@ -42,7 +42,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="48dp"
+                android:layout_marginStart="44dp"
                 android:layout_marginEnd="10dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
@@ -123,9 +123,9 @@
             android:layout_marginTop="8dp"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="20dp"
-            android:background="@drawable/bg_glass_panel"
+            android:background="@drawable/bg_card_clean"
             android:clickable="true"
-            android:elevation="12dp"
+            android:elevation="2dp"
             android:focusable="true"
             android:orientation="vertical"
             android:padding="16dp">
@@ -170,7 +170,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     tools:text="★ 9.5" />

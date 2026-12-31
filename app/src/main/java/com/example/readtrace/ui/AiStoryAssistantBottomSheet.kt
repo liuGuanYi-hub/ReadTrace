@@ -28,7 +28,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 object AiStoryAssistantBottomSheet {
 
     fun show(activity: Activity, book: Book, onBookUpdated: () -> Unit) {
-        val dialog = BottomSheetDialog(activity)
+        val dialog = BottomSheetDialog(activity, R.style.Theme_ReadTrace_BottomSheetDialog)
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_ai_story_assistant_bottom_sheet, null)
         dialog.setContentView(view)
 

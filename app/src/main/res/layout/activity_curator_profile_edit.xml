@@ -31,12 +31,12 @@
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="48dp"
+                    android:layout_marginStart="40dp"
                     android:layout_weight="1"
                     android:fontFamily="sans"
                     android:text="编辑档案"
                     android:textColor="?attr/rtInk"
-                    android:textSize="20sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -67,8 +67,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_glass_panel"
-                android:elevation="4dp"
+                android:background="@drawable/bg_card_clean"
+                android:elevation="1dp"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -93,8 +93,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_glass_panel"
-                android:elevation="4dp"
+                android:background="@drawable/bg_card_clean"
+                android:elevation="1dp"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -211,8 +211,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_glass_panel"
-                android:elevation="4dp"
+                android:background="@drawable/bg_card_clean"
+                android:elevation="1dp"
                 android:orientation="vertical"
                 android:padding="16dp">
 

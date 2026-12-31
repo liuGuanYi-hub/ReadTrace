@@ -33,6 +33,12 @@ object WhatsNewBottomSheet {
         }
     }
 
+    /** 主动查看最新版本速递（如「关于阅痕」入口），复用统一样式与 3 条极简要点 */
+    fun showLatest(context: Context) {
+        val latest = ChangelogRepository.versionHistory.firstOrNull() ?: return
+        showDialog(context, latest)
+    }
+
     private fun showDialog(context: Context, version: com.example.readtrace.model.ChangelogVersion) {
         val dialog = Dialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.layout_dialog_whats_new, null)
@@ -54,16 +60,16 @@ object WhatsNewBottomSheet {
         val listContainer = view.findViewById<LinearLayout>(R.id.whatsNewListContainer)
         listContainer.removeAllViews()
 
-        // 只展示前 4 个最重要的亮点
+        // 极简风格：最多展示 3 条精炼更新要点
         val density = context.resources.displayMetrics.density
-        version.highlights.take(4).forEach { text ->
+        version.highlights.take(3).forEach { text ->
             val tv = TextView(context).apply {
-                this.text = "✦ $text"
-                textSize = 13f
+                this.text = "· $text"
+                textSize = 13.5f
                 // 纳入日夜色牌：硬编码浅灰白在日间玻璃底上对比度仅 1.06:1，几乎不可读
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
-                setLineSpacing(0f, 1.2f)
-                setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
+                setLineSpacing(0f, 1.25f)
+                setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
             }
             listContainer.addView(tv)
         }

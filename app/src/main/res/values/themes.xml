@@ -126,7 +126,7 @@
         <item name="bottomSheetStyle">@style/Widget.ReadTrace.BottomSheet.Modal</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@color/readtrace_background</item>
+        <item name="android:navigationBarColor">?attr/rtBackground</item>
         <item name="colorPrimary">@color/readtrace_accent</item>
     </style>
 

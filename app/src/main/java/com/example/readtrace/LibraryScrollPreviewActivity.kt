@@ -7,8 +7,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.readtrace.data.BookDatabaseHelper
 import com.example.readtrace.ui.common.runOnIo
 import com.example.readtrace.util.FloatingBack
@@ -32,7 +35,13 @@ class LibraryScrollPreviewActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_library_scroll_preview)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.libraryScrollRoot)) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         databaseHelper = BookDatabaseHelper.getInstance(this)
         libraryScrollView = findViewById(R.id.libraryScrollView)

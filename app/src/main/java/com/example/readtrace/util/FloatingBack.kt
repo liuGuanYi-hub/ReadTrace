@@ -25,8 +25,8 @@ import com.example.readtrace.widget.BackOrbView
 object FloatingBack {
 
     private const val BACK_TAG = "floating_back_orb"
-    private const val MARGIN_LEFT_DP = 14f
-    private const val MARGIN_TOP_DP = 10f
+    private const val MARGIN_LEFT_DP = 10f
+    private const val MARGIN_TOP_DP = 6f
 
     /** 滚动超过该距离（dp）即视为已离开页首，进入附着态 */
     private const val AFFIX_THRESHOLD_DP = 28f

@@ -41,7 +41,7 @@
         android:layout_marginTop="4dp"
         android:fontFamily="sans"
         android:text="记录看过的作品，也记录当时的自己"
-        android:textColor="?attr/rtAccent"
+        android:textColor="?attr/rtAccentText"
         android:textSize="12.5sp" />
 
     <!-- 版本徽章 -->

@@ -73,7 +73,7 @@ class QuotePosterActivity : AppCompatActivity() {
         setContentView(R.layout.activity_quote_poster)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.posterRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }

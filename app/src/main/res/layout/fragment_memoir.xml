@@ -22,10 +22,11 @@
     android:clipToPadding="false"
     android:fillViewport="true"
     android:overScrollMode="never"
-    android:paddingStart="20dp"
-    android:paddingTop="18dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="24dp">
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="24dp"
+    android:scrollbars="none">
 
     <LinearLayout
         android:id="@+id/memoirContent"
@@ -41,15 +42,16 @@
             android:fontFamily="sans"
             android:letterSpacing="0.2"
             android:text="MEMOIR WORKSHOP"
-            android:textColor="?attr/rtAccent"
+            android:textColor="?attr/rtAccentText"
             android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:fontFamily="sans"
+            android:letterSpacing="-0.02"
             android:text="纪念创享工坊"
             android:textColor="?attr/rtInk"
             android:textSize="28sp"
@@ -93,7 +95,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="01"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -110,7 +112,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="打开护照 →"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -163,7 +165,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="02"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -195,7 +197,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="印章工坊 →"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -222,7 +224,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="03"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -254,7 +256,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="一键生成 →"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -286,7 +288,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="04"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -318,7 +320,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="黑胶唱机 →"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -345,7 +347,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="05"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -377,7 +379,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="打开 →"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -409,7 +411,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="06"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -453,7 +455,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="72 部动漫"
-                        android:textColor="?attr/rtAccent"
+                        android:textColor="?attr/rtAccentText"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
 
@@ -479,7 +481,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:text="→"
-                        android:textColor="?attr/rtAccent"
+                        android:textColor="?attr/rtAccentText"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -507,7 +509,7 @@
                     android:fontFamily="sans"
                     android:letterSpacing="0.18"
                     android:text="07"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -540,7 +542,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:text="封面画廊 →"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>

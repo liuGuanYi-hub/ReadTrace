@@ -103,7 +103,7 @@ class CurrentlyReadingWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.widgetCurrentlyReadingRoot, detailPendingIntent)
             } else {
-                views.setTextViewText(R.id.widgetReadingBookTitle, "书架虚席以待")
+                views.setTextViewText(R.id.widgetReadingBookTitle, "藏库虚席以待")
                 views.setTextViewText(R.id.widgetReadingBookAuthor, "点击开启第一段阅读痕迹")
                 views.setTextViewText(R.id.widgetReadingStatusChip, "开启阅读")
                 views.setViewVisibility(R.id.widgetReadingCover, View.GONE)

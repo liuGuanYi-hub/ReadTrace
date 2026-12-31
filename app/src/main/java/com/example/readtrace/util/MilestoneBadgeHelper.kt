@@ -86,7 +86,7 @@ object MilestoneBadgeHelper {
                 id = "books_10",
                 category = "收藏广度",
                 title = "收录 10 本",
-                description = "书架收录达到 10 本书",
+                description = "藏库收录达到 10 本书",
                 iconEmoji = "藏",
                 current = totalBooksCount,
                 max = 10,

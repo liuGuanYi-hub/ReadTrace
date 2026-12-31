@@ -54,24 +54,35 @@ class CuratedShelfAdapter(
             title.text = shelf.title
             subtitle.text = shelf.subtitle
 
-            // 策展级动态渐变卡片与高质感光晕描边
-            val density = itemView.context.resources.displayMetrics.density
-            val gradient = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(shelf.gradientStartColor, shelf.gradientEndColor),
-            ).apply {
-                cornerRadius = density * 14f
+            val ctx = itemView.context
+            val density = ctx.resources.displayMetrics.density
+            val surface = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtGlass)
+            val strokeIdle = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtGlassStroke)
+            val accentText = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtAccentText)
+            val ink = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtInk)
+            val muted = com.example.readtrace.util.ThemeHelper.resolveColor(ctx, R.attr.rtMuted)
+            val radius = try {
+                val tv = android.util.TypedValue()
+                if (ctx.theme.resolveAttribute(R.attr.rtCardRadius, tv, true)) {
+                    android.util.TypedValue.complexToDimension(tv.data, ctx.resources.displayMetrics)
+                } else density * 16f
+            } catch (_: Exception) { density * 16f }
+            val gradient = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(surface)
+                cornerRadius = radius
                 if (isSelected) {
-                    setStroke((density * 2.0f).toInt(), shelf.accentColor)
+                    setStroke((density * 1.5f).toInt().coerceAtLeast(1), accentText)
                 } else {
-                    setStroke((density * 0.8f).toInt(), 0x33FFFFFF)
+                    setStroke((density * 0.75f).toInt().coerceAtLeast(1), strokeIdle)
                 }
             }
             container.background = gradient
 
             activeDot.visibility = if (isSelected) View.VISIBLE else View.GONE
-            title.setTextColor(if (isSelected) 0xFFFFFFFF.toInt() else 0xFFE0E0E0.toInt())
-            badge.setTextColor(shelf.accentColor)
+            title.setTextColor(ink)
+            subtitle.setTextColor(muted)
+            badge.setTextColor(accentText)
 
             container.setOnClickListener {
                 val toggledSelected = selectedShelfId != shelf.id

@@ -17,11 +17,12 @@
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="48dp"
+            android:layout_marginStart="44dp"
             android:layout_weight="1"
+            android:fontFamily="sans"
             android:text="年度回顾"
             android:textColor="?attr/rtInk"
-            android:textSize="17sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -40,12 +41,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:background="@drawable/bg_secondary_button"
+            android:background="@drawable/bg_primary_button"
             android:paddingHorizontal="14dp"
             android:paddingVertical="8dp"
             android:text="4K 长图"
-            android:textColor="?attr/rtInk"
-            android:textSize="13sp" />
+            android:textColor="?attr/rtPrimaryBtnText"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <ScrollView

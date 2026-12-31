@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="10dp"
-    android:background="@drawable/bg_glass_panel_soft"
+    android:background="@drawable/bg_card_clean"
     android:elevation="6dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
@@ -34,7 +34,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
-                android:textColor="?attr/rtAccent"
+                android:textColor="?attr/rtAccentText"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="摘录" />

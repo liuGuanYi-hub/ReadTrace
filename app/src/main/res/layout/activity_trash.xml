@@ -15,9 +15,9 @@
         android:fillViewport="true"
         android:overScrollMode="never"
         android:scrollbars="none"
-        android:paddingStart="14dp"
+        android:paddingStart="16dp"
         android:paddingTop="12dp"
-        android:paddingEnd="14dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -40,9 +40,11 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="54dp"
+                    android:layout_marginStart="44dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:minHeight="40dp"
                     android:orientation="vertical">
 
                     <TextView
@@ -51,7 +53,7 @@
                         android:fontFamily="sans"
                         android:text="@string/trash_title"
                         android:textColor="?attr/rtInk"
-                        android:textSize="24sp"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
 
                     <TextView

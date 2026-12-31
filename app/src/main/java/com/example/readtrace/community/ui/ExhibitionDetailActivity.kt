@@ -61,7 +61,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
         setContentView(R.layout.activity_exhibition_detail)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.exhibitionDetailRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
@@ -327,7 +327,7 @@ class ExhibitionDetailActivity : AppCompatActivity() {
                     saveBtn.setTextColor(ThemeHelper.resolveColor(this@ExhibitionDetailActivity, R.attr.rtMuted))
                     saveBtn.isEnabled = false
                 } else {
-                    saveBtn.text = "+ 收入书架"
+                    saveBtn.text = "+ 收入藏库"
                     saveBtn.setBackgroundResource(R.drawable.bg_auth_primary_btn)
                     saveBtn.setTextColor(ThemeHelper.resolveColor(this@ExhibitionDetailActivity, R.attr.rtPrimaryBtnText))
                     saveBtn.isEnabled = true

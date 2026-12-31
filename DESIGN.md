@@ -1,7 +1,7 @@
 # ReadTrace 设计规范（素墨温纸 · v3 轻盈去壳版）
 
 > 唯一色板来源：`app/src/main/res/values/colors.xml`（日间默认：素墨温纸）与 `app/src/main/res/values-night/colors.xml`（夜间默认：曜炭古铜）。
-> 其余日间可选主题（宣纸苔绿 / 素纸墨炭 / 雾石茶灰）定义于 `app/src/main/res/values/styles_themes.xml`，所有页面统一引用 `?attr/rt*` 语义属性以自动适配。
+> 其余日间可选主题（和纸手帐 / 纸媒报刊 / 胶片暗房 / 赛博终端 / 柔雾极光）定义于 `app/src/main/res/values/styles_themes.xml`，共 6 套主题，所有页面统一引用 `?attr/rt*` 语义属性以自动适配。
 
 ## 1. 核心视觉原则（空灵 · 宁静 · 舒服）
 

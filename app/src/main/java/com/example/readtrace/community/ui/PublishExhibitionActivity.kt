@@ -43,7 +43,7 @@ class PublishExhibitionActivity : AppCompatActivity() {
         setContentView(R.layout.activity_publish_exhibition)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.publishRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
@@ -100,7 +100,7 @@ class PublishExhibitionActivity : AppCompatActivity() {
         fun dp(v: Int) = (v * density).toInt()
         if (allLocalBooks.isEmpty()) {
             val empty = TextView(this).apply {
-                text = "你的书架暂无书籍，先去添加或导入一些作品吧！"
+                text = "你的藏库暂无书籍，先去添加或导入一些作品吧！"
                 textSize = 13f
                 setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtMuted))
                 setPadding(dp(6), dp(10), dp(6), dp(10))

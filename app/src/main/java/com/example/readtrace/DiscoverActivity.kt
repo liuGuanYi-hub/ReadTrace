@@ -107,7 +107,7 @@ class DiscoverActivity : AppCompatActivity() {
         setContentView(R.layout.activity_discover)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.discoverRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
@@ -382,12 +382,12 @@ class DiscoverActivity : AppCompatActivity() {
 
     private fun updateFilterChipStyle(chip: TextView, isSelected: Boolean) {
         if (isSelected) {
-            chip.setBackgroundResource(R.drawable.bg_curated_filter_chip_selected)
-            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtOnAccent))
+            chip.setBackgroundResource(R.drawable.bg_status_chip_selected)
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtAccentText))
             chip.paint.isFakeBoldText = true
         } else {
-            chip.setBackgroundResource(R.drawable.bg_curated_filter_chip)
-            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtInk))
+            chip.setBackgroundResource(R.drawable.bg_status_chip)
+            chip.setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(this, R.attr.rtMuted))
             chip.paint.isFakeBoldText = false
         }
     }

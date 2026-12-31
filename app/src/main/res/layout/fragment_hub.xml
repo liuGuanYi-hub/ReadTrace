@@ -447,7 +447,7 @@
                         android:fontFamily="serif"
                         android:letterSpacing="0.05"
                         android:text="策展主位"
-                        android:textColor="?attr/rtAccent"
+                        android:textColor="?attr/rtAccentText"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -460,7 +460,7 @@
                         android:paddingTop="2dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="2dp"
-                        android:textColor="?attr/rtAccent"
+                        android:textColor="?attr/rtAccentText"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="📖 经典文学" />
@@ -1033,7 +1033,7 @@
                     android:paddingTop="4dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="4dp"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="均分 ★ 4.9" />
@@ -1173,9 +1173,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_panel"
+            android:background="@drawable/bg_card_clean"
             android:clickable="true"
-            android:elevation="6dp"
+            android:elevation="1.5dp"
             android:focusable="true"
             android:orientation="vertical"
             android:padding="16dp">
@@ -1194,7 +1194,7 @@
                     android:layout_weight="1"
                     android:fontFamily="serif"
                     android:letterSpacing="0.03"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
                     tools:text="🕰️ 那年今日 · 时光漫忆" />
@@ -1208,7 +1208,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="2dp"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="🌸 番剧" />

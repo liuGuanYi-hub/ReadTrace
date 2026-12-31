@@ -4,8 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/communityRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_readtrace_home">
+    android:layout_height="match_parent">
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
@@ -24,16 +23,16 @@
                 android:orientation="vertical"
                 app:layout_scrollFlags="scroll|enterAlways|snap">
 
-                <!-- 顶栏导航 -->
+                <!-- 顶栏导航（与藏库、纪念、个人档案统一为裸露大标题画刊风） -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="8dp">
+                    android:paddingStart="18dp"
+                    android:paddingTop="14dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="12dp">
 
                     <LinearLayout
                         android:id="@+id/communityHeaderTextContainer"
@@ -46,18 +45,20 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans"
-                            android:text="阅痕广场"
+                            android:letterSpacing="-0.02"
+                            android:text="广场"
                             android:textColor="?attr/rtInk"
-                            android:textSize="18sp"
+                            android:textSize="28sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:fontFamily="sans"
                             android:text="浏览他人书单，发现喜欢的作品"
                             android:textColor="?attr/rtMuted"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <TextView

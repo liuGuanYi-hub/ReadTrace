@@ -145,7 +145,7 @@
             android:id="@+id/bookGridRating"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="?attr/rtAccent"
+            android:textColor="?attr/rtAccentText"
             android:textSize="11.5sp"
             android:textStyle="bold"
             tools:text="★ 8.5" />

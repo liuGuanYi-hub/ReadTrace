@@ -30,20 +30,19 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 顶栏标题：与左上 FloatingBack（left=14dp, w=46dp, 右沿=60dp）留出 16dp 呼吸间距 -->
+            <!-- 顶栏标题（与全站极简返回键垂直居中对齐） -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="60dp"
+                android:layout_marginStart="44dp"
                 android:gravity="center_vertical"
-                android:minHeight="46dp"
+                android:minHeight="40dp"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="serif"
-                    android:letterSpacing="0.04"
+                    android:fontFamily="sans"
                     android:text="@string/badges_activity_title"
                     android:textColor="?attr/rtInk"
                     android:textSize="22sp"

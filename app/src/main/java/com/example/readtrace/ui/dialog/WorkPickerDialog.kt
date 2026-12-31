@@ -92,7 +92,7 @@ object WorkPickerDialog {
         if (selectableBooks.isEmpty()) {
             emptyView.visibility = View.VISIBLE
             emptyView.text = if (allBooks.isEmpty()) {
-                "当前分类下暂无任何已录入的作品\n请先去书架录入"
+                "当前分类下暂无任何已录入的作品\n请先去藏库录入"
             } else {
                 "该分类下的所有作品均已加入最爱"
             }

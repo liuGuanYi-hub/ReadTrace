@@ -14,10 +14,11 @@
         android:clipToPadding="false"
         android:fillViewport="true"
         android:overScrollMode="never"
-        android:paddingStart="20dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="20dp"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="18dp"
+        android:scrollbars="none"
         app:layout_constraintBottom_toTopOf="@+id/saveButton"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -41,6 +42,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="44dp"
                     android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:minHeight="40dp"
                     android:orientation="vertical">
 
                     <TextView
@@ -50,19 +53,19 @@
                         android:fontFamily="sans"
                         android:text="@string/add_book_title"
                         android:textColor="?attr/rtInk"
-                        android:textSize="27sp"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/formSubtitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="2dp"
                         android:fontFamily="sans"
                         android:lineSpacingExtra="2dp"
                         android:text="@string/add_book_subtitle"
                         android:textColor="?attr/rtMuted"
-                        android:textSize="13sp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -72,8 +75,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
-                android:background="@drawable/bg_glass_panel"
-                android:elevation="10dp"
+                android:background="@drawable/bg_card_clean"
+                android:elevation="1.5dp"
                 android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
@@ -104,7 +107,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
                 android:background="@drawable/bg_glass_panel"
-                android:elevation="10dp"
+                android:elevation="1.5dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -305,13 +308,13 @@
                         android:id="@+id/btnAiAutoFill"
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
-                        android:background="@drawable/bg_dark_chip_selected"
+                        android:background="@drawable/bg_primary_button"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="AI 智能一键补齐"
-                        android:textColor="?attr/rtOnAccent"
+                        android:textColor="?attr/rtPrimaryBtnText"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -462,11 +465,11 @@
                         android:id="@+id/btnOpenDimensionalScoring"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_dark_chip_selected"
+                        android:background="@drawable/bg_primary_button"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
                         android:text="多维细分"
-                        android:textColor="?attr/rtOnAccent"
+                        android:textColor="?attr/rtPrimaryBtnText"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -544,7 +547,7 @@
                             android:paddingStart="4dp"
                             android:paddingEnd="4dp"
                             android:text="@string/action_clear_date"
-                            android:textColor="?attr/rtAccent"
+                            android:textColor="?attr/rtAccentText"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -579,7 +582,7 @@
                             android:paddingStart="4dp"
                             android:paddingEnd="4dp"
                             android:text="@string/action_clear_date"
-                            android:textColor="?attr/rtAccent"
+                            android:textColor="?attr/rtAccentText"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>

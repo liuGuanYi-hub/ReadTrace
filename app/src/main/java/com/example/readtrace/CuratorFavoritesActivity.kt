@@ -69,7 +69,7 @@ class CuratorFavoritesActivity : AppCompatActivity() {
 
         // 项目标准状态栏补偿：edge-to-edge 下内容不再顶格进状态栏
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.favoritesRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }

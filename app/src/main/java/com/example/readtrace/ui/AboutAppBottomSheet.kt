@@ -13,8 +13,8 @@ import android.widget.TextView
 import android.widget.Toast
 import com.example.readtrace.ChangelogActivity
 import com.example.readtrace.R
-import com.example.readtrace.model.ChangelogRepository
 import com.example.readtrace.util.CrashReporter
+import com.example.readtrace.util.ElegantConfirmDialog
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.MotionTokens
 import com.example.readtrace.util.ViewAnimationHelper
@@ -120,47 +120,8 @@ object AboutAppBottomSheet {
         btnWhatsNew.setOnClickListener {
             HapticFeedbackEngine.lightClick(context)
             dialog.dismiss()
-            // 无论版本是否已显示过，均强制打开最新版本速递
-            val latest = ChangelogRepository.versionHistory.firstOrNull()
-            if (latest != null) {
-                // 打开新版特性视窗
-                val whatsNewDialog = Dialog(context)
-                val wnView = LayoutInflater.from(context).inflate(R.layout.layout_dialog_whats_new, null)
-                whatsNewDialog.setContentView(wnView)
-                whatsNewDialog.window?.apply {
-                    setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                    val maxWidth = (420 * context.resources.displayMetrics.density).toInt()
-                    setLayout(
-                        minOf((context.resources.displayMetrics.widthPixels * 0.92).toInt(), maxWidth),
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                }
-                wnView.findViewById<TextView>(R.id.tvWhatsNewVersion).text = "阅痕 ReadTrace ${latest.versionName}"
-                wnView.findViewById<TextView>(R.id.tvWhatsNewSubtitle).text = latest.tagTitle
-                val listContainer = wnView.findViewById<android.widget.LinearLayout>(R.id.whatsNewListContainer)
-                listContainer.removeAllViews()
-                val density = context.resources.displayMetrics.density
-                latest.highlights.take(4).forEach { text ->
-                    val tv = TextView(context).apply {
-                        this.text = "✦ $text"
-                        textSize = 13f
-                        setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(context, R.attr.rtInk))
-                        setLineSpacing(0f, 1.2f)
-                        setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
-                    }
-                    listContainer.addView(tv)
-                }
-                wnView.findViewById<View>(R.id.btnWhatsNewDismiss).setOnClickListener {
-                    HapticFeedbackEngine.lightClick(context)
-                    whatsNewDialog.dismiss()
-                }
-                wnView.findViewById<View>(R.id.btnWhatsNewFullChangelog).setOnClickListener {
-                    HapticFeedbackEngine.lightClick(context)
-                    whatsNewDialog.dismiss()
-                    context.startActivity(ChangelogActivity.createIntent(context))
-                }
-                whatsNewDialog.show()
-            }
+            // 统一复用 WhatsNewBottomSheet（极简 3 条圆点要点）
+            WhatsNewBottomSheet.showLatest(context)
         }
 
         btnDismiss.setOnClickListener {
@@ -173,20 +134,20 @@ object AboutAppBottomSheet {
 
     /** 合规入口：区分「本地访客清空设备数据」与「云账号服务端注销（DELETE /auth/account）」 */
     private fun showAccountDataGuide(context: Context) {
-        androidx.appcompat.app.AlertDialog.Builder(context)
-            .setTitle("账号与数据管理")
-            .setMessage(
-                "1. 本地访客模式（当前）：全部作品、笔记与偏好均仅保存在本机。前往「备份与迁移」可执行二次确认清空本地数据。\n\n" +
-                    "2. 云端账号模式（接入同步服务后生效）：支持通过账号注销接口彻底删除云端用户档案、登录会话、验证码与同步记录，不保留影子副本。\n\n" +
-                    "3. 隐私政策外链：上架前将在此处挂接公网 HTTPS 隐私政策与账号注销说明页。",
-            )
-            .setPositiveButton("前往备份与清空") { _, _ ->
-                context.startActivity(Intent(context, com.example.readtrace.BackupActivity::class.java))
-            }
-            .setNeutralButton("重阅隐私政策") { _, _ ->
-                PrivacyConsentDialog.showReadOnly(context)
-            }
-            .setNegativeButton("关闭", null)
-            .show()
+        val message =
+            "1. 本地访客模式：全部作品、笔记与偏好保存在本机，可前往「备份与导出」执行二次确认清空本地数据。\n\n" +
+                "2. 云端账号模式：支持通过账号注销接口彻底删除云端档案、会话与同步记录，不保留影子副本。\n\n" +
+                "3. 隐私政策与注销说明：可随时在「关于阅痕」中重阅。"
+        val activity = context as? android.app.Activity ?: return
+        ElegantConfirmDialog.show(
+            activity = activity,
+            title = "账号与数据管理",
+            message = message,
+            confirmText = "前往备份与清空",
+            cancelText = "关闭",
+            onConfirm = {
+                activity.startActivity(Intent(activity, com.example.readtrace.BackupActivity::class.java))
+            },
+        )
     }
 }

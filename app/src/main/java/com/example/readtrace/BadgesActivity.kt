@@ -45,7 +45,7 @@ class BadgesActivity : AppCompatActivity() {
         setContentView(R.layout.activity_badges)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.badgesRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }

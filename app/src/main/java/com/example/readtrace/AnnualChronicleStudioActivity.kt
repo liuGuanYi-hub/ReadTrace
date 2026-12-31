@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -37,6 +38,7 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_annual_chronicle)
         val isDark = com.example.readtrace.util.ThemeHelper.isDarkMode(this)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -46,7 +48,9 @@ class AnnualChronicleStudioActivity : AppCompatActivity() {
 
         // 项目标准状态栏补偿：内容不再顶格进状态栏
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.chronicleRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }

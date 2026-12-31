@@ -93,7 +93,7 @@
                     android:id="@+id/peekRating"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="?attr/rtAccent"
+                    android:textColor="?attr/rtAccentText"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     tools:text="★ 5.0" />
@@ -140,7 +140,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:text="最近专注打卡"
-            android:textColor="?attr/rtAccent"
+            android:textColor="?attr/rtAccentText"
             android:textSize="12sp"
             android:textStyle="bold" />
 

@@ -92,7 +92,7 @@ class BookDetailActivity : AppCompatActivity() {
         val detailTopBar = findViewById<View>(R.id.detailTopBar)
         val mainScrollView = findViewById<ScrollView>(R.id.detailScrollView)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.detailRoot)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             detailTopBar.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
             mainScrollView.setPadding(
                 dpToPx(24) + systemBars.left,

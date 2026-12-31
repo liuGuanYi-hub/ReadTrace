@@ -27,7 +27,7 @@ object DimensionalScoringBottomSheet {
         onScoreConfirmed: (Double) -> Unit,
     ) {
         if (activity.isFinishing || activity.isDestroyed) return
-        val dialog = BottomSheetDialog(activity)
+        val dialog = BottomSheetDialog(activity, R.style.Theme_ReadTrace_BottomSheetDialog)
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_dimensional_scoring_bottom_sheet, null)
         dialog.setContentView(view)
 

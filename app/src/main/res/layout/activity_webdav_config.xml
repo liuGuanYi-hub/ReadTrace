@@ -9,9 +9,10 @@
 
     <TextView
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="40dp"
         android:fontFamily="sans"
+        android:gravity="center_vertical"
         android:text="WebDAV 数据主权同步"
         android:textColor="?attr/rtInk"
         android:textSize="22sp"

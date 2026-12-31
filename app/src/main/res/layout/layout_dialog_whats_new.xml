@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="全新功能与体验升级已就绪"
-                android:textColor="?attr/rtAccent"
+                android:textColor="?attr/rtAccentText"
                 android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>

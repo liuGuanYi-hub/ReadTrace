@@ -72,7 +72,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:fontFamily="sans"
-                android:textColor="?attr/rtAccent"
+                android:textColor="?attr/rtAccentText"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 tools:text="B《白夜行》" />

@@ -36,9 +36,16 @@ class WebDavConfigActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_webdav_config)
 
+        val padH = (20 * resources.displayMetrics.density).toInt()
+        val padTop = (6 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.webdavRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(
+                systemBars.left + padH,
+                systemBars.top + padTop,
+                systemBars.right + padH,
+                systemBars.bottom + padH,
+            )
             insets
         }
         FloatingBack.install(this, lightInDayMode = true)

@@ -87,7 +87,7 @@ class CommunityFragment : Fragment() {
         val showBackInset = arguments?.getBoolean(ARG_SHOW_BACK_INSET, false) ?: false
         val headerTextContainer = view.findViewById<View>(R.id.communityHeaderTextContainer)
         val lp = headerTextContainer?.layoutParams as? ViewGroup.MarginLayoutParams ?: return
-        lp.marginStart = if (showBackInset) (48 * resources.displayMetrics.density).toInt() else 0
+        lp.marginStart = if (showBackInset) (44 * resources.displayMetrics.density).toInt() else 0
         headerTextContainer.layoutParams = lp
     }
 
@@ -125,8 +125,8 @@ class CommunityFragment : Fragment() {
                 textSize = 13f
                 setPadding(dp(14), dp(6), dp(14), dp(6))
                 val isSelected = category == selectedCategory
-                setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_pill)
-                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtInk))
+                setBackgroundResource(if (isSelected) R.drawable.bg_status_chip_selected else R.drawable.bg_status_chip)
+                setTextColor(com.example.readtrace.util.ThemeHelper.resolveColor(ctx, if (isSelected) R.attr.rtAccentText else R.attr.rtMuted))
                 setOnClickListener {
                     selectedCategory = category
                     renderCategoryTabs()

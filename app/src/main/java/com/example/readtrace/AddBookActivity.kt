@@ -105,7 +105,7 @@ class AddBookActivity : AppCompatActivity() {
         setContentView(R.layout.activity_add_book)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.addBookRoot)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
