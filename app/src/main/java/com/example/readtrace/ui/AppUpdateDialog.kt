@@ -184,7 +184,13 @@ object AppUpdateDialog {
         val meta = buildString {
             if (info.releaseDate.isNotBlank()) append("发布于 ${info.releaseDate}")
             if (isNotEmpty()) append(" · ")
-            append(if (info.source == "content-repo") "镜像通道" else "GitHub Release")
+            append(
+                when (info.source) {
+                    "content-repo" -> "镜像通道"
+                    "github-release-static" -> "Release 直链"
+                    else -> "GitHub API"
+                },
+            )
             if (info.sha256.isNotBlank()) append(" · 含 SHA-256 校验")
         }
         root.addView(

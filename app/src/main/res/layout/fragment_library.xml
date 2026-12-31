@@ -525,15 +525,31 @@
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/btnLibraryExportScroll"
+                    android:id="@+id/btnLibraryFillCovers"
                     android:layout_width="wrap_content"
                     android:layout_height="32dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingStart="8dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="补封面"
+                    android:textColor="?attr/rtMuted"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnLibraryExportScroll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
                     android:paddingEnd="4dp"
                     android:text="导出长卷"
                     android:textColor="?attr/rtMuted"

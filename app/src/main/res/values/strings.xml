@@ -10,8 +10,8 @@
     <string name="discover_subtitle">热门作品一键添加至纪念，条目我来填，故事你来写。</string>
     <string name="discover_search_hint">搜索作品名（留空看热门排行）</string>
     <string name="discover_search_button">搜索</string>
-    <string name="discover_source_note">书影音来自豆瓣公开页 · 游戏来自 Bangumi · 低频请求已限流</string>
-    <string name="discover_empty">没有找到相关作品\n换个关键词，或切换媒介分类再试试\n点击此处重试</string>
+    <string name="discover_source_note">书影番游优先 Bangumi · 音乐来自网易云 · 外文书支持 Open Library</string>
+    <string name="discover_empty">没有找到相关作品\n换个关键词、点下方去豆瓣 / Bangumi 查看\n或点击此处重试</string>
     <string name="discover_empty_network_error">网络加载失败\n请检查网络连接后重试\n点击此处重试</string>
     <string name="discover_cover_desc">作品封面</string>
     <string name="discover_owned_badge">已收藏</string>
@@ -21,6 +21,7 @@
     <string name="discover_summary_source_douban">简介来自豆瓣</string>
     <string name="discover_summary_source_steam">简介来自杉果商城</string>
     <string name="discover_summary_source_netease">简介来自网易云音乐</string>
+    <string name="discover_summary_source_openlibrary">数据来自 Open Library 开放书库</string>
     <string name="discover_summary_source_generic">简介来自网络公开数据</string>
     <string name="discover_no_meta">暂无评分信息</string>
     <string name="discover_status_label">标记状态（添加后可随时修改）</string>

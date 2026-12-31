@@ -701,7 +701,7 @@ class BookDetailActivity : AppCompatActivity() {
                     lastExtractedCoverPath = null
                     updatePosterThemeFromCover(path)
                 } else {
-                    Toast.makeText(this, "未找到匹配的高清海报，可手动在编辑中添加图片", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "未找到匹配的海报，可点右上角「⋯ → 在外部网站查看」或手动编辑上传封面", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -1309,7 +1309,8 @@ class BookDetailActivity : AppCompatActivity() {
             choices = listOf(
                 ElegantChoiceDialog.Choice("编辑作品信息", "修改标题、作者、简介、标签或封面"),
                 ElegantChoiceDialog.Choice("生成只读分享链接", "生成含六维雷达的在线只读页，可在云端随时撤销"),
-                ElegantChoiceDialog.Choice("联网刷新高清封面", "自动匹配官方高清海报并重新取色"),
+                ElegantChoiceDialog.Choice("联网刷新高清封面", "自动从 Bangumi / Open Library 匹配并重新取色"),
+                ElegantChoiceDialog.Choice("在外部网站查看", "浏览器打开豆瓣 / Bangumi 查看简介与评分"),
                 ElegantChoiceDialog.Choice("归档至回收站", "移入回收站，之后可随时恢复"),
             ),
             posterTheme = posterTheme,
@@ -1318,8 +1319,38 @@ class BookDetailActivity : AppCompatActivity() {
                 0 -> startActivity(AddBookActivity.createEditIntent(this, bookId))
                 1 -> shareBookAsReadOnlyLink(book)
                 2 -> findViewById<View>(R.id.detailCoverDiorama)?.performClick()
-                3 -> confirmArchive()
+                3 -> showExternalSiteChoices(book)
+                4 -> confirmArchive()
             }
+        }
+    }
+
+    private fun showExternalSiteChoices(book: Book) {
+        val sites = com.example.readtrace.util.ExternalSearchLinks.availableSitesFor(book.mediaType)
+        ElegantChoiceDialog.show(
+            activity = this,
+            title = "在外部网站查看《${book.title}》",
+            choices = sites.map { site ->
+                ElegantChoiceDialog.Choice(
+                    label = "在 ${site.label} 打开",
+                    subtitle = if (site == com.example.readtrace.util.ExternalSearchLinks.Site.DOUBAN) {
+                        "使用系统浏览器打开，避开应用内请求拦截"
+                    } else {
+                        "直达条目页或按作品名检索"
+                    },
+                )
+            },
+            posterTheme = posterTheme,
+        ) { idx ->
+            val site = sites.getOrNull(idx) ?: return@show
+            val url = com.example.readtrace.util.ExternalSearchLinks.buildSubjectUrl(
+                site = site,
+                title = book.title,
+                mediaType = book.mediaType,
+                sourceType = book.sourceType,
+                sourceId = book.sourceId,
+            )
+            com.example.readtrace.util.ExternalSearchLinks.openUrl(this, url)
         }
     }
 

@@ -41,6 +41,7 @@ object AppUpdateManager {
     private const val TAG = "AppUpdateManager"
 
     const val GITHUB_OWNER_REPO = "liuGuanYi-hub/ReadTrace"
+    const val GITHUB_LATEST_VERSION_JSON = "https://github.com/$GITHUB_OWNER_REPO/releases/latest/download/version.json"
     const val GITHUB_RELEASES_API = "https://api.github.com/repos/$GITHUB_OWNER_REPO/releases/latest"
     const val GITHUB_RELEASES_PAGE = "https://github.com/$GITHUB_OWNER_REPO/releases/latest"
 
@@ -50,6 +51,7 @@ object AppUpdateManager {
     private const val KEY_IGNORED_VERSION_CODE = "ignored_version_code"
     private const val KEY_CACHED_LATEST_NAME = "cached_latest_version_name"
     private const val KEY_CACHED_LATEST_CODE = "cached_latest_version_code"
+    private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
 
     const val CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
     private const val UPDATE_DIR_NAME = "updates"
@@ -178,7 +180,27 @@ object AppUpdateManager {
         return ""
     }
 
-    fun parseVersionJson(jsonText: String): UpdateInfo? {
+    /** 将底层网络异常翻译为面向更新下载场景的准确中文提示 */
+    fun friendlyUpdateNetworkError(rawMessage: String?): String {
+        val msg = rawMessage?.trim().orEmpty()
+        val lower = msg.lowercase(Locale.ROOT)
+        return when {
+            lower.contains("timeout") || lower.contains("timed out") ->
+                "连接更新服务器超时，请稍后重试或改用浏览器下载"
+            lower.contains("unexpected end of stream") || lower.contains("eofexception") ->
+                "下载连接意外中断，请重试或改用浏览器下载"
+            lower.contains("unable to resolve host") || lower.contains("unknownhost") ->
+                "无法解析更新服务器域名，请检查网络连接"
+            lower.contains("failed to connect") || lower.contains("connection refused") ->
+                "暂无法连接更新服务器，请稍后重试或改用浏览器下载"
+            lower.contains("no such file") || lower.contains("filenotfound") ->
+                "安装包临时文件不可用，请检查可用存储空间后重试"
+            msg.isNotEmpty() -> msg
+            else -> "下载失败，请稍后重试"
+        }
+    }
+
+    fun parseVersionJson(jsonText: String, source: String = "content-repo"): UpdateInfo? {
         val obj = runCatching { JSONObject(jsonText) }.getOrNull() ?: return null
         val rawVersion = obj.optString("versionName").ifBlank { obj.optString("version") }
         val versionName = normalizeVersionName(rawVersion)
@@ -218,7 +240,7 @@ object AppUpdateManager {
             sha256 = sha256,
             sizeBytes = obj.optLong("sizeBytes", 0L).coerceAtLeast(0L),
             releasePageUrl = pageUrl,
-            source = "content-repo",
+            source = source,
         )
     }
 
@@ -376,51 +398,58 @@ object AppUpdateManager {
         editor.apply()
     }
 
-    // ---------------------------------------------------------------- 双通道检查
+    // ---------------------------------------------------------------- 三通道免限流检查
 
     /** 阻塞式检查更新（必须在后台线程调用） */
     fun checkForUpdateSync(context: Context): CheckResult {
         val appCtx = context.applicationContext
         val (curName, curCode) = currentVersionInfo(appCtx)
 
-        // 通道 1：readtrace-content/version.json（jsDelivr 四镜像零限流；短超时且 404 快速回退）
+        // 通道 1：readtrace-content/version.json（jsDelivr 四镜像 + raw，零限流；不因单节点 404 中止）
         val contentInfo = ContentRepoClient.fetchFreshTextSync(
             path = ContentRepoClient.PATH_VERSION,
-            connectTimeoutMs = 3_500,
-            readTimeoutMs = 4_500,
-        )?.let { parseVersionJson(it) }
+            connectTimeoutMs = 5_000,
+            readTimeoutMs = 6_000,
+            stopOnNotFound = false,
+        )?.let { parseVersionJson(it, source = "content-repo") }
 
         val candidate: UpdateInfo?
         var rateLimited = false
         if (contentInfo != null) {
             candidate = contentInfo
         } else {
-            // 通道 2：回退 GitHub Releases API
-            val resp = NetClient.get(
-                url = GITHUB_RELEASES_API,
-                headers = mapOf(
-                    "User-Agent" to UA,
-                    "Accept" to "application/vnd.github+json",
-                    "Cache-Control" to "no-cache",
-                ),
-                connectTimeoutMs = 8_000,
-                readTimeoutMs = 12_000,
-                readErrorBody = true,
-            )
-            if (resp.code == 403 || resp.code == 429) {
-                rateLimited = true
-                candidate = null
-            } else if (resp.code == 200) {
-                val shaText = fetchSha256SumsIfPresent(resp.bodyText)
-                candidate = parseGitHubReleaseJson(resp.bodyText, shaText)
+            // 通道 2：GitHub Release 静态直链 version.json（不走 api.github.com，零 60 次/小时 API 限流）
+            val staticInfo = fetchLatestVersionJsonDirect()
+            if (staticInfo != null) {
+                candidate = staticInfo
             } else {
-                candidate = null
+                // 通道 3：最终兜底 GitHub Releases API
+                val resp = NetClient.get(
+                    url = GITHUB_RELEASES_API,
+                    headers = mapOf(
+                        "User-Agent" to UA,
+                        "Accept" to "application/vnd.github+json",
+                        "Cache-Control" to "no-cache",
+                    ),
+                    connectTimeoutMs = 8_000,
+                    readTimeoutMs = 12_000,
+                    readErrorBody = true,
+                )
+                if (resp.code == 403 || resp.code == 429) {
+                    rateLimited = true
+                    candidate = null
+                } else if (resp.code == 200) {
+                    val shaText = fetchSha256SumsIfPresent(resp.bodyText)
+                    candidate = parseGitHubReleaseJson(resp.bodyText, shaText)
+                } else {
+                    candidate = null
+                }
             }
         }
 
         if (candidate == null) {
             val msg = if (rateLimited) {
-                "更新服务当前触发 GitHub 频率限制，请稍后再试或前往发布页查看"
+                "镜像与直链暂不可达，且 GitHub API 触发频率限制，请稍后再试或前往发布页下载"
             } else {
                 "暂时无法获取最新版本信息，请检查网络或前往发布页查看"
             }
@@ -433,6 +462,25 @@ object AppUpdateManager {
         } else {
             cleanupStaleApks(appCtx)
             CheckResult.UpToDate(curName, curCode)
+        }
+    }
+
+    /** 通过 releases/latest/download/version.json 静态直链拉取版本清单（零 GitHub API 配额消耗） */
+    private fun fetchLatestVersionJsonDirect(): UpdateInfo? {
+        val resp = NetClient.get(
+            url = GITHUB_LATEST_VERSION_JSON,
+            headers = mapOf(
+                "User-Agent" to UA,
+                "Accept" to "application/json",
+                "Cache-Control" to "no-cache",
+            ),
+            connectTimeoutMs = 8_000,
+            readTimeoutMs = 10_000,
+        )
+        return if (resp.code == 200) {
+            parseVersionJson(resp.bodyText, source = "github-release-static")
+        } else {
+            null
         }
     }
 
@@ -458,19 +506,40 @@ object AppUpdateManager {
 
     // ---------------------------------------------------------------- 安全下载与校验
 
-    private fun updatesDir(context: Context): File {
-        val base = context.externalCacheDir ?: context.cacheDir
-        return File(base, UPDATE_DIR_NAME).apply { if (!exists()) mkdirs() }
-    }
+    /**
+     * 更新包存储于应用私有 `filesDir/updates`（对应 `file_paths.xml` 中的 `<files-path>`）：
+     * 避免放入 `externalCacheDir` 在低存储设备上被系统 `installd` 定时清扫删除（如切去授予安装权限期间）。
+     */
+    private fun updatesDir(context: Context): File =
+        File(context.filesDir, UPDATE_DIR_NAME).apply { if (!exists()) mkdirs() }
 
+    /** 清理当前及历史缓存目录中的旧 APK / 临时 `.part` 文件 */
     fun cleanupStaleApks(context: Context) {
+        val dirs = listOfNotNull(
+            File(context.filesDir, UPDATE_DIR_NAME),
+            context.externalCacheDir?.let { File(it, UPDATE_DIR_NAME) },
+            File(context.cacheDir, UPDATE_DIR_NAME),
+        )
         runCatching {
-            updatesDir(context).listFiles()?.forEach { file ->
-                if (file.isFile && (file.name.endsWith(".apk") || file.name.endsWith(".part"))) {
-                    file.delete()
+            dirs.forEach { dir ->
+                dir.listFiles()?.forEach { file ->
+                    if (file.isFile && (file.name.endsWith(".apk") || file.name.endsWith(".part"))) {
+                        file.delete()
+                    }
                 }
             }
         }
+    }
+
+    /** 版本变更（如刚刚原地覆盖升级完成）后首次启动立即清理残留安装包，无需等待 24h 检查周期 */
+    fun cleanupStaleApksIfVersionChanged(context: Context): Boolean {
+        val p = prefs(context)
+        val (_, curCode) = currentVersionInfo(context)
+        val lastSeen = p.getLong(KEY_LAST_SEEN_VERSION_CODE, -1L)
+        if (lastSeen == curCode) return false
+        p.edit().putLong(KEY_LAST_SEEN_VERSION_CODE, curCode).apply()
+        cleanupStaleApks(context)
+        return lastSeen > 0L
     }
 
     private fun expandDownloadCandidates(primaryUrl: String): List<String> = buildList {
@@ -607,7 +676,7 @@ object AppUpdateManager {
             return DownloadResult.Success(finalFile)
         } catch (e: Exception) {
             runCatching { if (partFile.exists()) partFile.delete() }
-            return DownloadResult.Failure(NetClient.friendlyCloudNetworkError(e.message))
+            return DownloadResult.Failure(friendlyUpdateNetworkError(e.message))
         } finally {
             conn?.disconnect()
         }

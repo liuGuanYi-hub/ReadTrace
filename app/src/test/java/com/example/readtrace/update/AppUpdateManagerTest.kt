@@ -161,4 +161,33 @@ class AppUpdateManagerTest {
         assertTrue(AppUpdateManager.isVersionIgnored(ctx, info))
         assertFalse(AppUpdateManager.isVersionIgnored(ctx, info.copy(versionName = "1.0.23", versionCode = 59)))
     }
+
+    @Test
+    fun friendlyUpdateErrorAndVersionUpgradeCleanupWork() {
+        assertTrue(AppUpdateManager.friendlyUpdateNetworkError("Unable to resolve host github.com").contains("更新服务器"))
+        assertFalse(AppUpdateManager.friendlyUpdateNetworkError("Unable to resolve host github.com").contains("云端"))
+        assertTrue(AppUpdateManager.friendlyUpdateNetworkError("SocketTimeoutException: timed out").contains("超时"))
+        assertTrue(AppUpdateManager.friendlyUpdateNetworkError("FileNotFoundException: ENOENT").contains("存储空间"))
+
+        val staticInfo = AppUpdateManager.parseVersionJson(
+            """{"versionName":"1.0.23","versionCode":59,"apkUrl":"https://github.com/a/b/c.apk"}""",
+            source = "github-release-static",
+        )
+        assertEquals("github-release-static", staticInfo?.source)
+
+        val ctx = RuntimeEnvironment.getApplication()
+        val updates = File(ctx.filesDir, "updates").apply { mkdirs() }
+        val staleApk = File(updates, "readtrace-update-1.0.21.apk").apply { writeText("old") }
+        val legacyDir = ctx.externalCacheDir?.let { File(it, "updates").apply { mkdirs() } }
+        val legacyPart = legacyDir?.let { File(it, "old.apk.part").apply { writeText("part") } }
+
+        // 首次记录版本时立即清掉历史残留，重复同版本调用不再重复清理
+        AppUpdateManager.cleanupStaleApksIfVersionChanged(ctx)
+        assertFalse(staleApk.exists())
+        if (legacyPart != null) assertFalse(legacyPart.exists())
+        val keep = File(updates, "keep.apk").apply { writeText("new") }
+        assertFalse(AppUpdateManager.cleanupStaleApksIfVersionChanged(ctx))
+        assertTrue(keep.exists())
+        keep.delete()
+    }
 }

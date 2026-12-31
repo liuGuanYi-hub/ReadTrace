@@ -75,14 +75,16 @@ object ContentRepoClient {
 
     /**
      * 跳过本地磁盘缓存，直接按四镜像 + raw 拉取最新文本（用于版本检查等强实时场景）。
-     * 任一镜像明确返回 HTTP 404 时立即中止后续镜像重试，避免无谓等待。
+     * 默认不因单一镜像返回 404 而中止其余镜像探测，防止单个 CDN 节点缓存旧 404
+     * 导致客户端过早回退到容易触发频率限制的 GitHub API。
      * **本方法会阻塞网络，必须在后台线程调用。**
      */
     fun fetchFreshTextSync(
         path: String,
         connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
         readTimeoutMs: Int = READ_TIMEOUT_MS,
-    ): String? = fetchWithMirrors(path, connectTimeoutMs, readTimeoutMs, stopOnNotFound = true)
+        stopOnNotFound: Boolean = false,
+    ): String? = fetchWithMirrors(path, connectTimeoutMs, readTimeoutMs, stopOnNotFound = stopOnNotFound)
 
     /**
      * 拉取一份内容 JSON（cache-first，失败逐级降级）。

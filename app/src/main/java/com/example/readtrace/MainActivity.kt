@@ -105,6 +105,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.example.readtrace.update.AppUpdateManager.cleanupStaleApksIfVersionChanged(this)
         val waitingConsent = com.example.readtrace.ui.PrivacyConsentDialog.showIfNeeded(this) {
             com.example.readtrace.sync.WebDavSyncEngine.performAutoSyncIfDue(this)
             com.example.readtrace.work.ContentRefreshWorker.schedule(this)

@@ -129,12 +129,14 @@ object RankRepository {
                     val page = DoubanClient.fetchRankPageSync(ctx, session.mediaType, session.doubanCursor, forceRefresh)
                     when {
                         page == null -> {
-                            Log.w(TAG, "douban page ${session.doubanCursor} failed, bangumi fills in")
+                            // 豆瓣被 403 风控拦截时立即标记耗尽，避免后续翻页反复白等重试
+                            session.doubanExhausted = true
+                            Log.w(TAG, "douban page ${session.doubanCursor} failed, switching to bangumi")
                             fillFromBangumi(ctx, session, items)?.let(sources::add)
                         }
                         page.items.isEmpty() -> {
                             session.doubanEmptyStreak++
-                            if (session.doubanEmptyStreak >= 2) session.doubanExhausted = true
+                            if (session.doubanEmptyStreak >= 1) session.doubanExhausted = true
                             fillFromBangumi(ctx, session, items)?.let(sources::add)
                         }
                         else -> {
@@ -177,20 +179,19 @@ object RankRepository {
         return RankPage(items, hasMore, fromCache, note)
     }
 
-    /** 搜索模式：主源单页，结果不足时 Bangumi match 补一次，此后无更多 */
+    /**
+     * 搜索模式（v1.0.23 根因改造）：
+     * - 书籍 / 番剧 / 影视 / 游戏：默认主源切至实测稳定的 Bangumi 官方开放 API；
+     * - 音乐：保留网易云主搜，结果不足时 Bangumi 补位；
+     * - 书籍不足时追加 Open Library 外文书补全；
+     * - 豆瓣因公开页频繁 403 风控，仅作书影音结果不足时的弱兜底降级。
+     */
     private fun buildSearchPage(ctx: Context, session: Session, forceRefresh: Boolean): RankPage {
         val items = mutableListOf<BangumiSubject>()
         val sources = mutableListOf<String>()
         var fromCache = false
 
         when (session.mediaType) {
-            MediaType.GAME -> {
-                val list = ensurePrimaryList(ctx, session, forceRefresh)
-                if (list != null) {
-                    items += takeNew(session, list.filter { matchesKeyword(it, session.keyword) }, MAX_TOTAL)
-                    sources += primarySourceName(session.mediaType)
-                }
-            }
             MediaType.MUSIC -> {
                 val page = NeteaseClient.fetchSearchSync(ctx, session.keyword, forceRefresh)
                 if (page != null) {
@@ -198,26 +199,65 @@ object RankRepository {
                     sources += primarySourceName(session.mediaType)
                     fromCache = page.fromCache
                 }
-            }
-            else -> {
-                val page = DoubanClient.fetchSearchSync(ctx, session.keyword, session.mediaType, forceRefresh)
-                if (page != null) {
-                    items += takeNew(session, page.items, MAX_TOTAL)
-                    sources += "豆瓣"
-                    fromCache = page.fromCache
+                if (items.size < PAGE_FILL_MIN) {
+                    val result = BangumiApiClient.fetchRankPageSync(ctx, session.mediaType, session.keyword, 0, forceRefresh)
+                    result?.first?.let { bangumiItems ->
+                        val filled = takeNew(session, bangumiItems, MAX_TOTAL - items.size)
+                        if (filled.isNotEmpty()) {
+                            items += filled
+                            sources += "Bangumi 补位"
+                            fromCache = false
+                        }
+                    }
                 }
             }
-        }
+            else -> {
+                // 主源：Bangumi 官方开放 API（覆盖 BOOK / ANIME / MOVIE / GAME）
+                val result = BangumiApiClient.fetchRankPageSync(ctx, session.mediaType, session.keyword, 0, forceRefresh)
+                result?.first?.let { bangumiItems ->
+                    val added = takeNew(session, bangumiItems, MAX_TOTAL)
+                    if (added.isNotEmpty()) {
+                        items += added
+                        sources += "Bangumi"
+                    }
+                }
 
-        // 结果太少时用 Bangumi sort=match 补一页（书籍/番剧/影视/音乐；游戏靠 Steam 本地过滤）
-        if (items.size < PAGE_FILL_MIN && session.mediaType != MediaType.GAME) {
-            val result = BangumiApiClient.fetchRankPageSync(ctx, session.mediaType, session.keyword, 0, forceRefresh)
-            result?.first?.let { bangumiItems ->
-                val filled = takeNew(session, bangumiItems, MAX_TOTAL - items.size)
-                if (filled.isNotEmpty()) {
-                    items += filled
-                    sources += "Bangumi 补位"
-                    fromCache = false
+                // 游戏额外合并杉果热门本地匹配（避免丢失国内代理译名条目）
+                if (session.mediaType == MediaType.GAME && items.size < PAGE_FILL_MIN) {
+                    val list = ensurePrimaryList(ctx, session, forceRefresh = false)
+                    if (list != null) {
+                        val added = takeNew(session, list.filter { matchesKeyword(it, session.keyword) }, MAX_TOTAL - items.size)
+                        if (added.isNotEmpty()) {
+                            items += added
+                            sources += primarySourceName(session.mediaType)
+                        }
+                    }
+                }
+
+                // 外文书 / 冷门书补全：Open Library
+                if (session.mediaType == MediaType.BOOK && items.size < PAGE_FILL_MIN) {
+                    val olPage = OpenLibraryClient.fetchSearchSync(ctx, session.keyword, forceRefresh)
+                    olPage?.items?.let { olItems ->
+                        val added = takeNew(session, olItems, MAX_TOTAL - items.size)
+                        if (added.isNotEmpty()) {
+                            items += added
+                            sources += "Open Library"
+                            if (sources.size == 1) fromCache = olPage.fromCache
+                        }
+                    }
+                }
+
+                // 弱兜底：仅在主源结果不足时尝试豆瓣公开页（失败静默降级）
+                if (items.size < PAGE_FILL_MIN && session.mediaType != MediaType.GAME) {
+                    val page = DoubanClient.fetchSearchSync(ctx, session.keyword, session.mediaType, forceRefresh = false)
+                    page?.items?.let { doubanItems ->
+                        val added = takeNew(session, doubanItems, MAX_TOTAL - items.size)
+                        if (added.isNotEmpty()) {
+                            items += added
+                            sources += "豆瓣兜底"
+                            if (sources.size == 1) fromCache = page.fromCache
+                        }
+                    }
                 }
             }
         }

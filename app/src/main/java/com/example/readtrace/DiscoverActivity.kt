@@ -29,10 +29,12 @@ import com.example.readtrace.model.MediaType
 import com.example.readtrace.util.BangumiApiClient
 import com.example.readtrace.util.CoverImageHelper
 import com.example.readtrace.util.DoubanClient
+import com.example.readtrace.util.ExternalSearchLinks
 import com.example.readtrace.util.FloatingBack
 import com.example.readtrace.util.HapticFeedbackEngine
 import com.example.readtrace.util.MotionTokens
 import com.example.readtrace.util.NeteaseClient
+import com.example.readtrace.util.OpenLibraryClient
 import com.example.readtrace.util.RankRepository
 import com.example.readtrace.util.SteamClient
 import com.example.readtrace.ui.CuratedShelfAdapter
@@ -63,7 +65,9 @@ class DiscoverActivity : AppCompatActivity() {
     private lateinit var searchInput: EditText
     private lateinit var searchButton: View
     private lateinit var loadingView: View
+    private lateinit var emptyContainer: View
     private lateinit var emptyView: TextView
+    private lateinit var emptyOpenOpenLibrary: View
     private lateinit var gridView: RecyclerView
     private lateinit var modeTitle: TextView
     private lateinit var sourceNote: TextView
@@ -118,7 +122,9 @@ class DiscoverActivity : AppCompatActivity() {
         searchInput = findViewById(R.id.discoverSearchInput)
         searchButton = findViewById(R.id.discoverSearchButton)
         loadingView = findViewById(R.id.discoverLoading)
+        emptyContainer = findViewById(R.id.discoverEmptyContainer)
         emptyView = findViewById(R.id.discoverEmpty)
+        emptyOpenOpenLibrary = findViewById(R.id.discoverEmptyOpenOpenLibrary)
         gridView = findViewById(R.id.discoverGrid)
         modeTitle = findViewById(R.id.discoverModeTitle)
         sourceNote = findViewById(R.id.discoverSourceNote)
@@ -217,6 +223,30 @@ class DiscoverActivity : AppCompatActivity() {
         emptyView.setOnClickListener {
             HapticFeedbackEngine.lightClick(this)
             performSearch(forceRefresh = true)
+        }
+        findViewById<View>(R.id.discoverEmptyOpenDouban).setOnClickListener {
+            HapticFeedbackEngine.lightClick(this)
+            val kw = searchInput.text?.toString()?.trim().orEmpty()
+            ExternalSearchLinks.openUrl(
+                this,
+                ExternalSearchLinks.buildSearchUrl(ExternalSearchLinks.Site.DOUBAN, kw, selectedMediaType),
+            )
+        }
+        findViewById<View>(R.id.discoverEmptyOpenBangumi).setOnClickListener {
+            HapticFeedbackEngine.lightClick(this)
+            val kw = searchInput.text?.toString()?.trim().orEmpty()
+            ExternalSearchLinks.openUrl(
+                this,
+                ExternalSearchLinks.buildSearchUrl(ExternalSearchLinks.Site.BANGUMI, kw, selectedMediaType),
+            )
+        }
+        emptyOpenOpenLibrary.setOnClickListener {
+            HapticFeedbackEngine.lightClick(this)
+            val kw = searchInput.text?.toString()?.trim().orEmpty()
+            ExternalSearchLinks.openUrl(
+                this,
+                ExternalSearchLinks.buildSearchUrl(ExternalSearchLinks.Site.OPEN_LIBRARY, kw, selectedMediaType),
+            )
         }
 
         // v4.2.24 批量纪念：入口 / 全选 / 取消 / 确认（批量操作完全静音无震动）
@@ -368,12 +398,13 @@ class DiscoverActivity : AppCompatActivity() {
         val filtered = if (activeFilter.id == "all") allSubjects else allSubjects.filter(activeFilter.predicate)
 
         if (filtered.isEmpty()) {
-            emptyView.visibility = View.VISIBLE
+            emptyContainer.visibility = View.VISIBLE
+            emptyOpenOpenLibrary.visibility = if (selectedMediaType == MediaType.BOOK) View.VISIBLE else View.GONE
             gridView.visibility = View.GONE
             emptyView.text = "该分类下暂无作品"
             adapter.submitList(emptyList())
         } else {
-            emptyView.visibility = View.GONE
+            emptyContainer.visibility = View.GONE
             gridView.visibility = View.VISIBLE
             adapter.submitList(filtered)
             adapter.setFooterState(FOOTER_END)
@@ -442,7 +473,7 @@ class DiscoverActivity : AppCompatActivity() {
         batchBar.visibility = View.GONE
         batchButton.visibility = View.VISIBLE
         loadingView.visibility = View.VISIBLE
-        emptyView.visibility = View.GONE
+        emptyContainer.visibility = View.GONE
         gridView.visibility = View.GONE
         modeTitle.text = if (keyword.isEmpty()) {
             getString(R.string.discover_mode_rank) + " · " + selectedMediaType.displayName
@@ -473,7 +504,8 @@ class DiscoverActivity : AppCompatActivity() {
             if (result == null || result.items.isEmpty()) {
                 hasMore = false
                 if (adapter.itemDataCount() == 0) {
-                    emptyView.visibility = View.VISIBLE
+                    emptyContainer.visibility = View.VISIBLE
+                    emptyOpenOpenLibrary.visibility = if (selectedMediaType == MediaType.BOOK) View.VISIBLE else View.GONE
                     gridView.visibility = View.GONE
                     // 交互优化：区分「网络失败」与「确实没有数据」
                     emptyView.text = if (result == null) {
@@ -492,7 +524,7 @@ class DiscoverActivity : AppCompatActivity() {
             adapter.appendItems(result.items)
             hasMore = result.hasMore
             adapter.setFooterState(if (hasMore) FOOTER_NONE else FOOTER_END)
-            emptyView.visibility = View.GONE
+            emptyContainer.visibility = View.GONE
             gridView.visibility = View.VISIBLE
             updateModeTitle()
         }
@@ -753,6 +785,7 @@ class DiscoverActivity : AppCompatActivity() {
         DoubanClient.SOURCE_DOUBAN -> getString(R.string.discover_summary_source_douban)
         SteamClient.SOURCE_STEAM -> getString(R.string.discover_summary_source_steam)
         NeteaseClient.SOURCE_NETEASE -> getString(R.string.discover_summary_source_netease)
+        OpenLibraryClient.SOURCE_OPENLIBRARY -> getString(R.string.discover_summary_source_openlibrary)
         else -> getString(R.string.discover_summary_source_generic)
     }
 
@@ -772,8 +805,13 @@ class DiscoverActivity : AppCompatActivity() {
 
         titleView.text = subject.displayTitle
         originalView.text = if (subject.displayTitle != subject.name) subject.name else ""
+        val ratingLabel = when (subject.source) {
+            "bangumi" -> "Bangumi 评分"
+            DoubanClient.SOURCE_DOUBAN -> "豆瓣评分"
+            else -> "全站评分"
+        }
         metaView.text = buildString {
-            subject.ratingScore?.let { append("★ Bangumi 评分 ${String.format(java.util.Locale.US, "%.1f", it)}") }
+            subject.ratingScore?.let { append("★ $ratingLabel ${String.format(java.util.Locale.US, "%.1f", it)}") }
             subject.date?.takeIf { it.isNotBlank() }?.let {
                 if (isNotEmpty()) append(" · ")
                 append(it)
@@ -781,13 +819,56 @@ class DiscoverActivity : AppCompatActivity() {
         }.ifEmpty { null } ?: getString(R.string.discover_no_meta)
         summaryView.text = subject.summary ?: getString(R.string.discover_summary_loading)
         view.findViewById<TextView>(R.id.previewSourceNote).text = previewSourceLabel(subject.source)
+        view.findViewById<View>(R.id.previewOpenDouban).setOnClickListener {
+            HapticFeedbackEngine.lightClick(this)
+            ExternalSearchLinks.openUrl(
+                this,
+                ExternalSearchLinks.buildSubjectUrl(
+                    ExternalSearchLinks.Site.DOUBAN,
+                    subject.displayTitle,
+                    selectedMediaType,
+                    subject.source,
+                    subject.id.toString(),
+                ),
+            )
+        }
+        view.findViewById<View>(R.id.previewOpenBangumi).setOnClickListener {
+            HapticFeedbackEngine.lightClick(this)
+            ExternalSearchLinks.openUrl(
+                this,
+                ExternalSearchLinks.buildSubjectUrl(
+                    ExternalSearchLinks.Site.BANGUMI,
+                    subject.displayTitle,
+                    selectedMediaType,
+                    subject.source,
+                    subject.id.toString(),
+                ),
+            )
+        }
+        if (selectedMediaType == MediaType.BOOK) {
+            view.findViewById<View>(R.id.previewOpenLibraryDot).visibility = View.VISIBLE
+            view.findViewById<View>(R.id.previewOpenLibrary).apply {
+                visibility = View.VISIBLE
+                setOnClickListener {
+                    HapticFeedbackEngine.lightClick(this@DiscoverActivity)
+                    ExternalSearchLinks.openUrl(
+                        this@DiscoverActivity,
+                        ExternalSearchLinks.buildSearchUrl(
+                            ExternalSearchLinks.Site.OPEN_LIBRARY,
+                            subject.displayTitle,
+                            selectedMediaType,
+                        ),
+                    )
+                }
+            }
+        }
         subject.tags.take(3).let { tags ->
             if (tags.isNotEmpty()) {
                 metaView.text = "${metaView.text} · ${tags.joinToString(" / ")}"
             }
         }
 
-        // 详情增强：搜索结果无 infobox（创作者/完整简介），异步拉详情补齐后回填预览与落库数据
+        // 详情增强：按条目真实来源分派（修复此前非游戏/音乐一律拿 Bangumi ID 问豆瓣的错位缺陷）
         var enrichedCreator: String? = null
         var enrichedSummary: String? = null
         val fetchDetail: (BangumiSubject?) -> Unit = { detail ->
@@ -802,10 +883,16 @@ class DiscoverActivity : AppCompatActivity() {
                 }
             }
         }
-        when (selectedMediaType) {
-            MediaType.GAME -> SteamClient.getSubjectDetail(subject, onResult = fetchDetail)
-            MediaType.MUSIC -> NeteaseClient.getSubjectDetail(subject, onResult = fetchDetail)
-            else -> DoubanClient.getSubjectDetail(subject, selectedMediaType, onResult = fetchDetail)
+        when (subject.source) {
+            "bangumi" -> BangumiApiClient.getSubjectDetail(subject.id, onResult = fetchDetail)
+            DoubanClient.SOURCE_DOUBAN -> DoubanClient.getSubjectDetail(subject, selectedMediaType, onResult = fetchDetail)
+            SteamClient.SOURCE_STEAM -> SteamClient.getSubjectDetail(subject, onResult = fetchDetail)
+            NeteaseClient.SOURCE_NETEASE -> NeteaseClient.getSubjectDetail(subject, onResult = fetchDetail)
+            else -> {
+                if (subject.summary.isNullOrBlank()) {
+                    summaryView.text = "暂无简介，可点击上方「在豆瓣 / Bangumi 查看」或稍后在详情页补全"
+                }
+            }
         }
 
         // 在线封面直接走既有加载链路（内存 LRU + 磁盘缓存 + 占位图兜底）

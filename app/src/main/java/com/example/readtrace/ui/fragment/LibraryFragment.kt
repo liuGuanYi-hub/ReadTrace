@@ -87,6 +87,7 @@ class LibraryFragment : Fragment() {
 
     private lateinit var libraryCountText: TextView
     private lateinit var btnLibraryToggleView: TextView
+    private lateinit var btnLibraryFillCovers: TextView
     private lateinit var btnLibraryExportScroll: TextView
     private lateinit var libraryBooksContainer: LinearLayout
     private lateinit var libraryEmptyPanel: View
@@ -237,6 +238,7 @@ class LibraryFragment : Fragment() {
         btnLibraryScrollTop = view.findViewById(R.id.btnLibraryScrollTop)
         libraryCountText = view.findViewById(R.id.libraryCountText)
         btnLibraryToggleView = view.findViewById(R.id.btnLibraryToggleView)
+        btnLibraryFillCovers = view.findViewById(R.id.btnLibraryFillCovers)
         btnLibraryExportScroll = view.findViewById(R.id.btnLibraryExportScroll)
         libraryBooksContainer = view.findViewById(R.id.libraryBooksContainer)
         libraryEmptyPanel = view.findViewById(R.id.libraryEmptyPanel)
@@ -366,16 +368,133 @@ class LibraryFragment : Fragment() {
             refreshShelfOnly()
         }
 
+        btnLibraryFillCovers.setOnClickListener {
+            HapticFeedbackEngine.lightClick(requireContext())
+            promptFillMissingCovers()
+        }
+
         btnLibraryExportScroll.setOnClickListener {
             HapticFeedbackEngine.lightClick(requireContext())
             exportLibraryScroll()
         }
 
         listOfNotNull<View>(
-            btnLibraryAdd, btnLibraryToggleView, btnLibraryExportScroll, btnLibraryScrollTop,
+            btnLibraryAdd, btnLibraryToggleView, btnLibraryFillCovers, btnLibraryExportScroll, btnLibraryScrollTop,
             btnLibraryPrevPage, btnLibraryNextPage, btnLibraryFilterToggle, btnLibraryResetFilters,
             mediaChipAll, mediaChipBook, mediaChipAnime, mediaChipMovie, mediaChipGame, mediaChipMusic,
         ).forEach { ViewAnimationHelper.attachSpringTouch(it) }
+    }
+
+    /** 一键联网批量补全当前媒介范围内缺失的封面（Bangumi → Open Library → Google Books） */
+    private fun promptFillMissingCovers() {
+        val activity = activity ?: return
+        val scopeLabel = selectedMediaType?.displayName ?: "全部藏品"
+        val missingCount = com.example.readtrace.util.AnimeCoverScraperHelper
+            .countMissingCovers(cachedAllBooks, selectedMediaType)
+        if (missingCount == 0) {
+            Toast.makeText(activity, "${scopeLabel}内所有作品均已有封面", Toast.LENGTH_SHORT).show()
+            return
+        }
+        com.example.readtrace.util.ElegantConfirmDialog.show(
+            activity = activity,
+            title = "联网补全缺失封面",
+            message = "检测到「$scopeLabel」中有 $missingCount 部作品缺失封面。\n将通过 Bangumi / Open Library 自动匹配并保存至本地，是否开始？",
+            confirmText = "开始补全",
+            cancelText = "取消",
+            onConfirm = { startBatchFillCovers(activity) },
+        )
+    }
+
+    private fun startBatchFillCovers(activity: androidx.fragment.app.FragmentActivity) {
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+        val density = activity.resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val ink = com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtInk)
+        val muted = com.example.readtrace.util.ThemeHelper.resolveColor(activity, R.attr.rtMuted)
+
+        val progressText = TextView(activity).apply {
+            text = "准备检索缺失封面…"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        val progressBar = android.widget.ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = false
+            max = 100
+            progress = 0
+        }
+        val dialog = android.app.Dialog(activity).apply {
+            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+            setCancelable(false)
+            window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        }
+        val cancelBtn = TextView(activity).apply {
+            text = "停止"
+            gravity = android.view.Gravity.CENTER
+            textSize = 13.5f
+            setTextColor(ink)
+            setBackgroundResource(R.drawable.bg_secondary_button)
+            setPadding(0, dp(10), 0, dp(10))
+            setOnClickListener {
+                cancelled.set(true)
+                text = "正在停止…"
+                isEnabled = false
+            }
+        }
+        val container = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_elegant_dialog)
+            setPadding(dp(22), dp(20), dp(22), dp(20))
+            addView(
+                TextView(activity).apply {
+                    text = "正在补全封面"
+                    textSize = 17f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(ink)
+                },
+            )
+            addView(progressText)
+            addView(
+                progressBar,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(8),
+                ).apply { bottomMargin = dp(18) },
+            )
+            addView(cancelBtn)
+        }
+        dialog.setContentView(container)
+        dialog.window?.setLayout(
+            minOf((activity.resources.displayMetrics.widthPixels * 0.88f).toInt(), dp(390)),
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+        com.example.readtrace.util.DialogLifecycleHelper.showSafely(activity, dialog)
+
+        val appCtx = activity.applicationContext
+        com.example.readtrace.util.AnimeCoverScraperHelper.batchFetchAnimeCovers(
+            context = appCtx,
+            dbHelper = databaseHelper,
+            targetMediaType = selectedMediaType,
+            isCancelled = cancelled,
+            onProgress = { current, total, title ->
+                if (!activity.isFinishing && !activity.isDestroyed) {
+                    progressText.text = "正在匹配 ($current/$total)：《$title》"
+                    progressBar.max = total.coerceAtLeast(1)
+                    progressBar.progress = current
+                }
+            },
+            onComplete = { successCount, totalCount ->
+                runCatching { if (dialog.isShowing) dialog.dismiss() }
+                if (!isAdded) return@batchFetchAnimeCovers
+                refreshLibrary(forceDbReload = true)
+                val msg = if (cancelled.get()) {
+                    "已停止：本次已补全 $successCount 部封面"
+                } else {
+                    "封面补全完成：成功匹配 $successCount / $totalCount 部"
+                }
+                Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+            },
+        )
     }
 
     private fun updateViewModeButton() {

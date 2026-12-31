@@ -36,6 +36,20 @@ object AnimeCoverScraperHelper {
         }
     }
 
+    /** 判断一条作品当前是否缺失可用封面（兼容在线链接、预置键、云端自选封面键与本地文件） */
+    fun needsCover(coverUrl: String?): Boolean {
+        val trimmed = coverUrl?.trim().orEmpty()
+        if (trimmed.isEmpty()) return true
+        if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) return false
+        if (CoverImageHelper.isLanCoverKey(trimmed) || CoverImageHelper.isCloudCoverKey(trimmed)) return false
+        if (trimmed.startsWith("file:", ignoreCase = true)) return false
+        return !File(trimmed).exists()
+    }
+
+    /** 统计给定集合内缺失封面的作品数量 */
+    fun countMissingCovers(books: List<Book>, targetMediaType: MediaType? = null): Int =
+        books.count { (targetMediaType == null || it.mediaType == targetMediaType) && needsCover(it.coverUrl) }
+
     /**
      * 批量抓取所有缺失封面的作品海报
      */
@@ -43,6 +57,7 @@ object AnimeCoverScraperHelper {
         context: Context,
         dbHelper: BookDatabaseHelper,
         targetMediaType: MediaType? = null,
+        isCancelled: java.util.concurrent.atomic.AtomicBoolean? = null,
         onProgress: (current: Int, total: Int, title: String) -> Unit,
         onComplete: (successCount: Int, totalCount: Int) -> Unit,
     ) {
@@ -50,17 +65,17 @@ object AnimeCoverScraperHelper {
             val allBooks = dbHelper.getBooksForList()
             val booksWithoutCovers = allBooks.filter { book ->
                 val typeMatches = targetMediaType == null || book.mediaType == targetMediaType
-                // covers/ 开头为内网封面键、file: 为本地文件 URI，均视为已有封面
-                val needsCover = book.coverUrl.isNullOrBlank() ||
-                    (!book.coverUrl.startsWith("http") && !CoverImageHelper.isLanCoverKey(book.coverUrl) &&
-                        !book.coverUrl.startsWith("file:", ignoreCase = true) && !File(book.coverUrl).exists())
-                typeMatches && needsCover
+                typeMatches && needsCover(book.coverUrl)
             }
 
             val total = booksWithoutCovers.size
             var successCount = 0
 
             booksWithoutCovers.forEachIndexed { index, book ->
+                if (isCancelled?.get() == true) {
+                    mainHandler.post { onComplete(successCount, total) }
+                    return@execute
+                }
                 mainHandler.post {
                     onProgress(index + 1, total, book.title)
                 }
@@ -91,10 +106,15 @@ object AnimeCoverScraperHelper {
                 MediaType.MUSIC -> 3
             }
 
-            // 1. 优先尝试 Bangumi 开放 API (覆盖超 30 万书籍与海量 ACG/影视作品)
+            // 1. 优先尝试 Bangumi 开放 API (覆盖超 30 万书籍与海量 ACG/影视/游戏作品)
             var imageUrl = queryBangumiCover(cleanTitle, bgmType)
 
-            // 2. 若为书籍且 Bangumi 未命中，尝试 Google Books API
+            // 2. 若为书籍且 Bangumi 未命中，优先尝试国内可达的 Open Library 开放封面源
+            if (imageUrl == null && book.mediaType == MediaType.BOOK) {
+                imageUrl = OpenLibraryClient.searchCoverUrlSync(cleanTitle, book.author.orEmpty())
+            }
+
+            // 3. 若仍未命中，最后尝试 Google Books API（外网环境兜底）
             if (imageUrl == null && book.mediaType == MediaType.BOOK) {
                 imageUrl = queryGoogleBooksCover(cleanTitle, book.author.orEmpty())
             }
