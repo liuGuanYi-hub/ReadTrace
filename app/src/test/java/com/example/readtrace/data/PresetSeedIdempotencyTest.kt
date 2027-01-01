@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 /**
  * 预置播种幂等性回归测试：
  * 连续两次执行 runPresetSeedsOnce（含重置内存标记模拟冷启动）不得新增重复作品、
- * 不得覆盖用户手动改过的评分，且 seed 版本保持在 DATABASE_VERSION。
+ * 不得覆盖用户手动改过的评分，且 seed 版本保持在 SEED_DATA_VERSION。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -42,6 +42,83 @@ class PresetSeedIdempotencyTest {
     @After
     fun tearDown() {
         db.close()
+    }
+
+    private fun snapshot(table: String) =
+        db.rawQuery("SELECT * FROM $table ORDER BY $COLUMN_ID", null).use { c ->
+            buildMap {
+                while (c.moveToNext()) {
+                    put(c.getLong(c.getColumnIndexOrThrow(COLUMN_ID)), c.columnNames.associateWith {
+                        c.getString(c.getColumnIndexOrThrow(it))
+                    })
+                }
+            }
+        }
+
+    private fun verifyExistingRecords(version: Int) {
+        val music = PresetSeedCatalog.musicList.first()
+        val examples = listOf(
+            music.title to "music",
+            PresetSeedCatalog.gameList.first().title to "game",
+            PresetSeedCatalog.movieList.first().title to "movie",
+            music.title to "book",
+            "雪国" to "book",
+            "春雪" to "book",
+            "个人录音" to "music",
+        )
+        examples.forEachIndexed { index, (title, media) ->
+            val id = db.insertOrThrow(TABLE_BOOKS, null, ContentValues().apply {
+                put(COLUMN_TITLE, title)
+                put(COLUMN_AUTHOR, "同名其他作者$index")
+                put(COLUMN_MEDIA_TYPE, media)
+                put(COLUMN_STATUS, "wishlist")
+                put(COLUMN_START_DATE, "2020-02-02")
+                put(COLUMN_TAGS, "个人标签")
+                put(COLUMN_REVIEW, "个人长评$index")
+                put(COLUMN_SHORT_COMMENT, "个人短评$index")
+                put(COLUMN_RATING, listOf(null, 5.5, 6.0, 7.3)[index % 4])
+                put(COLUMN_IS_DELETED, if (title == "春雪") 1 else 0)
+                put(COLUMN_CREATED_AT, "2020-01-01 00:00:00")
+                put(COLUMN_UPDATED_AT, "2020-02-02 00:00:00")
+            })
+            if (media == "music") db.insertOrThrow(TABLE_AUDIO_TRACKS, null, ContentValues().apply {
+                put(COLUMN_AUDIO_BOOK_ID, id)
+                put(COLUMN_AUDIO_TITLE, title)
+                put(COLUMN_AUDIO_URI, "content://test/$id")
+            })
+        }
+        val before = snapshot(TABLE_BOOKS)
+        val tracks = snapshot(TABLE_AUDIO_TRACKS)
+        val prefs = context.getSharedPreferences(DatabaseSchema.SEED_PREF, Context.MODE_PRIVATE)
+        prefs.edit().putInt(DatabaseSchema.KEY_SEED_VERSION, version).commit()
+        PresetSeedManager.runPresetSeedsOnce(context, db) {}
+        assertEquals(PresetSeedManager.SEED_DATA_VERSION, prefs.getInt(DatabaseSchema.KEY_SEED_VERSION, -1))
+        val after = snapshot(TABLE_BOOKS)
+        before.forEach { (id, row) -> assertEquals("version=$version id=$id", row, after[id]) }
+        assertEquals(tracks, snapshot(TABLE_AUDIO_TRACKS))
+        assertEquals(1, after.values.count { it[COLUMN_TITLE] == "春雪" })
+    }
+
+    @Test fun v14ProtectsPersonalRecords() = verifyExistingRecords(14)
+    @Test fun previousVersionProtectsPersonalRecords() = verifyExistingRecords(PresetSeedManager.SEED_DATA_VERSION - 1)
+    @Test fun currentVersionProtectsPersonalRecords() = verifyExistingRecords(PresetSeedManager.SEED_DATA_VERSION)
+    @Test fun lostPreferencesProtectPersonalRecords() = verifyExistingRecords(0)
+
+    @Test
+    fun emptiedLibraryStaysEmptyOnUpgrade() {
+        db.execSQL("INSERT INTO $TABLE_BOOKS ($COLUMN_TITLE, $COLUMN_CREATED_AT, $COLUMN_UPDATED_AT) VALUES ('测试', '2020', '2020')")
+        db.delete(TABLE_BOOKS, null, null)
+        PresetSeedManager.runPresetSeedsOnce(context, db) {}
+        assertEquals(0, countBooks())
+    }
+
+    @Test
+    fun schemaUpgradePreservesDeletedFinishedTitleAndManualMusic() {
+        db.execSQL("INSERT INTO $TABLE_BOOKS ($COLUMN_TITLE, $COLUMN_IS_DELETED, $COLUMN_CREATED_AT, $COLUMN_UPDATED_AT) VALUES ('春雪', 1, '2020', '2020')")
+        db.execSQL("INSERT INTO $TABLE_BOOKS ($COLUMN_TITLE, $COLUMN_MEDIA_TYPE, $COLUMN_CREATED_AT, $COLUMN_UPDATED_AT) VALUES ('TAIKUTSU (退屈)', 'music', '2020', '2020')")
+        val before = snapshot(TABLE_BOOKS)
+        DatabaseMigrator.onUpgrade(db, 12, 19, context)
+        assertEquals(before, snapshot(TABLE_BOOKS))
     }
 
     private fun countBooks(): Int =

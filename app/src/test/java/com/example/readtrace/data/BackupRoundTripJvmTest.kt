@@ -127,6 +127,32 @@ class BackupRoundTripJvmTest {
         ),
     )
 
+    @Test
+    fun legacyBackupWithoutOptionalFieldsLeavesRatingEmpty() {
+        val legacy = """{"works":[{"title":"旧备份"}]}"""
+        val work = BackupHelper.parseJsonBackup(legacy).first.single()
+        assertEquals(null, work.book.rating)
+        assertTrue(work.audioTracks.isEmpty())
+    }
+
+    @Test
+    fun restoreReassignsAllChildrenWhenOldIdIsOccupied() {
+        val work = sampleWork()
+        val occupied = BookDao.insertBook(db, work.book.copy(title = "本机作品"))
+        val json = BackupHelper.generateJsonBackup(listOf(work.copy(book = work.book.copy(id = occupied))))
+        NoteDao.importFullBackup(db, BackupHelper.parseJsonBackup(json).first)
+        val restored = BookDao.getBooks(db).single { it.title == work.book.title }
+        assertTrue(restored.id != occupied)
+        listOf(TABLE_NOTES, TABLE_READING_SESSIONS, TABLE_BOOK_CHARACTERS, TABLE_BOOK_OUTLINES,
+            TABLE_BOOK_LOCATIONS, TABLE_BOOK_MINDPRINTS, TABLE_AUDIO_TRACKS).forEach { table ->
+            db.rawQuery("SELECT $COLUMN_BOOK_ID FROM $table", null).use {
+                assertEquals(table, 1, it.count)
+                assertTrue(it.moveToFirst())
+                assertEquals(table, restored.id, it.getLong(0))
+            }
+        }
+    }
+
     private fun tableCount(table: String): Int =
         db.rawQuery("SELECT COUNT(*) FROM $table", null).use {
             if (it.moveToFirst()) it.getInt(0) else 0

@@ -166,20 +166,20 @@ class DatabaseMigratorJvmTest {
     // ---------- v14/v15 守卫（镜像 androidTest，纳入 CI 门禁） ----------
 
     @Test
-    fun v14级联删除不得误删外部导入的同名音乐条目() {
+    fun v14不得删除无来源或导入的同名音乐条目() {
         val presetId = insertBook("451 (华氏451)", "music", 5.0, null)
         val neteaseId = insertBook("451 (华氏451)", "music", 5.0, "netease")
         insertNote(neteaseId)
 
         DatabaseMigrator.onUpgrade(db, 13, 14)
 
-        assertEquals("预置同名条目应被迁移逻辑删除", 0, countById(presetId))
+        assertEquals("无来源的同名条目必须保留", 1, countById(presetId))
         assertEquals("外部导入条目（netease）必须保留", 1, countById(neteaseId))
         assertEquals("导入条目的笔记不得被级联误删", 1, childRowsOf(TABLE_NOTES, neteaseId))
     }
 
     @Test
-    fun v15评分迁移不得改写外部导入条目() {
+    fun v15不得改写无来源或导入条目的评分() {
         val neteaseMusic = insertBook("导入专辑A", "music", 5.0, "netease")
         val neteaseGame = insertBook("导入游戏C", "game", 3.0, "steam")
         val presetMusic = insertBook("预置专辑D", "music", 5.0, null)
@@ -190,7 +190,7 @@ class DatabaseMigratorJvmTest {
         assertEquals("导入音乐评分不得改写", 5.0, ratingOf(neteaseMusic), 0.0001)
         assertEquals("导入游戏评分不得改写", 3.0, ratingOf(neteaseGame), 0.0001)
         val migrated = ratingOf(presetMusic)
-        assertTrue("预置条目评分应迁移至 7.0~8.0，实际 $migrated", migrated in 7.0..8.0)
+        assertEquals("无来源的个人评分必须保留", 5.0, migrated, 0.0001)
         assertEquals("书籍类不受 v15 评分迁移影响", 5.0, ratingOf(bookEntry), 0.0001)
     }
 
@@ -206,7 +206,7 @@ class DatabaseMigratorJvmTest {
 
         assertEquals("全链路迁移后导入条目必须存活", 1, countById(neteaseId))
         assertEquals("全链路迁移后导入条目评分不得改写", 5.0, ratingOf(neteaseId), 0.0001)
-        assertEquals("全链路迁移后预置条目应被删除", 0, countById(presetId))
+        assertEquals("全链路迁移后无来源条目必须保留", 1, countById(presetId))
         assertEquals("导入条目笔记必须存活", 1, childRowsOf(TABLE_NOTES, neteaseId))
         assertEquals("v16 应补齐 books.title 索引", 1, indexCount("index_books_title"))
         assertEquals("v16 应补齐 books.updated_at 索引", 1, indexCount("index_books_updated_at"))

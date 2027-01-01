@@ -16,7 +16,7 @@ import java.time.format.DateTimeFormatter
 
 /**
  * 预置播种与数据修复管理器（P40 Phase 4 阶段 2 自 BookDatabaseHelper 抽出）。
- * 只搬代码不改行为：播种调用线程、事务结构、幂等语义一律原样保留。
+ * 预置目录只能在从未写入作品的库中初始化。
  */
 object PresetSeedManager {
 
@@ -137,15 +137,6 @@ object PresetSeedManager {
         }
     }
 
-    /**
-     * 预设播种守卫：同一进程只执行一次，并以数据库版本号为持久化标记。
-     * helper 为 private constructor + 双检锁的进程级真单例（全工程仅 getInstance 一处构造），
-     * 但 onOpen 在每次开库（包括进程内首次）都会触发，
-     * 若不守卫，每次开库都会在当前线程重放 200+ 条幂等检查，造成高频卡顿/ANR。
-     * 已播种的库每次开库只做一次轻量偏好读取即返回；数据库版本升级时重新播种一次。
-     * 重播种路径整体包一个事务提交（数百次独立写入由数百次 fsync 合并为 1 次），
-     * 内部 migrateCoversToLanKeys / populatePresetRichContent 的既有事务表现为受支持的嵌套事务。
-     */
     internal fun runPresetSeedsOnce(context: Context, db: SQLiteDatabase, onBooksChanged: () -> Unit) {
         if (seedChecked) return
         synchronized(seedLock) {
@@ -155,48 +146,14 @@ object PresetSeedManager {
             if (previousSeedVersion != SEED_DATA_VERSION) {
                 db.beginTransaction()
                 try {
-                    populatePresetBookRichData(db)
-                    seedUserAnimeList(db)
-                    seedUserMovieList(db)
-                    seedUserGameList(db)
-                    seedUserMusicList(db)
-                    populatePresetRichContent(context, db, onBooksChanged)
-                    seedCuratedBookCovers(db)
-                    // 上一步把所有预置书按 wishlist 落库，这里把用户已读完的那几本推进为已读
-                    ensureFinishedReadBooks(db, context)
-                    migrateCoversToLanKeys(context, db)
-                    // v15: 音乐、影视、游戏三类作品从历史 5 分制迁移为 7.0 ~ 8.0 离散分布（覆盖所有存量数据库）
-                    if (previousSeedVersion < 15) {
-                        db.execSQL(
-                            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ROUND(7.0 + (ABS(RANDOM()) % 11) * 0.1, 1) " +
-                                "WHERE $COLUMN_IS_DELETED = 0 " +
-                                "AND $COLUMN_MEDIA_TYPE IN ('music', 'movie', 'game') " +
-                                "AND ($COLUMN_RATING IS NULL OR $COLUMN_RATING <= 6.0)",
-                        )
-                    }
-                    // 仅在首次播种（previousSeedVersion == 0，库中尚无用户数据）时赋予初始评分，
-                    // 升版重播种一律不改写评分，避免覆盖用户手填数据（数据破坏）。
-                    // 初始评分按作品差异化（取消历史上的「统一 8.0」）：
-                    // - 有六维心智档案的作品取六维均值（含难度），与全息雷达自洽；
-                    // - 无档案的作品把种子源里的 5 分制评分线性散射回 10 分制 7.0~8.0 区间。
-                    if (previousSeedVersion == 0) {
-                        db.execSQL(
-                            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ROUND(" +
-                                "(SELECT (m.$COLUMN_DEPTH_SCORE + m.$COLUMN_ARTISTRY_SCORE + m.$COLUMN_EMOTION_SCORE + " +
-                                "m.$COLUMN_LOGIC_SCORE + m.$COLUMN_DIFFICULTY_SCORE + m.$COLUMN_HEALING_SCORE) / 6.0 " +
-                                "FROM $TABLE_BOOK_MINDPRINTS m WHERE m.$COLUMN_BOOK_ID = $TABLE_BOOKS.$COLUMN_ID), 1) " +
-                                "WHERE $COLUMN_ID IN (SELECT $COLUMN_BOOK_ID FROM $TABLE_BOOK_MINDPRINTS)",
-                        )
-                        db.execSQL(
-                            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = 7.0 + ($COLUMN_RATING - 4.5) * 2 " +
-                                "WHERE $COLUMN_RATING BETWEEN 4.0 AND 5.0",
-                        )
-                        // 富内容骨架书（无评分、无心智档案）：在 7.0~8.0 内逐部散布，避免整架同分
-                        db.execSQL(
-                            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = 7.0 + (abs(random()) % 11) * 0.1 " +
-                                "WHERE $COLUMN_RATING IS NULL",
-                        )
-                    }
+                    // 旧库没有可靠的预置归属标记。事务内检查全部作品（含回收站）
+                    // 和自增历史，避免误认同名作品或在用户清空后重新填满藏库。
+                    val pristine = db.rawQuery(
+                        "SELECT NOT EXISTS(SELECT 1 FROM $TABLE_BOOKS) AND " +
+                            "NOT EXISTS(SELECT 1 FROM sqlite_sequence WHERE name = ? AND seq > 0)",
+                        arrayOf(TABLE_BOOKS),
+                    ).use { it.moveToFirst() && it.getInt(0) == 1 }
+                    if (pristine) seedNewLibrary(context, db)
                     db.setTransactionSuccessful()
                 } finally {
                     db.endTransaction()
@@ -204,8 +161,6 @@ object PresetSeedManager {
                 // 播种落库成功后才持久化独立播种版本号；中途异常则事务回滚且不记版本，下次开库重新播种
                 prefs.edit().putInt(KEY_SEED_VERSION, SEED_DATA_VERSION).apply()
             }
-            // 自动自愈补齐：针对历史版本遗漏角色谱与大纲的藏本，幂等增量补齐
-            ensureRichContentSeededIfNeeded(context, db, onBooksChanged)
             applyPresetCoverFixesOnce(context, db, onBooksChanged)
             repairMissingNeteaseCovers(db)
             seedChecked = true
@@ -346,7 +301,7 @@ object PresetSeedManager {
     /**
      * 清空账号全部作品数据（「🗑️ 清空账号数据」入口调用，需打字二次验证后才会触达）。
      * 物理删除全部作品及关联维度（笔记/打卡/角色谱/大纲/地标/心智模型/黑胶曲目），
-     * 并清理本地封面缓存文件；同数据库版本内不会触发预设重播种，
+     * 并清理本地封面缓存文件；保留自增历史，防止升级时重新填充预置目录，
      * 清空后可通过导入合并包（readtrace_full_backup.json）一键恢复。
      * @return Pair(删除作品数, 删除笔记数)
      */
@@ -405,10 +360,10 @@ object PresetSeedManager {
 
     /**
      * 批量补充全部预设作品的「登场角色」与「经典台词」。
-     * 数据来自 assets 下的 rich_content_*.json，每次开库幂等执行：
+     * 数据来自 assets 下的 rich_content_*.json，仅新库初始化时执行：
      * 仅当该作品尚无角色/笔记数据时才写入，不会覆盖用户已有内容。
      */
-    private fun populatePresetRichContent(context: Context, db: SQLiteDatabase, onBooksChanged: () -> Unit) {
+    private fun populatePresetRichContent(context: Context, db: SQLiteDatabase) {
         runCatching {
             val assetFiles = listOf(
                 "rich_content_anime.json",
@@ -431,21 +386,30 @@ object PresetSeedManager {
         }
     }
 
-    /**
-     * 自愈检查：若发现已有作品中缺失角色谱与大纲的条数较多（历史版本因播种顺序缺陷漏掉），
-     * 自动在开库时幂等执行一次 rich_content 补齐。
-     */
-    private fun ensureRichContentSeededIfNeeded(context: Context, db: SQLiteDatabase, onBooksChanged: () -> Unit) {
-        runCatching {
-            val missingCount = db.rawQuery(
-                "SELECT COUNT(*) FROM $TABLE_BOOKS WHERE $COLUMN_IS_DELETED = 0 AND " +
-                    "$COLUMN_ID NOT IN (SELECT DISTINCT $COLUMN_BOOK_ID FROM $TABLE_BOOK_CHARACTERS WHERE $COLUMN_IS_DELETED = 0)",
-                null,
-            ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
-            if (missingCount > 10) {
-                populatePresetRichContent(context, db, onBooksChanged)
-            }
-        }
+    /** 只在本次事务创建的预置作品之间合并资料，缺失评分保留为空。 */
+    private fun seedNewLibrary(context: Context, db: SQLiteDatabase) {
+        populatePresetBookRichData(db)
+        seedUserAnimeList(db)
+        seedUserMovieList(db)
+        seedUserGameList(db)
+        seedUserMusicList(db)
+        populatePresetRichContent(context, db)
+        seedCuratedBookCovers(db)
+        // 上一步把所有预置书按 wishlist 落库，这里把用户已读完的那几本推进为已读
+        ensureFinishedReadBooks(db, context)
+        migrateCoversToLanKeys(context, db)
+        // 仅对新建样例换算旧版分制，绝不按已有个人分数推断来源。
+        db.execSQL(
+            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ROUND(" +
+                "(SELECT (m.$COLUMN_DEPTH_SCORE + m.$COLUMN_ARTISTRY_SCORE + m.$COLUMN_EMOTION_SCORE + " +
+                "m.$COLUMN_LOGIC_SCORE + m.$COLUMN_DIFFICULTY_SCORE + m.$COLUMN_HEALING_SCORE) / 6.0 " +
+                "FROM $TABLE_BOOK_MINDPRINTS m WHERE m.$COLUMN_BOOK_ID = $TABLE_BOOKS.$COLUMN_ID), 1) " +
+                "WHERE $COLUMN_ID IN (SELECT $COLUMN_BOOK_ID FROM $TABLE_BOOK_MINDPRINTS)",
+        )
+        db.execSQL(
+            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = 7.0 + ($COLUMN_RATING - 4.5) * 2 " +
+                "WHERE $COLUMN_RATING BETWEEN 4.0 AND 5.0",
+        )
     }
 
     /**
@@ -758,7 +722,7 @@ object PresetSeedManager {
      * 幂等且零覆盖：只按标题精确匹配，避免 LIKE 误中同类标题（如「雪国列车」）；
      * 已处于在读/已读且日期完整的作品直接跳过；评分、笔记、角色谱、章节大纲一律不触碰。
      */
-    internal fun ensureFinishedReadBooks(db: SQLiteDatabase, context: Context) {
+    private fun ensureFinishedReadBooks(db: SQLiteDatabase, context: Context) {
         runCatching {
             val now = currentTimestamp()
             loadFinishedReadPresets(context).forEach { preset ->
@@ -974,7 +938,7 @@ object PresetSeedManager {
                         put(COLUMN_TAGS, JSONArray(movie.tags).toString())
                     }
                     db.update(TABLE_BOOKS, cv, "$COLUMN_ID = ?", arrayOf(bookId.toString()))
-                    // 仅当封面为空时补齐预设值，升版重播种不再覆盖用户手动修改的封面
+                    // 合并本次新建的样例时仅补齐空封面
                     if (movie.coverUrl.isNotBlank()) {
                         db.execSQL(
                             "UPDATE $TABLE_BOOKS SET $COLUMN_COVER_URL = ? " +
@@ -982,10 +946,6 @@ object PresetSeedManager {
                             arrayOf(movie.coverUrl, bookId.toString()),
                         )
                     }
-                    db.execSQL(
-                        "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ? WHERE $COLUMN_ID = ? AND ($COLUMN_RATING IS NULL OR $COLUMN_RATING <= 6.0)",
-                        arrayOf(effectiveRating.toString(), bookId.toString()),
-                    )
                 } else {
                     val cv = ContentValues().apply {
                         put(COLUMN_TITLE, movie.title)
@@ -1068,7 +1028,7 @@ object PresetSeedManager {
                         put(COLUMN_TAGS, JSONArray(game.tags).toString())
                     }
                     db.update(TABLE_BOOKS, cv, "$COLUMN_ID = ?", arrayOf(bookId.toString()))
-                    // 仅当封面为空时补齐预设值，升版重播种不再覆盖用户手动修改的封面
+                    // 合并本次新建的样例时仅补齐空封面
                     if (game.coverUrl.isNotBlank()) {
                         db.execSQL(
                             "UPDATE $TABLE_BOOKS SET $COLUMN_COVER_URL = ? " +
@@ -1076,10 +1036,6 @@ object PresetSeedManager {
                             arrayOf(game.coverUrl, bookId.toString()),
                         )
                     }
-                    db.execSQL(
-                        "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ? WHERE $COLUMN_ID = ? AND ($COLUMN_RATING IS NULL OR $COLUMN_RATING <= 6.0)",
-                        arrayOf(effectiveRating.toString(), bookId.toString()),
-                    )
                 } else {
                     val cv = ContentValues().apply {
                         put(COLUMN_TITLE, game.title)
@@ -1159,7 +1115,7 @@ object PresetSeedManager {
                         put(COLUMN_TAGS, JSONArray(item.tags).toString())
                     }
                     db.update(TABLE_BOOKS, cv, "$COLUMN_ID = ?", arrayOf(bookId.toString()))
-                    // 仅当封面为空时补齐预设值，升版重播种不再覆盖用户手动修改的封面
+                    // 合并本次新建的样例时仅补齐空封面
                     if (item.coverUrl.isNotBlank()) {
                         db.execSQL(
                             "UPDATE $TABLE_BOOKS SET $COLUMN_COVER_URL = ? " +
@@ -1167,10 +1123,6 @@ object PresetSeedManager {
                             arrayOf(item.coverUrl, bookId.toString()),
                         )
                     }
-                    db.execSQL(
-                        "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ? WHERE $COLUMN_ID = ? AND ($COLUMN_RATING IS NULL OR $COLUMN_RATING <= 6.0)",
-                        arrayOf(effectiveRating.toString(), bookId.toString()),
-                    )
                 } else {
                     val cv = ContentValues().apply {
                         put(COLUMN_TITLE, item.title)

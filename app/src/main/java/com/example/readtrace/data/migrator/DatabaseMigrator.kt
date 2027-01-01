@@ -23,11 +23,7 @@ object DatabaseMigrator {
         createPerformanceIndexes(database)
     }
 
-    /**
-     * @param context 仅 v19 分支需要（「已读完」预置书目已外置到 assets，要靠它读资产）。
-     *                JVM 迁移测试按老签名调用时传 null，v19 那步会跳过——测试不覆盖 19，
-     *                真机路径由 BookDatabaseHelper 传入真实 Context。
-     */
+    /** 保留历史调用签名，预置资产由新库初始化流程读取。 */
     fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int, context: Context? = null) {
         if (oldVersion < 2) {
             // v1.1：新增 notes 表，已有 books 数据保持不变。
@@ -88,88 +84,8 @@ object DatabaseMigrator {
             // v12：无表结构变更；新增两款预设游戏（魔兽争霸3：冰封王座 / 虐杀原形），
             // 并让 rich_content 的章节大纲（outline）参与播种，实际写入在 runPresetSeedsOnce 中完成。
         }
-        if (oldVersion < 13) {
-            // v13：移除两部会因搜索三级匹配播错歌的预设单曲（TAIKUTSU/沈香学 专辑条目）。
-            // 仅限预置/手动条目（source_type 为空）：网易云歌单导入的同名曲目（source_type='netease'）不得误删；
-            // 删除作品前先级联清理各子表，避免 notes/打卡/心智/足迹/角色谱/大纲/收藏留下指向已删 bookId 的孤儿行。
-            val removedTitles = arrayOf("TAIKUTSU (退屈)", "沈香学 (Jin Kou Gaku 专辑)")
-            val presetMusicWhere = "$COLUMN_TITLE IN (?, ?) AND $COLUMN_MEDIA_TYPE = 'music' " +
-                "AND ($COLUMN_SOURCE_TYPE IS NULL OR $COLUMN_SOURCE_TYPE = '')"
-            database.execSQL(
-                "DELETE FROM $TABLE_AUDIO_TRACKS WHERE $COLUMN_AUDIO_BOOK_ID IN " +
-                    "(SELECT $COLUMN_ID FROM $TABLE_BOOKS WHERE $presetMusicWhere)",
-                removedTitles,
-            )
-            listOf(
-                TABLE_NOTES,
-                TABLE_READING_SESSIONS,
-                TABLE_BOOK_LOCATIONS,
-                TABLE_BOOK_MINDPRINTS,
-                TABLE_BOOK_CHARACTERS,
-                TABLE_BOOK_OUTLINES,
-            ).forEach { table ->
-                database.execSQL(
-                    "DELETE FROM $table WHERE $COLUMN_BOOK_ID IN " +
-                        "(SELECT $COLUMN_ID FROM $TABLE_BOOKS WHERE $presetMusicWhere)",
-                    removedTitles,
-                )
-            }
-            database.execSQL(
-                "DELETE FROM $TABLE_FAVORITES WHERE $COLUMN_FAVORITE_BOOK_ID IN " +
-                    "(SELECT $COLUMN_ID FROM $TABLE_BOOKS WHERE $presetMusicWhere)",
-                removedTitles,
-            )
-            database.execSQL(
-                "DELETE FROM $TABLE_BOOKS WHERE $presetMusicWhere",
-                removedTitles,
-            )
-        }
-        if (oldVersion < 14) {
-            // v14：级联移除《451 (华氏451)》与《Blues in the Closet》两部音乐作品。
-            // 仅限预置/手动条目（source_type 为空）：外部导入的同名曲目不得误删（守卫与 v13 保持一致）。
-            val removedTitles = arrayOf("451 (华氏451)", "Blues in the Closet")
-            val presetMusicWhere = "$COLUMN_TITLE IN (?, ?) AND $COLUMN_MEDIA_TYPE = 'music' " +
-                "AND ($COLUMN_SOURCE_TYPE IS NULL OR $COLUMN_SOURCE_TYPE = '')"
-            database.execSQL(
-                "DELETE FROM $TABLE_AUDIO_TRACKS WHERE $COLUMN_AUDIO_BOOK_ID IN " +
-                    "(SELECT $COLUMN_ID FROM $TABLE_BOOKS WHERE $presetMusicWhere)",
-                removedTitles,
-            )
-            listOf(
-                TABLE_NOTES,
-                TABLE_READING_SESSIONS,
-                TABLE_BOOK_LOCATIONS,
-                TABLE_BOOK_MINDPRINTS,
-                TABLE_BOOK_CHARACTERS,
-                TABLE_BOOK_OUTLINES,
-            ).forEach { table ->
-                database.execSQL(
-                    "DELETE FROM $table WHERE $COLUMN_BOOK_ID IN " +
-                        "(SELECT $COLUMN_ID FROM $TABLE_BOOKS WHERE $presetMusicWhere)",
-                    removedTitles,
-                )
-            }
-            database.execSQL(
-                "DELETE FROM $TABLE_FAVORITES WHERE $COLUMN_FAVORITE_BOOK_ID IN " +
-                    "(SELECT $COLUMN_ID FROM $TABLE_BOOKS WHERE $presetMusicWhere)",
-                removedTitles,
-            )
-            database.execSQL(
-                "DELETE FROM $TABLE_BOOKS WHERE $presetMusicWhere",
-                removedTitles,
-            )
-        }
-        if (oldVersion < 15) {
-            // v15: 预置/手动条目（source_type 为空）的音乐、影视、游戏从旧的 5 分制迁移为 7.0 ~ 8.0 离散分布；
-            // 外部导入条目（source_type 非空）的评分为用户或来源侧数据，不得改写。
-            database.execSQL(
-                "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ROUND(7.0 + (ABS(RANDOM()) % 11) * 0.1, 1) " +
-                    "WHERE $COLUMN_IS_DELETED = 0 " +
-                    "AND $COLUMN_MEDIA_TYPE IN ('music', 'movie', 'game') " +
-                    "AND ($COLUMN_SOURCE_TYPE IS NULL OR $COLUMN_SOURCE_TYPE = '') " +
-                    "AND ($COLUMN_RATING IS NULL OR $COLUMN_RATING <= 6.0)",
-            )
-        }
+        // v13–15 旧逻辑按标题、空来源或分值判断预置，可能删掉手录音乐和音轨或覆盖个人评分。
+        // 这些版本没有结构变更，保留全部存量数据。
         if (oldVersion < 16) {
             // v16 (T2.4)：补齐高频查询缺失索引——
             // books.title：每次开库的预置封面修补与播种期存在性检查均按标题等值查询；
@@ -200,14 +116,7 @@ object DatabaseMigrator {
                 }
             }
         }
-        if (oldVersion < 19) {
-            // v19：把用户实际读完的预置作品（《雪国》《春雪》）补回藏库并标记为已读。
-            // 背景：预置书目统一以 wishlist 播种，这两本需要出现在「已读」列表；
-            // 且历史库曾因播种链版本错位从未落库（用户反馈「App 里根本没有」）。
-            // 逻辑本身幂等且零覆盖：标题精确匹配、只把 wishlist 推进为 finished，
-            // 已存在且日期完整的作品、以及用户自定的评分/笔记/角色谱全部不动。
-            context?.let { PresetSeedManager.ensureFinishedReadBooks(database, it) }
-        }
+        // v19 无结构变更。已读书目只在新库初始化，不能恢复回收站或推进个人阅读状态。
     }
 
     /** 高频查询性能索引（幂等，onCreate 与 v16 升级共用） */

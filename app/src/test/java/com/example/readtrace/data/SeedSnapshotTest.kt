@@ -28,14 +28,7 @@ import java.io.File
  * diff -r app/build/seed-snapshot-before app/build/seed-snapshot
  * ```
  *
- * 两处刻意的确定性处理：
- * 1. **把 seed 版本预置为 18**：首装分支（`previousSeedVersion == 0`）会用
- *    `abs(random()) % 11` 给无心智档案的作品散布评分，每次运行都不同，
- *    无法逐字比对。18 != DATABASE_VERSION(19) 仍会走完整播种，只是跳过随机评分那一步。
- * 2. **时间列归一化**：created_at / updated_at 等取的是 `now()`，一律替换成占位符。
- *
- * 注意：`PresetSeedManager.seedChecked` 是 JVM 级静态标记，同一进程只会播种一次；
- * 本测试是唯一调用点，单独跑没问题，不要和别的播种测试混在一个 JVM 里。
+ * 使用从未写入过作品的空库和旧标记触发初始化。时间列归一化后比对。
  *
  * ⚠️ **已知盲区（2026-11-19 实测）**：本工程 Robolectric 读不到 assets——
  * `context.assets.open("rich_content_anime.json")` 与新增的 `seed_finished_books.json`
@@ -66,7 +59,7 @@ class SeedSnapshotTest {
     fun dumpSeedSnapshot() {
         val context: Context = RuntimeEnvironment.getApplication()
 
-        // 固定为 18：不等于 DATABASE_VERSION(19) 所以会完整播种，又不触发随机评分分支
+        // 模拟预置版本变更，空库应能正常初始化
         context.getSharedPreferences(DatabaseSchema.SEED_PREF, Context.MODE_PRIVATE)
             .edit()
             .putInt(DatabaseSchema.KEY_SEED_VERSION, 18)
