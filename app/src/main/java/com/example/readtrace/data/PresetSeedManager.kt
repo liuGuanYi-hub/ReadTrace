@@ -398,18 +398,6 @@ object PresetSeedManager {
         // 上一步把所有预置书按 wishlist 落库，这里把用户已读完的那几本推进为已读
         ensureFinishedReadBooks(db, context)
         migrateCoversToLanKeys(context, db)
-        // 仅对新建样例换算旧版分制，绝不按已有个人分数推断来源。
-        db.execSQL(
-            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = ROUND(" +
-                "(SELECT (m.$COLUMN_DEPTH_SCORE + m.$COLUMN_ARTISTRY_SCORE + m.$COLUMN_EMOTION_SCORE + " +
-                "m.$COLUMN_LOGIC_SCORE + m.$COLUMN_DIFFICULTY_SCORE + m.$COLUMN_HEALING_SCORE) / 6.0 " +
-                "FROM $TABLE_BOOK_MINDPRINTS m WHERE m.$COLUMN_BOOK_ID = $TABLE_BOOKS.$COLUMN_ID), 1) " +
-                "WHERE $COLUMN_ID IN (SELECT $COLUMN_BOOK_ID FROM $TABLE_BOOK_MINDPRINTS)",
-        )
-        db.execSQL(
-            "UPDATE $TABLE_BOOKS SET $COLUMN_RATING = 7.0 + ($COLUMN_RATING - 4.5) * 2 " +
-                "WHERE $COLUMN_RATING BETWEEN 4.0 AND 5.0",
-        )
     }
 
     /**
@@ -862,7 +850,7 @@ object PresetSeedManager {
                         put(COLUMN_CATEGORY, anime.category)
                         put(COLUMN_STATUS, anime.status)
                         put(COLUMN_MEDIA_TYPE, "anime")
-                        put(COLUMN_RATING, anime.rating ?: 8.0)
+                        put(COLUMN_RATING, anime.rating)
                         put(COLUMN_TAGS, JSONArray(anime.tags).toString())
                         put(COLUMN_SHORT_COMMENT, anime.shortComment)
                         put(COLUMN_REVIEW, if (anime.status == "finished") "已完成追番 · 留存在《阅痕》的珍贵青春印记" else "加入个人待看追番清单")
@@ -924,12 +912,6 @@ object PresetSeedManager {
                     } else false
                 }
 
-                val effectiveRating = if (movie.rating != null && movie.rating in 7.0..10.0) {
-                    movie.rating
-                } else {
-                    ((70 + (kotlin.math.abs(movie.title.hashCode()) % 11)) / 10.0)
-                }
-
                 if (exists) {
                     val cv = ContentValues().apply {
                         put(COLUMN_MEDIA_TYPE, "movie")
@@ -955,7 +937,7 @@ object PresetSeedManager {
                         put(COLUMN_MEDIA_TYPE, "movie")
                         put(COLUMN_SHORT_COMMENT, movie.shortComment)
                         put(COLUMN_REVIEW, movie.review)
-                        put(COLUMN_RATING, effectiveRating)
+                        put(COLUMN_RATING, movie.rating)
                         put(COLUMN_TAGS, JSONArray(movie.tags).toString())
                         put(COLUMN_COVER_URL, movie.coverUrl)
                         put(COLUMN_START_DATE, "2026-07-01")
@@ -1014,12 +996,6 @@ object PresetSeedManager {
                     } else false
                 }
 
-                val effectiveRating = if (game.rating != null && game.rating in 7.0..10.0) {
-                    game.rating
-                } else {
-                    ((70 + (kotlin.math.abs(game.title.hashCode()) % 11)) / 10.0)
-                }
-
                 if (exists) {
                     val cv = ContentValues().apply {
                         put(COLUMN_MEDIA_TYPE, "game")
@@ -1045,7 +1021,7 @@ object PresetSeedManager {
                         put(COLUMN_MEDIA_TYPE, "game")
                         put(COLUMN_SHORT_COMMENT, game.shortComment)
                         put(COLUMN_REVIEW, game.review)
-                        put(COLUMN_RATING, effectiveRating)
+                        put(COLUMN_RATING, game.rating)
                         put(COLUMN_TAGS, JSONArray(game.tags).toString())
                         put(COLUMN_COVER_URL, game.coverUrl)
                         put(COLUMN_START_DATE, "2026-07-15")
@@ -1101,12 +1077,6 @@ object PresetSeedManager {
                     } else false
                 }
 
-                val effectiveRating = if (item.rating != null && item.rating in 7.0..10.0) {
-                    item.rating
-                } else {
-                    ((70 + (kotlin.math.abs(item.title.hashCode()) % 11)) / 10.0)
-                }
-
                 if (exists) {
                     val cv = ContentValues().apply {
                         put(COLUMN_MEDIA_TYPE, "music")
@@ -1132,7 +1102,7 @@ object PresetSeedManager {
                         put(COLUMN_MEDIA_TYPE, "music")
                         put(COLUMN_SHORT_COMMENT, item.shortComment)
                         put(COLUMN_REVIEW, item.review)
-                        put(COLUMN_RATING, effectiveRating)
+                        put(COLUMN_RATING, item.rating)
                         put(COLUMN_TAGS, JSONArray(item.tags).toString())
                         put(COLUMN_COVER_URL, item.coverUrl)
                         put(COLUMN_START_DATE, "${item.year}-01-01")

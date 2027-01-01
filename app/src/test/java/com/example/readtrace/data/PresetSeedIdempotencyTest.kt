@@ -121,6 +121,34 @@ class PresetSeedIdempotencyTest {
         assertEquals(before, snapshot(TABLE_BOOKS))
     }
 
+    @Test
+    fun freshLibraryKeepsUnratedTitlesUnrated() {
+        context.getSharedPreferences(DatabaseSchema.SEED_PREF, Context.MODE_PRIVATE)
+            .edit().remove(DatabaseSchema.KEY_SEED_VERSION).commit()
+        PresetSeedManager.runPresetSeedsOnce(context, db) {}
+        val unrated = PresetSeedCatalog.animeList.first { it.rating == null }
+        val row = snapshot(TABLE_BOOKS).values.single { it[COLUMN_TITLE] == unrated.title }
+        assertEquals(null, row[COLUMN_RATING])
+    }
+
+    @Test
+    fun freshLibraryKeepsOriginalRatingsIncludingLowScoresAndMindprints() {
+        context.getSharedPreferences(DatabaseSchema.SEED_PREF, Context.MODE_PRIVATE)
+            .edit().remove(DatabaseSchema.KEY_SEED_VERSION).commit()
+        PresetSeedManager.runPresetSeedsOnce(context, db) {}
+        val rows = snapshot(TABLE_BOOKS).values.associateBy { it[COLUMN_TITLE] }
+        val expected = listOf(
+            PresetSeedCatalog.gameList.first { (it.rating ?: 10.0) < 7 }.let { it.title to it.rating },
+            PresetSeedCatalog.movieList.first().let { it.title to it.rating },
+            PresetSeedCatalog.musicList.first().let { it.title to it.rating },
+            PresetSeedCatalog.animeList.first().let { it.title to it.rating },
+            "小王子" to 5.0,
+        )
+        expected.forEach { (title, rating) ->
+            assertEquals(title, rating, rows.getValue(title)[COLUMN_RATING]?.toDouble())
+        }
+    }
+
     private fun countBooks(): Int =
         db.rawQuery("SELECT COUNT(*) FROM $TABLE_BOOKS", null).use {
             if (it.moveToFirst()) it.getInt(0) else 0
